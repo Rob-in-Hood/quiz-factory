@@ -1,0 +1,284 @@
+# Development plan: Quiz Factory
+
+> Living document. The main reference for every task.
+> Rule: update the statuses in §8 after each closed stage.
+
+- **Updated:** 2026-12-08
+- **Current stage:** M0 — foundation (not started)
+- **Legend:** `☐` not started · `◐` in progress · `☑` done
+
+---
+
+## 1. Requirements → verifiable outcome
+
+| # | Requirement | How we cover it |
+|---|---|---|
+| 1 | Topics and materials from real sources, with a popularity indicator | Wikipedia: `pageviews/top` (daily ranking) + `pageviews/per-article` (7-day trend) + `extracts` + `media-list`; popularity is a transparent formula broken down in the UI |
+| 2 | Editor picks a topic and sees the source materials | Topic page: sources with links, media with license and author, extracted facts |
+| 3 | Five different quizzes generated automatically for the topic | Five set strategies (§6.3), generated in one run by a single button |
+| 4 | Text and media, at least two mechanics | Three mechanics: multiple choice, guess by image, true or myth |
+| 5 | Play any quiz, see the result, keep the link between questions and sources | Player and result screen; every question carries `source_id` and a supporting quote |
+| 6 | Editor fixes questions and answers; edits and readiness are saved | Question editor, states `generated / edited / ready to publish`, readiness validation |
+| 7 | Adaptation driven by editor or player actions | Two loops: player (difficulty of the next questions) and editor (what to generate next) |
+
+**Core logic:** explain why a topic is popular (1); fact and image sources must be verifiable (2); on generation or media failure show the error and allow a retry (3); keep adaptation parameters, show their effect, never change verified facts without the editor (4); traceability from topic to source to question (5, 6); distinguish creation, editing and readiness, and name the stage that failed (7).
+
+## 2. Decision log
+
+| Decision | Why | Verified by |
+|---|---|---|
+| Next.js 15.5.29 (App Router) + React 19 + TypeScript | One process for frontend and backend, server actions, `pnpm dev` is all a reviewer needs | `npm view next@15 version` → `15.5.29`; peer deps allow `react ^19.0.0` |
+| Tailwind 4.3.5 | Fast responsive layout without a third-party UI kit; v4 has no `tailwind.config.js` — tokens live in CSS via `@theme`, build via `@tailwindcss/postcss` | Tailwind v4 documentation, §3.1 |
+| SQLite through better-sqlite3 13.2.0 | Edits and state must survive restarts; plain SQL is transparent for a reviewer | `engines: node >=22`, host runs Node 22.23.5 |
+| zod 4.6.7 + vitest 5.1.2 | Validation of AI JSON, tests for the popularity formula, scoring and adaptation | registry |
+| Sources: `ru.wikipedia` + Wikimedia Commons | Without keys it provides popularity, text, and images with license and author | 5 live requests on 2026-12-08 |
+| Popularity = `0.5·views + 0.3·trend + 0.2·rank` | Explainable and decomposable — the brief requires explaining popularity | daily `per-article` data |
+| Generation: `pollinations` primary, `rules` as instant fallback | AI gives natural wording, rules guarantee operation without network and without quota; the reviewer needs no subscription | Measured: one quiz = 3.2 KB request / 3.1 KB response, 1,034 tokens, 0.32 s. Anonymous tier limit is 1 request / 45 s per IP, responses truncate at 1,500 completion tokens |
+| Images: only real ones from Wikimedia Commons | The brief requires verifiable image sources | `CC BY-SA 3.0` license and author from `imageinfo` |
+
+## 3. Stack and versions
+
+- Node ≥ 22 (host runs 22.23.5), pnpm 9.1
+- `next 15.5.29`, `react 19`, `typescript 5`, `tailwindcss 4.3.5`, `better-sqlite3 13.2.0`, `zod 4.6.7`, `vitest 5.1.2`
+- External services: `ru.wikipedia.org`, `commons.wikimedia.org`, `wikimedia.org/api/rest_v1` (statistics), `text.pollinations.ai` (AI)
+- Environment variables: `LLM_PROVIDER=pollinations|rules` (default `pollinations`), `WIKI_PROJECT=ru.wikipedia`, `DATA_MODE=live|fixtures`
+
+### 3.1 Tailwind CSS 4 setup
+
+- Packages: `tailwindcss@4.3.5` + `@tailwindcss/postcss`. In v4 the PostCSS plugin lives in a separate package, and `autoprefixer` / `postcss-import` are not needed — prefixing and imports are built in.
+- `postcss.config.mjs`: `export default { plugins: { "@tailwindcss/postcss": {} } }`.
+- `app/globals.css`: `@import "tailwindcss";` followed by a `@theme` block with our tokens.
+- No `tailwind.config.js`: content is detected automatically, theming happens in CSS.
+- Design tokens (editorial style from §7): paper background, ink text, accent, muted colour; `--font-display` (serif for headings) and `--font-body`; ticket radius; `--ease-snappy` for micro-interactions. Exact values are set in M0.
+- Styling: utilities directly in markup; repeated blocks (ticket card, source chip, status badge, sparkline) become thin React components over utilities, without `@apply` layers.
+- M0 check: a custom colour from `@theme` works as `bg-*` / `text-*`, the build passes without warnings, `globals.css` does not duplicate tokens elsewhere.
+
+---
+
+## 4. Project structure
+
+```
+quiz-factory/
+├─ app/
+│  ├─ layout.tsx · page.tsx              # feed of popular topics
+│  ├─ globals.css
+│  ├─ topics/[id]/page.tsx               # topic: sources, media, facts, 5 quizzes
+│  ├─ editor/[quizId]/page.tsx           # question editor and readiness
+│  ├─ play/[quizId]/page.tsx             # playthrough with adaptive difficulty
+│  ├─ play/[quizId]/result/page.tsx      # result and answer review
+│  ├─ adaptation/page.tsx                # parameters, before → after log, reset
+│  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
+├─ lib/
+│  ├─ db/{schema.sql,client.ts,repo.ts}
+│  ├─ sources/{wikimedia.ts,cache.ts,fixtures.ts}
+│  ├─ popularity.ts
+│  ├─ generate/{facts.ts,templates.ts,distractors.ts,pipeline.ts,
+│  │            providers/{types.ts,rules.ts,pollinations.ts}}
+│  ├─ adapt/{state.ts,signals.ts,select.ts}
+│  └─ scoring.ts
+├─ scripts/{reset.mjs,seed-fixtures.mjs}
+├─ data/                 # db + cache + fixtures (db and cache are git-ignored)
+├─ docs/{plan.md,ai-history/,screenshots/}
+└─ README.md
+```
+
+## 5. Data model (`data/quiz-factory.db`)
+
+- `topics` — id, title, wiki_title, project, views_day, views_7d, trend_pct, rank, popularity, breakdown_json, summary, lead_image_url, fetched_at
+- `topic_sources` — id, topic_id, kind (`article|commons`), title, url, snippet, author, license, fetched_at
+- `topic_media` — id, topic_id, source_id, file_page_url, thumb_url, license, author, caption
+- `facts` — id, topic_id, source_id, text, snippet, section (`lead|body`), fact_type (`date|number|entity|statement`), difficulty_hint
+- `quiz_sets` — id, topic_id, provider, status, created_at
+- `generation_runs` — id, topic_id, quiz_id, stage (`sources|facts|questions|media`), status (`ok|failed`), provider, error, usage_json, started_at, finished_at
+- `quizzes` — id, set_id, title, strategy, mechanic_mix, difficulty, generation_state, readiness (`draft|ready`), provider
+- `questions` — id, quiz_id, mechanic, prompt, explanation, source_id, media_id, difficulty, origin (`generated|editor`), state (`generated|edited`), position
+- `answer_options` — id, question_id, text, media_id, is_correct, position
+- `attempts` — id, quiz_id, started_at, finished_at, score, total, accuracy, final_difficulty
+- `attempt_answers` — id, attempt_id, question_id, option_id, is_correct, difficulty_at, ms_spent
+- `adaptation_state` — key, scope (`global|mechanic|source|quiz`), value_json, updated_at
+- `adaptation_events` — id, created_at, scope, key, before, after, reason, trigger (`player|editor|reset`), payload_json
+- `settings` — key, value (`llm_provider`, `data_mode`)
+
+## 6. Core logic
+
+### 6.1 Sources and popularity
+
+1. `pageviews/top/{project}/all-access/{date}` → daily ranking (views, rank).
+2. "Fits as a topic" filter: exclude `Main_Page`, `Special:*`, list and aggregator pages; require an extract > 800 characters and at least one image.
+3. `pageviews/per-article/.../daily` for the last 7 days and the previous week → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`.
+4. `popularity = 0.5·norm(views_7d) + 0.3·norm(trend) + 0.2·(1 − rank/100)`; every term is stored in `breakdown_json` and printed in words: "9,480 views in 7 days · +34% week over week · #10 in ru.wikipedia".
+5. Responses are cached in `data/cache/`; when the network is down the app uses fixtures and offers a Retry button.
+
+### 6.2 Generation
+
+Run stages are written to `generation_runs` (`sources → facts → questions → media`), so a failure shows exactly what did not finish.
+
+- **Facts** (`facts`): sentences of 60–220 characters from the extract; the type is inferred from content (date, number, quoted or capitalised entity, statement); the exact snippet is stored.
+- **Provider order:** `pollinations` (primary) → `rules` (fallback, instant, no waiting).
+- **`pollinations`**: `POST https://text.pollinations.ai/openai`, `model: openai-fast`, JSON strictly validated by a zod schema, **one request = one quiz**. Measured: 3.2 KB request / 3.1 KB response, 1,034 tokens, 0.32 s. The whole set in one request is impossible — verified: the response truncates at 1,500 completion tokens on the anonymous tier.
+- **`rules`**: cloze questions (drop a date, number or entity), true-or-myth from a fact, guess-by-image (article photo → four name options). Distractors come from the same material, of the same type and magnitude. No model: plain code, works offline in milliseconds.
+- **Instant fallback:** on `402 FREE_LIMIT`, a timeout or invalid JSON the quiz is generated by the rules provider immediately and marked "written by rules". No 45-second waits inside generation: the set of five quizzes is ready in 1–5 s. Next to it a "Generate with AI · available in N s" button with a countdown taken from `Retry-After`.
+- **Accuracy gate (shared by both providers):** the correct answer and every number in the question must appear in the source quote, otherwise the question is dropped. AI only rewrites a fact, it never invents one.
+
+### 6.3 The five quizzes and scoring
+
+| # | Title | Mechanic | Difficulty | Scoring rule |
+|---|---|---|---|---|
+| 1 | "What topic is this?" | guess by image | easy | 1 point per correct option |
+| 2 | "Warm-up" | multiple choice (facts from the lead) | easy | 1 point |
+| 3 | "Numbers and dates" | multiple choice (cloze) | medium | 1 point |
+| 4 | "True or myth" | true / false | medium | 1 point |
+| 5 | "Hardcore" | mixed + adaptive delivery | hard | 1 point, plus 0.5 for a correct answer above the current difficulty |
+
+Attempt total: `score / max × 100`. The result screen prints the rule of the applied mechanic and reviews every question with a link to its source.
+
+### 6.4 Adaptation
+
+| Parameter | Initial | Change rule | Bounds |
+|---|---|---|---|
+| `ability_start` | 2 | start of every attempt | 1..3 |
+| `step_up` | +1 | two correct answers in a row → next question is harder | — |
+| `step_down` | −1 | one mistake → next question is easier | — |
+| `weight.mechanic.*` | 1.0 | question edited ×0.9; question deleted ×0.8; marked ready without edits ×1.05 | 0.3..2.0 |
+| `weight.source.lead/body` | 1.0 | deleting a question tied to that source ×0.85 | 0.3..2.0 |
+| `difficulty_bias` | 0 | average player accuracy < 40% → −1; > 80% → +1 (recalculated after every attempt) | −1..+1 |
+
+- The effect is shown in words: "the guess-by-image mechanic was chosen 18% less often", "target difficulty lowered to 1.5".
+- Every change is written to `adaptation_events`: before → after, reason, trigger (`player|editor|reset`), reference to the question or attempt.
+- **Reset:** the "Reset adaptation" button restores the initial values and records a `reset` event; full `pnpm reset` removes the database and cache.
+
+### 6.5 Errors, retries, empty states
+
+- Every network call: 15–60 s timeout, up to 2 retries with backoff, disk cache.
+- The error screen names the unfinished stage (`sources / facts / questions / media`) and offers Retry.
+- Empty state: "this topic has too few facts — pick another one", with a link back to the feed.
+
+### 6.6 State storage and reset
+
+- `data/quiz-factory.db` — SQLite with all entities, edits and adaptation parameters.
+- `data/cache/` — external API responses; `data/fixtures/` — a snapshot for the offline demo.
+- `pnpm reset` removes the database and cache; a separate button resets only adaptation. Both scenarios are described in the README.
+
+## 7. Screens and visual style
+
+| Screen | What it shows |
+|---|---|
+| `/` topic feed | cards with popularity, a 7-day sparkline, a "why it is popular" breakdown, and a "Generate 5 quizzes" button |
+| `/topics/[id]` topic | popularity explanation, sources with links, media with license and author, facts, the list of quiz sets with statuses |
+| `/editor/[quizId]` editor | questions with the source quote, editing of text and options, "ready to publish" mark, validation (at least 3 questions, every one sourced, exactly one correct answer), "Regenerate" |
+| `/play/[quizId]` playthrough | one question at a time, difficulty indicator, immediate feedback with a link to the source |
+| `/play/[quizId]/result` | score by the mechanic rule, answer review, "play again" |
+| `/adaptation` | current parameters, before → after event log, effect summary, reset, JSON export, generation provider switch |
+
+**Style:** editorial / magazine — warm background, large serif headings, questions as numbered tickets, restrained accent colour. No default gradients, no stock UI kits. Required on every screen: loading skeletons, error states, empty states, responsive layout from 360 px up to a wide screen.
+
+- Topics, sources, media, questions and results differ by card type and status colour — they cannot be confused.
+- Every action produces a visible reaction: click → indicator → result or error with a Retry button. A reviewer never has to guess what happened.
+
+---
+
+## 8. Stages
+
+Statuses are updated here. A stage is not closed until its acceptance criteria are checked.
+
+### M0 — Foundation `☐`
+- [ ] dependencies (§3), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
+- [ ] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
+- [ ] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
+- [ ] `scripts/reset.mjs` + `pnpm reset`
+- [ ] `.gitignore`, `.env.example`, `git init`, first commit
+- [ ] `README.md` — skeleton (run, data, limitations)
+- [ ] `docs/ai-history/01-planning.md`
+
+**Acceptance:** `pnpm install && pnpm dev` opens the placeholder feed; the database is created automatically; `pnpm reset` removes it.
+
+### M1 — Sources and popularity `☐`
+- [ ] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
+- [ ] `lib/popularity.ts` + tests (vitest)
+- [ ] "fits as a topic" filter
+- [ ] topic feed: cards, sparkline, popularity breakdown
+- [ ] topic page: sources, media with attribution, facts
+- [ ] offline fixtures and an error screen with a Retry button
+
+**Acceptance:** the feed shows at least 10 real topics with views and trend; every image shows license, author and link; with the network disabled the fixture path works.
+
+### M2 — Generation and editor `☐`
+- [ ] `facts.ts`: fact extraction and typing with snippets
+- [ ] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
+- [ ] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
+- [ ] accuracy gate, rejection and fallback to `rules`
+- [ ] `pipeline.ts`: five quizzes, `generation_runs` written per stage
+- [ ] topic screen: generation, progress across the five quizzes, statuses
+- [ ] editor: edit question and options, save, `state: edited`, `readiness: ready`, validation
+
+**Acceptance:** five different quizzes are created for a topic; every question shows its source and quote; edits survive a reload; on failure the failed stage is visible with a Retry button.
+
+### M3 — Playthrough and result `☐`
+- [ ] `scoring.ts` + tests
+- [ ] player: one question at a time, media, difficulty indicator, feedback
+- [ ] adaptive selection of the next question from `adaptation_state`
+- [ ] result screen: score, mechanic rule, review, source links
+- [ ] `attempts` / `attempt_answers` recording
+
+**Acceptance:** a quiz can be played to the end; the score matches the mechanic rule; an edited question appears in the next playthrough.
+
+### M4 — Adaptation `☐`
+- [ ] `adapt/state.ts`: defaults, bounds, read and write
+- [ ] `adapt/signals.ts`: editor signals (edit, delete, readiness) and player signals (accuracy)
+- [ ] `adapt/select.ts`: mechanic and difficulty selection by weights
+- [ ] `adaptation_events`, before → after log, effect block in the UI
+- [ ] adaptation reset, JSON export
+
+**Acceptance:** after 3 edits and 2 playthroughs the log contains entries with reasons; the next set is generated with different weights; reset returns 1.0 and is logged too.
+
+### M5 — Polish and handover `☐`
+- [ ] responsive from 360 px, verified contrast
+- [ ] skeletons, error screens, empty states on every screen
+- [ ] `pnpm test` green (popularity, generation, scoring, adaptation)
+- [ ] screenshots in `docs/screenshots/`
+- [ ] full README: run, verification, data, logic, external services, limitations, adaptation signals, where state lives and how to reset it
+- [ ] `docs/ai-history/` — AI work history
+- [ ] check that no keys or personal data are present
+
+**Acceptance:** the §9 scenario passes end to end on a clean clone.
+
+---
+
+## 9. Verification scenario
+
+1. Open the feed → see why a topic is popular: views, trend, rank.
+2. Pick a topic → review the source materials: sources with links, media with licenses, facts.
+3. Press "Generate 5 quizzes" → see five different quizzes with statuses.
+4. Play one quiz → see the result and the review with source links.
+5. Fix a question in the editor → save → mark "ready to publish".
+6. Play again → the edit is applied; the Adaptation screen shows before → after entries.
+7. Press "Reset adaptation" → parameters return to their initial values and the reset event is logged.
+8. Extra: `DATA_MODE=fixtures` or no network → the app keeps working.
+
+## 10. Deliverables
+
+- Repository with the source code and a commit history per stage.
+- `docs/screenshots/` — screenshots of the main screens. No public deployment is required: the app runs locally.
+- `README.md` — run, verification, data, logic, external services, known limitations; adaptation signals, initial parameters, change rules; where state is stored and how to reset it.
+- `README.md` explains the key decisions in code and design: why this architecture, why `rules` plus AI, why this adaptation scheme — so implementation questions can be answered and the project can be demonstrated.
+- `README.md` explains how to switch to real requests instead of fixtures: `DATA_MODE=live` and `LLM_PROVIDER=pollinations` (no key needed) in `.env.local`, following `.env.example`. For offline work the repository ships sample responses in `data/fixtures/`.
+- `docs/ai-history/` — readable AI work history; files are numbered by stage, part of the conversation is condensed, debugging is described step by step.
+
+## 11. Risks and limitations
+
+| Risk | Mitigation |
+|---|---|
+| The Wikipedia top list is polluted by service pages | topic-fitness filter: extract > 800 characters and at least one image |
+| Rules generation quality depends on the article | accuracy gate, minimum fact threshold, empty state suggesting another topic |
+| Pollinations: 1 request / 45 s per IP, `402 FREE_LIMIT` possible | instant fallback to `rules`, provider mark on every question, "Generate with AI" button with a countdown |
+| Wikipedia may answer `429` | disk cache, retries with backoff, fixtures |
+| Live data changes between runs | fixtures for a stable demo |
+
+## 12. Project rules
+
+1. After each stage, update §8 (statuses) and commit.
+2. Keys and personal data never enter the repository; only `.env.example` is committed.
+3. Plan changes are made directly in the affected sections.
+4. Facts in questions are never invented: every question has a source and a quote.
+5. Every screen is checked in both wide and narrow layouts.
+

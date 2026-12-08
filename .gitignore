@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build output
+.next/
+out/
+build/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# application state (created on first run)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/cache/
+# data/fixtures/ is intentionally tracked: the offline snapshot is needed by the reviewer
+
+# environment variables
+.env
+.env.local
+.env.*.local
+
+# tooling
+.DS_Store
+*.log
+coverage/
+.vscode/
+.idea/
+
