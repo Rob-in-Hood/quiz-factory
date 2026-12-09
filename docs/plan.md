@@ -3,7 +3,7 @@
 > Living document. The main reference for every task.
 > Rule: update the statuses in §8 after each closed stage.
 
-- **Updated:** 2026-12-09
+- **Updated:** 2026-12-10
 - **Current stage:** M1 — sources and popularity (in progress)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
@@ -42,6 +42,8 @@
 | Retries: `Retry-After` is cut at 5 s, a schema mismatch is not retried | `Retry-After` may ask for an hour, and the same body would come back | tests: 3,600 s → 5 s delay; one malformed page → one request |
 | Errors: one `AppError` shape, `ActionResult` from server actions, toasts and error panels, Russian copy for the user | every failure has to be visible to a reviewer, and status codes mean nothing to them | `pnpm build` green; tests: the mapping covers source, database, validation, auth and unknown failures, the toast store dedupes and caps |
 | `lib/consts.ts` and `lib/types.ts` stay free of Node imports | client components read the same constants and types; `node:path` in `consts.ts` broke the client bundle | `pnpm build` compiled after the change |
+| Popularity terms: views — min–max over the batch, trend — clamped at ±100% and mapped to 0..1 with 0.5 for no change, rank — `1 − rank/100` cut at zero, a missing rank adds nothing | a batch min–max compares the topics the feed actually shows, and a spike such as +241% must not turn the feed into a single-topic list | `lib/popularity.test.ts`: a worked example scores `0.905 / 0.4375 / 0.075`; `trendPct 2.4092 → 0.3`; `rank: null` and `rank: 250` → `0`; equal views → `0`, no `NaN` |
+| `breakdown_json` holds the weighted contributions (`views`, `trend`, `rank`), which add up to `popularity` | the three numbers printed next to a card explain the score instead of restating the formula | test: the three contributions equal the score to four decimals on a cached series |
 | Schema version in `PRAGMA user_version`, mirrored by `SCHEMA_VERSION` in `lib/db/client.ts` | A single-user prototype needs no migration tooling, but a silently outdated database is worse than a stopped one | a fresh database gets version 1; an outdated one stops on open and asks for `pnpm reset` |
 
 ## 3. Stack and versions
@@ -126,7 +128,7 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 1. `pageviews/top/{project}/all-access/{date}` → daily ranking (views, rank). The newest day is probed first; a day that is not published yet is not probed again for 15 minutes.
 2. "Fits as a topic" filter: exclude `Main_Page`, `Special:*`, list and aggregator pages; require an extract > 800 characters and at least one image.
 3. `pageviews/per-article/.../daily` for the last 10 days → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`, `has_baseline`; a day without data counts as zero views.
-4. `popularity = 0.5·norm(views_7d) + 0.3·norm(trend) + 0.2·(1 − rank/100)`; every term is stored in `breakdown_json` and printed in words: "9,480 views in 7 days · +34% week over week · #10 in ru.wikipedia".
+4. `popularity = 0.5·norm(views_7d) + 0.3·norm(trend) + 0.2·(1 − rank/100)`: the views term is a min–max over the batch, the trend is clamped at ±100% and mapped to 0..1 with 0.5 for no change, the rank term is cut at zero and a missing rank adds nothing; `breakdown_json` keeps the weighted contributions, so they add up to the score and are printed in words: "9,480 views in 7 days · +34% week over week · #10 in ru.wikipedia".
 5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest; `utm_*` is stripped from URLs.
 6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries; `Retry-After` is cut at 5 s and reported to the caller. When the network is down the app uses fixtures and offers a Retry button.
 
@@ -220,7 +222,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 ### M1 — Sources and popularity `◐`
 - [x] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
-- [ ] `lib/popularity.ts` + tests (vitest)
+- [x] `lib/popularity.ts` + tests (vitest)
 - [ ] "fits as a topic" filter
 - [ ] topic feed: cards, sparkline, popularity breakdown
 - [ ] topic page: sources, media with attribution, facts
