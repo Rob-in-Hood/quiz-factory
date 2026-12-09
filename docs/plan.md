@@ -29,6 +29,7 @@
 |---|---|---|
 | Next.js 15.5.29 (App Router) + React 19 + TypeScript | One process for frontend and backend, server actions, `pnpm dev` is all a reviewer needs | `npm view next@15 version` → `15.5.29`; peer deps allow `react ^19.0.0` |
 | Tailwind 4.3.5 | Fast responsive layout without a third-party UI kit; v4 has no `tailwind.config.js` — tokens live in CSS via `@theme`, build via `@tailwindcss/postcss` | Tailwind v4 documentation, §3.1 |
+| Fonts: Inter (body) + Playfair Display (headings), self-hosted woff2/TTF in `public/fonts/` | The editorial look from §7 needs real typefaces; self-hosting removes the runtime request to Google Fonts, so the checkout and the offline demo carry their typography | `pnpm build` green; both faces report `loaded` in the browser and render Cyrillic |
 | SQLite through the built-in `node:sqlite` (`DatabaseSync`) | Edits and state must survive restarts; plain SQL is transparent for a reviewer; no native module to compile on the host | Node 22.23.5 runs `node:sqlite` with SQLite 3.54.1; `next build` with a page importing `node:sqlite` compiled and prerendered; typed by `@types/node@22.20.7` |
 | zod 4.6.7 + vitest 5.1.2 | Validation of AI JSON, tests for the popularity formula, scoring and adaptation | registry |
 | Sources: `ru.wikipedia` + Wikimedia Commons | Without keys it provides popularity, text, and images with license and author | 5 live requests on 2026-12-08 |
@@ -50,9 +51,10 @@
 - `postcss.config.mjs`: `export default { plugins: { "@tailwindcss/postcss": {} } }`.
 - `app/globals.css`: `@import "tailwindcss";` followed by a `@theme` block with our tokens.
 - No `tailwind.config.js`: content is detected automatically, theming happens in CSS.
-- Design tokens (editorial style from §7): paper background, ink text, accent, muted colour; `--font-display` (serif for headings) and `--font-body`; ticket radius; `--ease-snappy` for micro-interactions. Exact values are set in M0.
-- Styling: utilities directly in markup; repeated blocks (ticket card, source chip, status badge, sparkline) become thin React components over utilities, without `@apply` layers.
-- M0 check: a custom colour from `@theme` works as `bg-*` / `text-*`, the build passes without warnings, `globals.css` does not duplicate tokens elsewhere.
+- Design tokens (editorial style from §7): colours `--color-paper`, `--color-paper-raised`, `--color-ink`, `--color-muted`, `--color-rule`, `--color-accent`, `--color-accent-soft`; semantic fonts `--font-primary` (Inter — body and UI) and `--font-secondary` (Playfair Display — headings); `--radius-ticket` for ticket cards; `--ease-snappy` for micro-interactions.
+- Fonts are self-hosted in `public/fonts/` (`inter-variable.woff2`, `playfair-display-variable.ttf`) and declared with `@font-face` in `globals.css`; both cover Latin and Cyrillic, and no request leaves the app for Google Fonts, so the offline demo works.
+- Styling: utilities directly in markup, no arbitrary values where a built-in utility exists; repeated blocks (ticket card, source chip, status badge, sparkline) become thin React components over utilities, without `@apply` layers.
+- M0 check (passed): `bg-paper` → `rgb(247, 242, 232)`, `text-accent`, `bg-paper-raised`, `border-rule`, `rounded-ticket` → 6 px, both faces report `loaded` and render Cyrillic; `pnpm build` passes without warnings; `globals.css` does not duplicate tokens elsewhere.
 
 ---
 
@@ -78,6 +80,7 @@ quiz-factory/
 │  ├─ adapt/{state.ts,signals.ts,select.ts}
 │  └─ scoring.ts
 ├─ scripts/{reset.mjs,seed-fixtures.mjs}
+├─ public/fonts/          # self-hosted Inter and Playfair Display
 ├─ data/                 # db + cache + fixtures (db and cache are git-ignored)
 ├─ docs/{plan.md,ai-history/,screenshots/}
 └─ README.md
@@ -184,12 +187,12 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 ### M0 — Foundation `◐`
 - [x] dependencies (§3), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
-- [ ] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
+- [x] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
 - [ ] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
 - [ ] `scripts/reset.mjs` + `pnpm reset`
 - [ ] `.gitignore`, `.env.example`, `git init`, first commit
 - [ ] `README.md` — skeleton (run, data, limitations)
-- [ ] `docs/ai-history/01-planning.md`
+- [x] `docs/ai-history/01-planning.md`
 
 **Acceptance:** `pnpm install && pnpm dev` opens the placeholder feed; the database is created automatically; `pnpm reset` removes it.
 
