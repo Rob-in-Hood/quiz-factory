@@ -188,7 +188,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 ### M0 — Foundation `◐`
 - [x] dependencies (§3), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
 - [x] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
-- [ ] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
+- [x] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
 - [ ] `scripts/reset.mjs` + `pnpm reset`
 - [ ] `.gitignore`, `.env.example`, `git init`, first commit
 - [ ] `README.md` — skeleton (run, data, limitations)
