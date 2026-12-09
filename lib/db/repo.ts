@@ -22,16 +22,33 @@ export type Topic = TopicInput & { id: number };
 const TOPIC_COLUMNS = `id, title, wiki_title, project, views_day, views_7d, trend_pct, rank,
   popularity, breakdown_json, summary, lead_image_url, fetched_at`;
 
+let transactionDepth = 0;
+
+/**
+ * Runs `work` in a transaction. Nested calls use savepoints, so a helper may open
+ * its own transaction without knowing whether a caller already opened one.
+ */
 export function transaction<T>(work: () => T): T {
   const db = getDb();
-  db.exec("BEGIN");
+  const savepoint = `qf_${transactionDepth}`;
+  const nested = transactionDepth > 0;
+
+  db.exec(nested ? `SAVEPOINT ${savepoint}` : "BEGIN");
+  transactionDepth += 1;
   try {
     const result = work();
-    db.exec("COMMIT");
+    db.exec(nested ? `RELEASE ${savepoint}` : "COMMIT");
     return result;
   } catch (error) {
-    db.exec("ROLLBACK");
+    if (nested) {
+      db.exec(`ROLLBACK TO ${savepoint}`);
+      db.exec(`RELEASE ${savepoint}`);
+    } else {
+      db.exec("ROLLBACK");
+    }
     throw error;
+  } finally {
+    transactionDepth -= 1;
   }
 }
 
