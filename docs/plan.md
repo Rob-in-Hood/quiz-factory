@@ -3,8 +3,8 @@
 > Living document. The main reference for every task.
 > Rule: update the statuses in §8 after each closed stage.
 
-- **Updated:** 2026-12-08
-- **Current stage:** M0 — foundation (not started)
+- **Updated:** 2026-12-09
+- **Current stage:** M0 — foundation (in progress)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -29,7 +29,7 @@
 |---|---|---|
 | Next.js 15.5.29 (App Router) + React 19 + TypeScript | One process for frontend and backend, server actions, `pnpm dev` is all a reviewer needs | `npm view next@15 version` → `15.5.29`; peer deps allow `react ^19.0.0` |
 | Tailwind 4.3.5 | Fast responsive layout without a third-party UI kit; v4 has no `tailwind.config.js` — tokens live in CSS via `@theme`, build via `@tailwindcss/postcss` | Tailwind v4 documentation, §3.1 |
-| SQLite through better-sqlite3 13.2.0 | Edits and state must survive restarts; plain SQL is transparent for a reviewer | `engines: node >=22`, host runs Node 22.23.5 |
+| SQLite through the built-in `node:sqlite` (`DatabaseSync`) | Edits and state must survive restarts; plain SQL is transparent for a reviewer; no native module to compile on the host | Node 22.23.5 runs `node:sqlite` with SQLite 3.54.1; `next build` with a page importing `node:sqlite` compiled and prerendered; typed by `@types/node@22.20.7` |
 | zod 4.6.7 + vitest 5.1.2 | Validation of AI JSON, tests for the popularity formula, scoring and adaptation | registry |
 | Sources: `ru.wikipedia` + Wikimedia Commons | Without keys it provides popularity, text, and images with license and author | 5 live requests on 2026-12-08 |
 | Popularity = `0.5·views + 0.3·trend + 0.2·rank` | Explainable and decomposable — the brief requires explaining popularity | daily `per-article` data |
@@ -38,8 +38,9 @@
 
 ## 3. Stack and versions
 
-- Node ≥ 22 (host runs 22.23.5), pnpm 9.1
-- `next 15.5.29`, `react 19`, `typescript 5`, `tailwindcss 4.3.5`, `better-sqlite3 13.2.0`, `zod 4.6.7`, `vitest 5.1.2`
+- Node ≥ 22.5 (host runs 22.23.5; `node:sqlite` appeared in 22.5), pnpm 9.1
+- `next 15.5.29`, `react 19`, `typescript 5`, `tailwindcss 4.3.5`, `zod 4.6.7`, `vitest 5.1.2`
+- SQLite is provided by Node itself through `node:sqlite` (`DatabaseSync`), so the project has no native dependency to compile
 - External services: `ru.wikipedia.org`, `commons.wikimedia.org`, `wikimedia.org/api/rest_v1` (statistics), `text.pollinations.ai` (AI)
 - Environment variables: `LLM_PROVIDER=pollinations|rules` (default `pollinations`), `WIKI_PROJECT=ru.wikipedia`, `DATA_MODE=live|fixtures`
 
@@ -181,8 +182,8 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 
 Statuses are updated here. A stage is not closed until its acceptance criteria are checked.
 
-### M0 — Foundation `☐`
-- [ ] dependencies (§3), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
+### M0 — Foundation `◐`
+- [x] dependencies (§3), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
 - [ ] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
 - [ ] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
 - [ ] `scripts/reset.mjs` + `pnpm reset`
@@ -272,6 +273,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 | Rules generation quality depends on the article | accuracy gate, minimum fact threshold, empty state suggesting another topic |
 | Pollinations: 1 request / 45 s per IP, `402 FREE_LIMIT` possible | instant fallback to `rules`, provider mark on every question, "Generate with AI" button with a countdown |
 | Wikipedia may answer `429` | disk cache, retries with backoff, fixtures |
+| `node:sqlite` is experimental in Node 22 and prints an `ExperimentalWarning` on start | only the documented subset is used (`DatabaseSync`, `exec`, `prepare`, `run`, `get`, `all`); the warning is expected and described in the README |
 | Live data changes between runs | fixtures for a stable demo |
 
 ## 12. Project rules

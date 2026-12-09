@@ -28,7 +28,7 @@ Conclusion: popularity, text and licensed images are available without keys; gen
 ## 3. Stack choice
 
 Chosen: **Next.js 15 (App Router) + TypeScript + Tailwind + SQLite** — one process for frontend and backend, server actions, start with a single command.
-Versions checked later: `next@15.5.29`, `react@19.3.1`, `tailwindcss@4.3.5`, `zod@4.6.7`, `vitest@5.1.2`, `better-sqlite3@13.2.0` (requires Node ≥ 22 — matches).
+Versions checked later: `next@15.5.29`, `react@19.3.1`, `tailwindcss@4.3.5`, `zod@4.6.7`, `vitest@5.1.2`. SQLite comes from Node itself through `node:sqlite` (`DatabaseSync`), so no native module has to be compiled; the host runs Node 22.23.5.
 
 ## 4. Publicly available AI
 
