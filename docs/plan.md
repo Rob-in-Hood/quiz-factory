@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-09
-- **Current stage:** M0 — foundation (in progress)
+- **Current stage:** M0 — foundation (done) · next: M1 — sources and popularity
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -185,13 +185,13 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 
 Statuses are updated here. A stage is not closed until its acceptance criteria are checked.
 
-### M0 — Foundation `◐`
+### M0 — Foundation `☑`
 - [x] dependencies (§3), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`
 - [x] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
 - [x] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
 - [x] `scripts/reset.mjs` + `pnpm reset`
 - [x] `.gitignore`, `.env.example`, `git init`, first commit
-- [ ] `README.md` — skeleton (run, data, limitations)
+- [x] `README.md` — skeleton (run, data, limitations)
 - [x] `docs/ai-history/01-planning.md`
 
 **Acceptance:** `pnpm install && pnpm dev` opens the placeholder feed; the database is created automatically; `pnpm reset` removes it.

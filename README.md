@@ -1,0 +1,87 @@
+# Quiz Factory
+
+Prototype of a quiz factory: popular topics from real sources, five generated quizzes per topic, three question mechanics, and adaptation driven by editor and player actions.
+
+Current stage: **M0 — foundation**. The stages, decisions and acceptance criteria live in [`docs/plan.md`](docs/plan.md).
+
+## Requirements
+
+- Node ≥ 22.5 — the SQLite driver is `node:sqlite`, which appeared in Node 22.5 (the host runs 22.23.5)
+- pnpm 9
+
+## Run
+
+```bash
+pnpm install
+pnpm dev
+```
+
+The app opens at `http://localhost:3000`.
+
+Production build:
+
+```bash
+pnpm build
+pnpm start
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | development server on port 3000 |
+| `pnpm build` | production build with type checking |
+| `pnpm start` | production server (after `pnpm build`) |
+| `pnpm reset` | removes the database and `data/cache/` |
+| `pnpm test` | runs vitest (no suites yet, see Known limitations) |
+
+The SQLite database is created automatically when the server starts (`instrumentation.ts`), so a clean checkout needs no extra steps.
+
+## Environment
+
+The only environment file in the repository is `.env.example`; there are no keys or personal data. Copy it to `.env.local` when you need different values:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Values | Default |
+|---|---|---|
+| `LLM_PROVIDER` | `pollinations` (public AI, no key), `rules` (instant fallback without network) | `pollinations` |
+| `WIKI_PROJECT` | any Wikipedia project, for example `ru.wikipedia` | `ru.wikipedia` |
+| `DATA_MODE` | `live` (requests to Wikipedia) or `fixtures` (offline snapshot) | `live` |
+
+## Data
+
+| Path | Contents | Tracked in git |
+|---|---|---|
+| `data/quiz-factory.db` | SQLite database: topics, sources, media, facts, quizzes, questions, attempts, adaptation state | no |
+| `data/cache/` | cached responses of external services | no |
+| `data/fixtures/` | offline snapshot for the demo | yes, once it is added in M1 |
+
+`pnpm reset` removes the database with its `-wal`, `-shm` and `-journal` files together with `data/cache/`, and leaves `data/fixtures/` untouched. The database is recreated on the next start of the app, so run the reset while the server is stopped.
+
+## Project layout
+
+```
+app/                   screens (App Router), global styles and the app icon
+lib/db/                schema.sql, client.ts (connection), repo.ts (queries)
+public/fonts/          self-hosted Inter and Playfair Display, no requests to Google Fonts
+scripts/               reset.mjs
+instrumentation.ts     creates the database on server start
+data/                  database, cache, fixtures (created on first run)
+docs/                  plan.md and the AI work history
+```
+
+Visual language: warm paper background, serif headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-paper`, `text-accent`, `font-primary`, `font-secondary`, `rounded-ticket`, `ease-snappy`).
+
+## Known limitations
+
+- `node:sqlite` is experimental in Node 22, so the server and the scripts print `ExperimentalWarning: SQLite is an experimental feature and might change at any time`. The warning is expected and nothing is broken.
+- Only the foundation exists: the feed is a placeholder screen. Topic sources, generation, editor, player and adaptation arrive in M1–M4, so the parts of the plan that describe them are a specification of the work in progress, not a description of the current state.
+- `pnpm test` currently exits with `No test files found`, because the first test suites come with the popularity formula in M1.
+- Network requests to Wikipedia and Pollinations are not implemented yet, and `data/fixtures/` is not filled yet; offline mode therefore cannot be demonstrated before M1.
+- The demo runs locally only; no public deployment is required or provided.
+
+## Documentation
+
+- [`docs/plan.md`](docs/plan.md) — requirements, decision log, data model, core logic, stages M0–M5, verification scenario, risks.
+- [`docs/ai-history/`](docs/ai-history/) — AI work history, one file per stage.
