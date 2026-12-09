@@ -11,12 +11,13 @@ Instructions for AI agents working in this repository.
 
 ## 2. Commits
 
-1. Commit messages are in English, capitalized, and list plainly what was done.
-2. No prefixes such as `chore:`, `feat:`, `fix:`, `docs:` and no emoji.
+1. Never commit on your own initiative: propose the message and the file set, then wait for the owner's approval.
+2. Commit messages are in English, capitalized, and list plainly what was done.
+3. No prefixes such as `chore:`, `feat:`, `fix:`, `docs:` and no emoji.
    - `Add project plan and AI work log`
    - `Add database schema and reset script`
-3. One commit = one subtask. Never mix unrelated changes.
-4. Only changes that belong to the subtask go into the commit.
+4. One commit = one subtask. Never mix unrelated changes.
+5. Only changes that belong to the subtask go into the commit.
 
 ## 3. Documentation
 
@@ -28,3 +29,13 @@ Instructions for AI agents working in this repository.
 ## 4. Security
 
 1. No keys, tokens, passwords or personal data in the repository. Only `.env.example` is committed.
+
+## 5. Facts
+
+1. Never invent a fact: a name, a translation, a number, an identifier, a file path, an API response, a library behaviour or a command output.
+2. Verify every claim against its source before writing it: send the request, read the code, open the documentation, run the test.
+3. Take proper names from the source of truth instead of translating them by feel. For Wikimedia projects that is the Wikidata label and the Wikipedia article title in that language.
+4. If a fact is unknown or cannot be checked, ask the owner instead of filling the gap with an assumption.
+5. When a check is impossible and the owner is not available, say so and label the statement as unverified instead of presenting it as known.
+6. Record how a fact was checked — a command, a request with a date, a test name, a documentation section. The decision log and the AI history are built on this.
+7. Correct a wrong fact everywhere it appears, not only where it was noticed.
