@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "reset": "node scripts/reset.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
