@@ -24,7 +24,7 @@ export default function TopicFeedPage() {
       </section>
 
       <footer className="mt-auto border-t border-rule pt-4 text-xs text-muted">
-        Источники: Википедия · Викимедиа Коммонс
+        Источники: Википедия · Викисклад
       </footer>
     </main>
   );
