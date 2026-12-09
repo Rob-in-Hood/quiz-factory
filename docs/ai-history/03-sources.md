@@ -92,3 +92,26 @@ Requirement: no silent failures, every error visible to the user in plain Russia
 | Toast behaviour | «Повторить» closes the toast and shows nothing when the retry succeeds; Escape closes the newest toast; success and info disappear after 4 s, the error stays |
 | `/no-such-page` | `404` with the Russian panel and a link home; the console shows only the expected 404 response for the navigation |
 | `pnpm dev` | starts after `pnpm reset`, logs `[db] SQLite ready`; the browser console has no script errors |
+
+## 9. Popularity formula (2026-12-10)
+
+Stage M1, second subtask: `lib/popularity.ts` and its vitest suite. The feed, the topic-fitness filter and the topic page stay for the next subtasks.
+
+- `lib/popularity.ts`: `computePopularity`, `PopularityTopic`, `PopularityBreakdown`, `PopularityResult`. No Node imports — only `lib/consts.ts`.
+- `lib/consts.ts`: `POPULARITY` — weights `0.5 / 0.3 / 0.2`, `trendClamp: 1`, `rankScale: 100`, `precision: 4`.
+- Scoring: views — min–max over the batch (`0` without a spread, negative counts cut at zero); trend — `clamp(trendPct, −1, 1) / 2 + 0.5`; rank — `clamp(1 − rank/100, 0, 1)`, and `null` adds nothing.
+- The score is a 0..1 fraction rounded to four decimals, as `trendPct` is; `breakdown` keeps the weighted contributions, so the three numbers add up to the score.
+
+| Check | Result |
+|---|---|
+| Red step | `pnpm test`: `Cannot find module './popularity'`, the other 55 tests green |
+| Green step | `pnpm test`: 66 tests in 5 files, 11 of them popularity |
+| Worked example by hand | `views7d [9000, 4000, 1000]`, `trendPct [0.5, 0, −0.5]`, `rank [10, 50, 250]` → `0.905 / 0.4375 / 0.075` |
+| Weights from plan §6.1 | term contributions `0.5 / 0.201 / 0.198` for one topic |
+| Trend clamp | cached `trendPct = 2.4092` → `0.3`; `−3` → `0`; `0` → `0.15` |
+| Rank | `null` → `0`, `250` → `0`, `1` → `0.198` |
+| No spread | equal views → `0` for both; a single topic → `0.405`; an empty batch → `[]` |
+| Breakdown | `views + trend + rank` equals `popularity` to four decimals on a cached series |
+| Type check | `tsc --noEmit` exits 0 |
+| Compatibility with the database layer | a scratch file assigned `PopularityBreakdown` to `Breakdown` and to `TopicInput["breakdown"]`: `tsc --noEmit` exit 0, the file was removed after the check |
+| Build | `pnpm build`: compiled, types checked, 5 static pages, exit 0 |
