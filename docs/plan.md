@@ -40,6 +40,8 @@
 | Media order: the lead file first, then files and captions that name the topic | `prop=images` answers in alphabetical order, so a fixed candidate window put the portrait on position 47 of 50 and never fetched it | the article portrait is first with licence and author, a file whose name contains «Сталин» is second |
 | Trend: `has_baseline` next to `trend_pct`, missing days counted as zero | a new article has no previous week, and «+0%» would read as «no change» | `computeTrend` tests: three days of data → `hasBaseline: false`; a gap day stays a zero, the window does not shift |
 | Retries: `Retry-After` is cut at 5 s, a schema mismatch is not retried | `Retry-After` may ask for an hour, and the same body would come back | tests: 3,600 s → 5 s delay; one malformed page → one request |
+| Errors: one `AppError` shape, `ActionResult` from server actions, toasts and error panels, Russian copy for the user | every failure has to be visible to a reviewer, and status codes mean nothing to them | `pnpm build` green; tests: the mapping covers source, database, validation, auth and unknown failures, the toast store dedupes and caps |
+| `lib/consts.ts` and `lib/types.ts` stay free of Node imports | client components read the same constants and types; `node:path` in `consts.ts` broke the client bundle | `pnpm build` compiled after the change |
 | Schema version in `PRAGMA user_version`, mirrored by `SCHEMA_VERSION` in `lib/db/client.ts` | A single-user prototype needs no migration tooling, but a silently outdated database is worse than a stopped one | a fresh database gets version 1; an outdated one stops on open and asks for `pnpm reset` |
 
 ## 3. Stack and versions
@@ -70,6 +72,8 @@
 quiz-factory/
 ├─ app/
 │  ├─ layout.tsx · page.tsx              # feed of popular topics
+│  ├─ error.tsx · global-error.tsx       # a failure never leaves a blank screen
+│  ├─ not-found.tsx
 │  ├─ globals.css
 │  ├─ topics/[id]/page.tsx               # topic: sources, media, facts, 5 quizzes
 │  ├─ editor/[quizId]/page.tsx           # question editor and readiness
@@ -77,9 +81,11 @@ quiz-factory/
 │  ├─ play/[quizId]/result/page.tsx      # result and answer review
 │  ├─ adaptation/page.tsx                # parameters, before → after log, reset
 │  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
+├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
-│  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend and media rules
+│  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend, media and toast rules
 │  ├─ types.ts                           # domain types shared by the layers
+│  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
 │  ├─ db/{schema.sql,client.ts,repo.ts}
 │  ├─ sources/{wikimedia.ts,cache.ts,media.ts,fixtures.ts}
 │  ├─ popularity.ts
@@ -166,6 +172,7 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 
 - Every network call: 15–60 s timeout, up to 2 retries with backoff, disk cache.
 - Every error carries `kind` (`timeout | network | http | schema | cache | missing | config`) and `retryable`; the screen names the failed stage and shows Retry only when a retry may help.
+- Nothing fails silently: an action shows a toast with the reason and a «Повторить» button when a retry may help; a page failure shows an error panel. A `catch` either rethrows or returns `ActionResult` and logs the original error.
 - The error screen names the unfinished stage (`sources / facts / questions / media`) and offers Retry.
 - Empty state: "this topic has too few facts — pick another one", with a link back to the feed.
 
@@ -190,6 +197,8 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 
 - Topics, sources, media, questions and results differ by card type and status colour — they cannot be confused.
 - Every action produces a visible reaction: click → indicator → result or error with a Retry button. A reviewer never has to guess what happened.
+- Failures appear as toasts (bottom right, full width on narrow screens) or as an error panel; the text is Russian, without codes and stacks.
+- Interface copy is Russian (`lang="ru"`); code comments and documentation stay English.
 
 ---
 
@@ -299,4 +308,5 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 3. Plan changes are made directly in the affected sections.
 4. Facts in questions are never invented: every question has a source and a quote.
 5. Every screen is checked in both wide and narrow layouts.
+6. Every failure reaches the user: a toast for an action, an error panel for a page. A `catch` either rethrows or returns `ActionResult` and logs the original error.
 

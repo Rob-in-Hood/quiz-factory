@@ -59,3 +59,11 @@ export const MEDIA = {
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";
 export const DEFAULT_DATA_MODE = "live";
 export const DEFAULT_LLM_PROVIDER = "pollinations";
+
+/** Toast policy: errors stay until dismissed, the rest fade out on their own. */
+export const TOAST = {
+  max: 4,
+  dedupeWindowMs: 3_000,
+  successMs: 4_000,
+  infoMs: 4_000,
+} as const;

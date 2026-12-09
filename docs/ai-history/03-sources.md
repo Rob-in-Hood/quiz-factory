@@ -71,3 +71,24 @@ Stage M1, first subtask: the source layer `lib/sources/wikimedia.ts` — daily r
 ## 7. Stage state
 
 M1 is still in progress. Left in M1: the popularity formula with `breakdown_json`, the «fits as a topic» filter, the topic feed with a sparkline, the topic page, fixtures and the error screen with Retry.
+
+## 8. Error surfacing (2026-12-09)
+
+Requirement: no silent failures, every error visible to the user in plain Russian.
+
+- `lib/errors.ts`: `toAppError` is total — a `WikimediaError` kind, SQLite, zod, an expired session and an unknown exception each become an `AppError` with a title, a message and `retryable`. `runAction(label, work)` logs the original error and returns `ActionResult` instead of throwing at the client.
+- `lib/types.ts`: `ErrorKind`, `AppError`, `ActionResult`.
+- `components/toast/`: a provider, a viewport and a pure store. Errors stay until dismissed, success and info fade out; identical messages are deduped for 3 s; the stack is capped at 4; `useToast()` outside the provider throws; Escape closes the newest toast; a failed retry is reported as a toast too.
+- `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`: a failure never leaves a blank screen, and the reason is logged with its digest.
+- Interface copy moved to Russian, `lang="ru"`; code comments and documentation stay English.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 55 tests green: 19 wikimedia, 14 media, 13 errors, 9 toast store |
+| `pnpm build` | compiled, types checked, 5 static pages |
+| First build attempt | failed: `node:path` in `lib/consts.ts` reached the client bundle through the toast store; the import was replaced with a string path and the build passed |
+| Browser check, 1280 px | an error toast at the bottom right: title, message, a close button with `aria-label` and «Повторить»; `role="alert"` |
+| Browser check, 360 px | the toast spans 16–344 px with no horizontal scroll (`scrollWidth = innerWidth = 360`), the bottom edge stays inside the viewport |
+| Toast behaviour | «Повторить» closes the toast and shows nothing when the retry succeeds; Escape closes the newest toast; success and info disappear after 4 s, the error stays |
+| `/no-such-page` | `404` with the Russian panel and a link home; the console shows only the expected 404 response for the navigation |
+| `pnpm dev` | starts after `pnpm reset`, logs `[db] SQLite ready`; the browser console has no script errors |

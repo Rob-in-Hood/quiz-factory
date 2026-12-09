@@ -48,3 +48,25 @@ export type TopicMediaItem = {
   caption: string | null;
   isLead: boolean;
 };
+
+/** What went wrong, in terms a screen can act on. */
+export type ErrorKind =
+  | "network"
+  | "timeout"
+  | "notFound"
+  | "storage"
+  | "validation"
+  | "auth"
+  | "conflict"
+  | "unknown";
+
+/** Ready-to-show error: no stacks, no status codes, no raw provider text. */
+export type AppError = {
+  kind: ErrorKind;
+  title: string;
+  message: string;
+  retryable: boolean;
+};
+
+/** Server actions never throw at the client: they return either data or a showable error. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: AppError };
