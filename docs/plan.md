@@ -36,6 +36,7 @@
 | Popularity = `0.5·views + 0.3·trend + 0.2·rank` | Explainable and decomposable — the brief requires explaining popularity | daily `per-article` data |
 | Generation: `pollinations` primary, `rules` as instant fallback | AI gives natural wording, rules guarantee operation without network and without quota; the reviewer needs no subscription | Measured: one quiz = 3.2 KB request / 3.1 KB response, 1,034 tokens, 0.32 s. Anonymous tier limit is 1 request / 45 s per IP, responses truncate at 1,500 completion tokens |
 | Images: only real ones from Wikimedia Commons | The brief requires verifiable image sources | `CC BY-SA 3.0` license and author from `imageinfo` |
+| Schema version in `PRAGMA user_version`, mirrored by `SCHEMA_VERSION` in `lib/db/client.ts` | A single-user prototype needs no migration tooling, but a silently outdated database is worse than a stopped one | a fresh database gets version 1; an outdated one stops on open and asks for `pnpm reset` |
 
 ## 3. Stack and versions
 
@@ -54,6 +55,7 @@
 - Design tokens (editorial style from §7): colours `--color-paper`, `--color-paper-raised`, `--color-ink`, `--color-muted`, `--color-rule`, `--color-accent`, `--color-accent-soft`; semantic fonts `--font-primary` (Inter — body and UI) and `--font-secondary` (Playfair Display — headings); `--radius-ticket` for ticket cards; `--ease-snappy` for micro-interactions.
 - Fonts are self-hosted in `public/fonts/` (`inter-variable.woff2`, `playfair-display-variable.ttf`) and declared with `@font-face` in `globals.css`; both cover Latin and Cyrillic, and no request leaves the app for Google Fonts, so the offline demo works.
 - Styling: utilities directly in markup, no arbitrary values where a built-in utility exists; repeated blocks (ticket card, source chip, status badge, sparkline) become thin React components over utilities, without `@apply` layers.
+- Base typography and palette live in one place: `@layer base` in `globals.css` sets the paper background, ink text, `--font-primary` and the focus outline, so screens never repeat `bg-paper` / `text-ink` on the body.
 - M0 check (passed): `bg-paper` → `rgb(247, 242, 232)`, `text-accent`, `bg-paper-raised`, `border-rule`, `rounded-ticket` → 6 px, both faces report `loaded` and render Cyrillic; `pnpm build` passes without warnings; `globals.css` does not duplicate tokens elsewhere.
 
 ---
@@ -99,7 +101,7 @@ quiz-factory/
 - `answer_options` — id, question_id, text, media_id, is_correct, position
 - `attempts` — id, quiz_id, started_at, finished_at, score, total, accuracy, final_difficulty
 - `attempt_answers` — id, attempt_id, question_id, option_id, is_correct, difficulty_at, ms_spent
-- `adaptation_state` — key, scope (`global|mechanic|source|quiz`), value_json, updated_at
+- `adaptation_state` — key, scope (`global|mechanic|source|quiz`), value_json, updated_at; primary key `(scope, key)`, so one parameter keeps a separate value per scope
 - `adaptation_events` — id, created_at, scope, key, before, after, reason, trigger (`player|editor|reset`), payload_json
 - `settings` — key, value (`llm_provider`, `data_mode`)
 
@@ -190,6 +192,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
 - [x] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
 - [x] `scripts/reset.mjs` + `pnpm reset`
+- [x] `app/icon.svg` — the favicon Next serves, so `/favicon.ico` does not answer `404`
 - [x] `.gitignore`, `.env.example`, `git init`, first commit
 - [x] `README.md` — skeleton (run, data, limitations)
 - [x] `docs/ai-history/01-planning.md`

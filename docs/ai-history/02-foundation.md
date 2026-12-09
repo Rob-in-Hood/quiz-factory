@@ -47,4 +47,16 @@ Stage M0 from `docs/plan.md`: dependencies and configuration, Tailwind 4 with de
 
 ## 7. Stage result
 
-M0 acceptance checked: `pnpm install && pnpm dev` opens the placeholder feed, the database is created automatically, and `pnpm reset` removes it. The README skeleton covers run, data and limitations. Next stage: M1 — sources and popularity.
+M0 acceptance checked: `pnpm install && pnpm dev` opens the placeholder feed, the database is created automatically, and `pnpm reset` removes it. The README skeleton covers run, data and limitations.
+
+## 8. Review corrections (2026-12-09)
+
+| Finding | Change | Check |
+|---|---|---|
+| `transaction()` issued a bare `BEGIN`, so a nested call failed | `repo.ts` counts the depth and uses `SAVEPOINT` / `RELEASE` / `ROLLBACK TO` for every nested call | a nested commit keeps the outer transaction usable; a nested failure rolls back to its savepoint and the outer transaction still commits |
+| The schema file and the database path were resolved late and failed with `ENOENT` | `client.ts` resolves both through `projectRoot()` and throws a message naming the expected path and the working directory | opening the database from another working directory reports the path instead of a bare `ENOENT` |
+| `CREATE TABLE IF NOT EXISTS` on every open let an old database drift silently | `SCHEMA_VERSION = 1` in `client.ts`, `PRAGMA user_version` in the database, documented in the `schema.sql` header | a fresh database gets version 1 and opens again; a database with tables but another version stops with the `pnpm reset` instruction |
+| The paper colour and font were set both in `globals.css` and on `body` in `layout.tsx` | the base layer sets background, ink, `-font-primary` and font smoothing; `layout.tsx` renders a plain `body` | `pnpm build` green, the feed renders `rgb(247, 242, 232)` with Inter |
+| `scripts/reset.mjs` stayed outside type checking while the README called the build a type check | `tsconfig.json` includes `**/*.mjs` and sets `checkJs` | `tsc --noEmit` exits 0 |
+| `package.json` had no package manager pin for the pnpm 9.1 of plan §3 | `packageManager: pnpm@9.1.0` | field read by Corepack |
+| `adaptation_state` had an undocumented `(scope, key)` key and `icon.svg` was missing from the M0 checklist | plan §5, §8 and §2 updated | plan text matches `schema.sql` |

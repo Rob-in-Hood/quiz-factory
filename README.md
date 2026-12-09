@@ -16,7 +16,7 @@ pnpm install
 pnpm dev
 ```
 
-The app opens at `http://localhost:3000`.
+The app opens at `http://localhost:3000`. Run every command from the repository root: the database path and the schema file are resolved from the working directory.
 
 Production build:
 
@@ -59,6 +59,8 @@ cp .env.example .env.local
 
 `pnpm reset` removes the database with its `-wal`, `-shm` and `-journal` files together with `data/cache/`, and leaves `data/fixtures/` untouched. The database is recreated on the next start of the app, so run the reset while the server is stopped.
 
+The database records its schema version in `PRAGMA user_version` (currently `1`). When a build expects another version, the app stops on start, names the database file and asks for `pnpm reset` instead of running against an outdated schema.
+
 ## Project layout
 
 ```
@@ -71,11 +73,12 @@ data/                  database, cache, fixtures (created on first run)
 docs/                  plan.md and the AI work history
 ```
 
-Visual language: warm paper background, serif headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-paper`, `text-accent`, `font-primary`, `font-secondary`, `rounded-ticket`, `ease-snappy`).
+Visual language: warm paper background, serif headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-paper`, `text-accent`, `font-primary`, `font-secondary`, `rounded-ticket`, `ease-snappy`). The base layer sets the paper background, ink text and the body font once, so screens do not repeat them on the body element.
 
 ## Known limitations
 
 - `node:sqlite` is experimental in Node 22, so the server and the scripts print `ExperimentalWarning: SQLite is an experimental feature and might change at any time`. The warning is expected and nothing is broken.
+- There is no migration tooling: a change in `lib/db/schema.sql` also bumps `SCHEMA_VERSION` in `lib/db/client.ts`, and an existing database has to be recreated with `pnpm reset`.
 - Only the foundation exists: the feed is a placeholder screen. Topic sources, generation, editor, player and adaptation arrive in M1–M4, so the parts of the plan that describe them are a specification of the work in progress, not a description of the current state.
 - `pnpm test` currently exits with `No test files found`, because the first test suites come with the popularity formula in M1.
 - Network requests to Wikipedia and Pollinations are not implemented yet, and `data/fixtures/` is not filled yet; offline mode therefore cannot be demonstrated before M1.
