@@ -190,7 +190,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] Tailwind 4 per §3.1: `postcss.config.mjs`, `@import "tailwindcss"`, tokens in `@theme`, custom colour check
 - [x] `lib/db/schema.sql` (all tables from §5), `client.ts` (database created on first run), `repo.ts`
 - [x] `scripts/reset.mjs` + `pnpm reset`
-- [ ] `.gitignore`, `.env.example`, `git init`, first commit
+- [x] `.gitignore`, `.env.example`, `git init`, first commit
 - [ ] `README.md` — skeleton (run, data, limitations)
 - [x] `docs/ai-history/01-planning.md`
 
