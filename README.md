@@ -2,7 +2,7 @@
 
 Prototype of a quiz factory: popular topics from real sources, five generated quizzes per topic, three question mechanics, and adaptation driven by editor and player actions.
 
-Current stage: **M0 — foundation**. The stages, decisions and acceptance criteria live in [`docs/plan.md`](docs/plan.md).
+Current stage: **M1 — sources and popularity** (in progress). The stages, decisions and acceptance criteria live in [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -31,7 +31,7 @@ pnpm start
 | `pnpm build` | production build with type checking |
 | `pnpm start` | production server (after `pnpm build`) |
 | `pnpm reset` | removes the database and `data/cache/` |
-| `pnpm test` | runs vitest (no suites yet, see Known limitations) |
+| `pnpm test` | runs vitest: trend math, media mapping, request policy |
 
 The SQLite database is created automatically when the server starts (`instrumentation.ts`), so a clean checkout needs no extra steps.
 
@@ -65,7 +65,10 @@ The database records its schema version in `PRAGMA user_version` (currently `1`)
 
 ```
 app/                   screens (App Router), global styles and the app icon
+lib/consts.ts          paths, User-Agent, endpoints, request, trend and media rules
+lib/types.ts           domain types shared by the layers
 lib/db/                schema.sql, client.ts (connection), repo.ts (queries)
+lib/sources/           Wikipedia and Commons: requests, cache, media mapping
 public/fonts/          self-hosted Inter and Playfair Display, no requests to Google Fonts
 scripts/               reset.mjs
 instrumentation.ts     creates the database on server start
@@ -80,8 +83,8 @@ Visual language: warm paper background, serif headings, one terracotta accent. T
 - `node:sqlite` is experimental in Node 22, so the server and the scripts print `ExperimentalWarning: SQLite is an experimental feature and might change at any time`. The warning is expected and nothing is broken.
 - There is no migration tooling: a change in `lib/db/schema.sql` also bumps `SCHEMA_VERSION` in `lib/db/client.ts`, and an existing database has to be recreated with `pnpm reset`.
 - Only the foundation exists: the feed is a placeholder screen. Topic sources, generation, editor, player and adaptation arrive in M1–M4, so the parts of the plan that describe them are a specification of the work in progress, not a description of the current state.
-- `pnpm test` currently exits with `No test files found`, because the first test suites come with the popularity formula in M1.
-- Network requests to Wikipedia and Pollinations are not implemented yet, and `data/fixtures/` is not filled yet; offline mode therefore cannot be demonstrated before M1.
+- `pnpm test` covers the source layer only: the trend, the media mapping and the request policy. Scoring and adaptation suites arrive with M3–M4.
+- Wikipedia and Commons requests live in `lib/sources/`, but the feed still shows a placeholder and nothing calls them yet. Pollinations requests, `data/fixtures/` and the offline mode arrive with the rest of M1–M2.
 - The demo runs locally only; no public deployment is required or provided.
 
 ## Documentation

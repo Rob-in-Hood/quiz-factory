@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-09
-- **Current stage:** M0 — foundation (done) · next: M1 — sources and popularity
+- **Current stage:** M1 — sources and popularity (in progress)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -13,7 +13,7 @@
 
 | # | Requirement | How we cover it |
 |---|---|---|
-| 1 | Topics and materials from real sources, with a popularity indicator | Wikipedia: `pageviews/top` (daily ranking) + `pageviews/per-article` (7-day trend) + `extracts` + `media-list`; popularity is a transparent formula broken down in the UI |
+| 1 | Topics and materials from real sources, with a popularity indicator | Wikipedia: `pageviews/top` (daily ranking) + `pageviews/per-article` (7-day trend) + `extracts` + `images` with `imageinfo` on Commons; popularity is a transparent formula broken down in the UI |
 | 2 | Editor picks a topic and sees the source materials | Topic page: sources with links, media with license and author, extracted facts |
 | 3 | Five different quizzes generated automatically for the topic | Five set strategies (§6.3), generated in one run by a single button |
 | 4 | Text and media, at least two mechanics | Three mechanics: multiple choice, guess by image, true or myth |
@@ -36,6 +36,10 @@
 | Popularity = `0.5·views + 0.3·trend + 0.2·rank` | Explainable and decomposable — the brief requires explaining popularity | daily `per-article` data |
 | Generation: `pollinations` primary, `rules` as instant fallback | AI gives natural wording, rules guarantee operation without network and without quota; the reviewer needs no subscription | Measured: one quiz = 3.2 KB request / 3.1 KB response, 1,034 tokens, 0.32 s. Anonymous tier limit is 1 request / 45 s per IP, responses truncate at 1,500 completion tokens |
 | Images: only real ones from Wikimedia Commons | The brief requires verifiable image sources | `CC BY-SA 3.0` license and author from `imageinfo` |
+| Media: `prop=images` on the article plus `imageinfo` on Commons | `prop=media-list` answers `Unrecognized value for parameter "prop"` on both `ru.wikipedia` and `commons`; `imageinfo` returns the license, the author and the file page | live requests on 2026-12-09: «Сталин, Иосиф Виссарионович» → 50 image files, 15 candidates, 14 usable with `Public domain`, `CC BY-SA 3.0`, `CC BY-SA 3.0 de` and `CC BY-SA 4.0` |
+| Media order: the lead file first, then files and captions that name the topic | `prop=images` answers in alphabetical order, so a fixed candidate window put the portrait on position 47 of 50 and never fetched it | the article portrait is first with licence and author, a file whose name contains «Сталин» is second |
+| Trend: `has_baseline` next to `trend_pct`, missing days counted as zero | a new article has no previous week, and «+0%» would read as «no change» | `computeTrend` tests: three days of data → `hasBaseline: false`; a gap day stays a zero, the window does not shift |
+| Retries: `Retry-After` is cut at 5 s, a schema mismatch is not retried | `Retry-After` may ask for an hour, and the same body would come back | tests: 3,600 s → 5 s delay; one malformed page → one request |
 | Schema version in `PRAGMA user_version`, mirrored by `SCHEMA_VERSION` in `lib/db/client.ts` | A single-user prototype needs no migration tooling, but a silently outdated database is worse than a stopped one | a fresh database gets version 1; an outdated one stops on open and asks for `pnpm reset` |
 
 ## 3. Stack and versions
@@ -74,8 +78,10 @@ quiz-factory/
 │  ├─ adaptation/page.tsx                # parameters, before → after log, reset
 │  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
 ├─ lib/
+│  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend and media rules
+│  ├─ types.ts                           # domain types shared by the layers
 │  ├─ db/{schema.sql,client.ts,repo.ts}
-│  ├─ sources/{wikimedia.ts,cache.ts,fixtures.ts}
+│  ├─ sources/{wikimedia.ts,cache.ts,media.ts,fixtures.ts}
 │  ├─ popularity.ts
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,pipeline.ts,
 │  │            providers/{types.ts,rules.ts,pollinations.ts}}
@@ -87,6 +93,8 @@ quiz-factory/
 ├─ docs/{plan.md,ai-history/,screenshots/}
 └─ README.md
 ```
+
+Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra config.
 
 ## 5. Data model (`data/quiz-factory.db`)
 
@@ -109,11 +117,12 @@ quiz-factory/
 
 ### 6.1 Sources and popularity
 
-1. `pageviews/top/{project}/all-access/{date}` → daily ranking (views, rank).
+1. `pageviews/top/{project}/all-access/{date}` → daily ranking (views, rank). The newest day is probed first; a day that is not published yet is not probed again for 15 minutes.
 2. "Fits as a topic" filter: exclude `Main_Page`, `Special:*`, list and aggregator pages; require an extract > 800 characters and at least one image.
-3. `pageviews/per-article/.../daily` for the last 7 days and the previous week → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`.
+3. `pageviews/per-article/.../daily` for the last 10 days → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`, `has_baseline`; a day without data counts as zero views.
 4. `popularity = 0.5·norm(views_7d) + 0.3·norm(trend) + 0.2·(1 − rank/100)`; every term is stored in `breakdown_json` and printed in words: "9,480 views in 7 days · +34% week over week · #10 in ru.wikipedia".
-5. Responses are cached in `data/cache/`; when the network is down the app uses fixtures and offers a Retry button.
+5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest; `utm_*` is stripped from URLs.
+6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries; `Retry-After` is cut at 5 s and reported to the caller. When the network is down the app uses fixtures and offers a Retry button.
 
 ### 6.2 Generation
 
@@ -156,6 +165,7 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 ### 6.5 Errors, retries, empty states
 
 - Every network call: 15–60 s timeout, up to 2 retries with backoff, disk cache.
+- Every error carries `kind` (`timeout | network | http | schema | cache | missing | config`) and `retryable`; the screen names the failed stage and shows Retry only when a retry may help.
 - The error screen names the unfinished stage (`sources / facts / questions / media`) and offers Retry.
 - Empty state: "this topic has too few facts — pick another one", with a link back to the feed.
 
@@ -199,8 +209,8 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** `pnpm install && pnpm dev` opens the placeholder feed; the database is created automatically; `pnpm reset` removes it.
 
-### M1 — Sources and popularity `☐`
-- [ ] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
+### M1 — Sources and popularity `◐`
+- [x] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
 - [ ] `lib/popularity.ts` + tests (vitest)
 - [ ] "fits as a topic" filter
 - [ ] topic feed: cards, sparkline, popularity breakdown
