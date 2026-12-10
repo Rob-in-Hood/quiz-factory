@@ -398,6 +398,7 @@ const extractSchema = z.object({
     pages: z.array(
       z.object({
         title: z.string(),
+        ns: z.number(),
         missing: z.boolean().optional(),
         description: z.string().nullish(),
         extract: z.string().optional(),
@@ -442,6 +443,7 @@ export async function fetchTopicExtract(options: {
 
   return {
     title: page.title,
+    namespaceId: page.ns,
     description: page.description ?? null,
     extract: (page.extract ?? "").trim(),
     url: page.fullurl ?? articleUrl(project, page.title),

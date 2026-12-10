@@ -34,7 +34,7 @@ export const WIKIMEDIA = {
   topDateAttempts: 3,
 } as const;
 
-/** Trend rule from plan §6.1: the last three days against the previous week. */
+/** Trend: the last three days against the previous week. */
 export const TREND = {
   windowDays: 10,
   recentDays: 3,
@@ -43,7 +43,7 @@ export const TREND = {
   maxFilledDays: 400,
 } as const;
 
-/** Popularity rule from plan §6.1: 0.5·views + 0.3·trend + 0.2·rank, every term 0..1. */
+/** Popularity: 0.5·views + 0.3·trend + 0.2·rank, every term 0..1. */
 export const POPULARITY = {
   weights: { views: 0.5, trend: 0.3, rank: 0.2 },
   /** The trend term stops at ±100%: the cached «Сталин» series reaches +241%. */
@@ -64,6 +64,16 @@ export const MEDIA = {
   captionLimit: 200,
   /** Five-letter stems catch inflected forms of a topic word. */
   topicWord: { minLength: 5, stemLength: 5, limit: 6 },
+} as const;
+
+/** Topic fitness: a landing page, a list, a calendar page or a stub is not a topic. */
+export const TOPIC_FIT = {
+  /** A stub guard for the feed: the smallest lead in the measured top was 201 characters. */
+  minLeadChars: 200,
+  /** Aggregators answer with a table instead of a subject. */
+  excludedStarts: ["список ", "list of "] as readonly string[],
+  /** Project landing pages. */
+  excludedTitles: ["main page", "заглавная страница"] as readonly string[],
 } as const;
 
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";

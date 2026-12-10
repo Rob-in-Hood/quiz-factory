@@ -45,6 +45,7 @@
 | Popularity terms: views — min–max over the batch, trend — clamped at ±100% and mapped to 0..1 with 0.5 for no change, rank — `1 − rank/100` cut at zero, a missing rank adds nothing | a batch min–max compares the topics the feed actually shows, and a spike such as +241% must not turn the feed into a single-topic list | `lib/popularity.test.ts`: a worked example scores `0.905 / 0.4375 / 0.075`; `trendPct 2.4092 → 0.3`; `rank: null` and `rank: 250` → `0`; equal views → `0`, no `NaN` |
 | `breakdown_json` holds the weighted contributions (`views`, `trend`, `rank`), which add up to `popularity` | the three numbers printed next to a card explain the score instead of restating the formula | test: the three contributions equal the score to four decimals on a cached series |
 | Schema version in `PRAGMA user_version`, mirrored by `SCHEMA_VERSION` in `lib/db/client.ts` | A single-user prototype needs no migration tooling, but a silently outdated database is worse than a stopped one | a fresh database gets version 1; an outdated one stops on open and asks for `pnpm reset` |
+| Topic fitness: the namespace comes from the `ns` field of the `extracts` response (`0` is an article, and the API resolves aliases such as `ВП:`), then a free name rule drops a `Список_…` / `List of …` aggregator, a landing page and a bare calendar page, then at least one usable file and a lead of at least 200 characters are required; a rejection carries `service_page`, `short_lead` or `no_media`, and `partitionTopics` returns the fitted topics and the rejected ones with the reason. The 800-character rule, which decides whether the material can feed questions, is applied in §6.2 to the full article text | a wiki changes its namespaces and has aliases (22 on `ru.wikipedia`), so a copy of the list in the repository drifts; `ns` arrives in the extract response the feed already fetches, while the ranking still mixes service pages, lists and calendar pages into the feed | live ranking of `ru.wikipedia` for 2026-12-08: 35 of 1000 titles rejected — 19 by the name rule (rank 1 «Заглавная_страница», rank 4 «Список_умерших_в_2026_году», rank 19 «8_декабря») and 16 by `ns` (rank 2 «Служебная:Поиск» with `ns: -1`, «Википедия:Контакты» with `ns: 4`), while the 17 real articles with a colon keep `ns: 0`; `ВП:Контакты` resolves to `Википедия:Контакты` with `ns: 4`; measured leads run 201–2 770 characters against full texts of 3 471–34 126, so an 800-character lead rule would drop «Германика» (lead 371, 1 file) and «Матч за звание чемпиона мира по шахматам 2026» (lead 466, 2 files), while the 200-character guard keeps all nine measured leads; `lib/sources/fitness.test.ts` 35 tests |
 
 ## 3. Stack and versions
 
@@ -89,7 +90,7 @@ quiz-factory/
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
 │  ├─ db/{schema.sql,client.ts,repo.ts}
-│  ├─ sources/{wikimedia.ts,cache.ts,media.ts,fixtures.ts}
+│  ├─ sources/{wikimedia.ts,cache.ts,media.ts,fitness.ts,fixtures.ts}
 │  ├─ popularity.ts
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,pipeline.ts,
 │  │            providers/{types.ts,rules.ts,pollinations.ts}}
@@ -126,7 +127,7 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 ### 6.1 Sources and popularity
 
 1. `pageviews/top/{project}/all-access/{date}` → daily ranking (views, rank). The newest day is probed first; a day that is not published yet is not probed again for 15 minutes.
-2. "Fits as a topic" filter: exclude `Main_Page`, `Special:*`, list and aggregator pages; require an extract > 800 characters and at least one image.
+2. "Fits as a topic" filter (`lib/sources/fitness.ts`): the namespace is the `ns` field of the `extracts` response — `0` is an article, and the API resolves aliases (`ВП:` → `Википедия:`); a free name rule then rejects a `Список_…` / `List of …` aggregator, a landing page (`Main_Page`, `Заглавная_страница`) and a bare calendar page (`8_декабря`, `December_8`); finally at least one usable file and a lead of at least 200 characters are required. `partitionTopics` returns the fitted topics and the rejected ones with the reason (`service_page | short_lead | no_media`) for the feed. Whether the article has enough text for questions is decided on the full text in §6.2.
 3. `pageviews/per-article/.../daily` for the last 10 days → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`, `has_baseline`; a day without data counts as zero views.
 4. `popularity = 0.5·norm(views_7d) + 0.3·norm(trend) + 0.2·(1 − rank/100)`: the views term is a min–max over the batch, the trend is clamped at ±100% and mapped to 0..1 with 0.5 for no change, the rank term is cut at zero and a missing rank adds nothing; `breakdown_json` keeps the weighted contributions, so they add up to the score and are printed in words: "9,480 views in 7 days · +34% week over week · #10 in ru.wikipedia".
 5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest; `utm_*` is stripped from URLs.
@@ -136,7 +137,7 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 
 Run stages are written to `generation_runs` (`sources → facts → questions → media`), so a failure shows exactly what did not finish.
 
-- **Facts** (`facts`): sentences of 60–220 characters from the extract; the type is inferred from content (date, number, quoted or capitalised entity, statement); the exact snippet is stored.
+- **Facts** (`facts`): an article whose full text is shorter than 800 characters is rejected before extraction; sentences of 60–220 characters from the extract; the type is inferred from content (date, number, quoted or capitalised entity, statement); the exact snippet is stored.
 - **Provider order:** `pollinations` (primary) → `rules` (fallback, instant, no waiting).
 - **`pollinations`**: `POST https://text.pollinations.ai/openai`, `model: openai-fast`, JSON strictly validated by a zod schema, **one request = one quiz**. Measured: 3.2 KB request / 3.1 KB response, 1,034 tokens, 0.32 s. The whole set in one request is impossible — verified: the response truncates at 1,500 completion tokens on the anonymous tier.
 - **`rules`**: cloze questions (drop a date, number or entity), true-or-myth from a fact, guess-by-image (article photo → four name options). Distractors come from the same material, of the same type and magnitude. No model: plain code, works offline in milliseconds.
@@ -223,7 +224,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 ### M1 — Sources and popularity `◐`
 - [x] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
 - [x] `lib/popularity.ts` + tests (vitest)
-- [ ] "fits as a topic" filter
+- [x] "fits as a topic" filter
 - [ ] topic feed: cards, sparkline, popularity breakdown
 - [ ] topic page: sources, media with attribution, facts
 - [ ] offline fixtures and an error screen with a Retry button
@@ -296,7 +297,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 | Risk | Mitigation |
 |---|---|
-| The Wikipedia top list is polluted by service pages | topic-fitness filter: extract > 800 characters and at least one image |
+| The Wikipedia top list is polluted by service pages | topic-fitness filter: the `ns` field of the extract, the title rule for lists and calendar pages, at least one usable file and a lead of 200 characters; the 800-character rule guards fact extraction |
 | Rules generation quality depends on the article | accuracy gate, minimum fact threshold, empty state suggesting another topic |
 | Pollinations: 1 request / 45 s per IP, `402 FREE_LIMIT` possible | instant fallback to `rules`, provider mark on every question, "Generate with AI" button with a countdown |
 | Wikipedia may answer `429` | disk cache, retries with backoff, fixtures |
