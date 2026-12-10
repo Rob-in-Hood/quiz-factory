@@ -1,6 +1,6 @@
 import { POPULARITY } from "./consts";
 
-/** What the popularity rule reads from a topic. Plan §6.1. */
+/** What the popularity rule reads from a topic. */
 export type PopularityTopic = {
   views7d: number;
   trendPct: number;
