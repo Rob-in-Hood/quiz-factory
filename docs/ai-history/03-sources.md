@@ -115,3 +115,64 @@ Stage M1, second subtask: `lib/popularity.ts` and its vitest suite. The feed, th
 | Type check | `tsc --noEmit` exits 0 |
 | Compatibility with the database layer | a scratch file assigned `PopularityBreakdown` to `Breakdown` and to `TopicInput["breakdown"]`: `tsc --noEmit` exit 0, the file was removed after the check |
 | Build | `pnpm build`: compiled, types checked, 5 static pages, exit 0 |
+
+## 10. Topic-fitness filter (2026-12-10)
+
+Stage M1, third subtask: `lib/sources/fitness.ts` and its vitest suite. The feed, the topic page and the fixtures stay for the next subtasks.
+
+- `lib/sources/fitness.ts`: `isServiceTitle`, `checkTopicFit`, `filterFittedTopics`. No Node imports and no network — the caller passes the title, the lead extract and the usable media count.
+- `lib/consts.ts`: `TOPIC_FIT` — `minLeadChars: 200`, 23 namespace prefixes in Russian and English, `список ` / `list of ` starts, `main page` / `заглавная страница` titles.
+- `lib/types.ts`: `TopicFitReason` (`service_page | short_lead | no_media`), `TopicFitCheck`, `TopicFitInput`.
+- Name first, then the lead, then the files; `filterFittedTopics` keeps the ranking order.
+- The calendar rule matches the whole title only, so «8 марта (фильм)» stays an article.
+- The 800-character rule sits in fact extraction (§6.2): the feed checks the lead a card shows, the questions are built from the full text.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 94 tests in 6 files green, 28 of them fitness |
+| `tsc --noEmit` | exit 0 |
+| Live ranking of `ru.wikipedia` for 2026-12-08 | 1000 titles; the name rule rejects 35 and keeps none of the service-like titles; rejected: rank 1 «Заглавная_страница», 2 «Служебная:Поиск», 4 «Список_умерших_в_2026_году», 17 «Файл:Home_page_of_the_site_iMGSRC.RU.png», 19 «8_декабря», 60 «Википедия:Признаки_сгенерированности_текста», 135 «Категория:Персоналии_по_алфавиту» |
+| Lead and full text of the measured candidates | «Фрейндлих» 860 / 34 126, 6 files; «Супонев» 433 / 11 301, 0; «Германика» 371 / 8 885, 1; «Сталин» 2 770 / not fetched, 6; «Иванов» 1 132 / not fetched, `429`; «IMGSRC.RU» 954 / 3 471; «Матч за звание чемпиона мира по шахматам 2026» 466 / 14 604, 2; «Сталин (сериал)» 201 / 5 861, 0; «RuTracker.org» 308 / 22 052; «Mr._Credo» `429` / `429` |
+| The 200-character guard | all nine measured leads pass, the smallest is 201; «Супонев» and «Сталин (сериал)» drop on `no_media` |
+| Rate limit | the first unpaused run stopped on `HTTP 429` after two articles; the next run paused 4 s between calls and finished in 104 s |
+| Top for 2026-12-09 | `HTTP 404`, «data … not loaded yet» — the fallback to 2026-12-08 worked as designed |
+
+The numbers above are the state before the review; §11 and §12 record the changes.
+
+## 11. Review corrections (2026-12-10)
+
+- The namespace rule was incomplete: `обсуждение:` never matched «Обсуждение участника:…», and 19 of the 31 namespaces of `ru.wikipedia` had no entry at all. `TOPIC_FIT.namespaceNames` now holds all 31 names of `ru.wikipedia` from `siteinfo&siprop=namespaces` plus the English names of the same namespaces — 55 entries; the module builds `<name>:` once.
+- `filterFittedTopics` dropped the reason, while plan §6.1 keeps it for the feed → `partitionTopics` returns `{ fitted, rejected }`, every rejected candidate carries `reason`.
+- `isServiceTitle` also rejected lists and calendar pages → `isExcludedTitle`.
+- `mediaCount` → `usableMediaCount`: the raw `prop=images` list holds up to 50 files and may have none usable.
+- `CALENDAR_PAGE` moved above its users; the JSDoc no longer claims the filter sorts the feed.
+- Two new tests: no configured entry is dead, every configured entry is lowercase.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 102 tests in 6 files green, 36 of them fitness |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0, 3 static routes |
+| Every namespace | a `<name>:Пример` title is rejected for all 31 namespaces of `ru.wikipedia` and all 29 of `en.wikipedia`, names from `siteinfo` on 2026-12-10 |
+| Cached ranking 2026-12-08 | still 35 of 1000 rejected and 965 kept; the 17 real articles with a colon stay |
+| Calendar pages of a holiday | «1 мая» answers «121-й день года» and «9 мая» «129-й день года» (`extracts`, 2026-12-10), so the calendar rule covers holidays named by date |
+
+## 12. Namespace from the response (2026-12-10)
+
+Second pass on the third subtask: the namespace rule reads the `ns` field instead of a list of names.
+
+- `lib/types.ts`: `TopicExtract.namespaceId` and `TopicFitInput.namespaceId`; a namespace page is no longer told by its title.
+- `lib/sources/wikimedia.ts`: `ns` in the extract schema and in the mapping.
+- `lib/sources/fitness.ts`: `checkTopicFit` rejects `namespaceId !== 0`; `isExcludedTitle` keeps the landing, list and calendar rules and works as the free pre-filter before a request.
+- `lib/consts.ts`: `TOPIC_FIT.namespaceNames` removed, 55 entries.
+- Code comments no longer point to plan sections; the rule is in the global `AGENTS.md`. The last two references went from `lib/popularity.ts` and its test.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 102 tests in 6 files green, 35 fitness and 20 wikimedia |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0, 3 static routes |
+| Namespace in the response | `Служебная:Поиск` → `ns: -1`, `Википедия:Контакты` → `4`, `Сталин, Иосиф Виссарионович` → `0`; `ВП:Контакты` resolves to `Википедия:Контакты` with `ns: 4` |
+| Missing page | `SomeNonExistentTitle12345` → `ns: 0`, `missing: true`, so `ns` stays required in the schema |
+| Aliases | 22 namespace aliases of `ru.wikipedia` on 2026-12-10; 20 of them were missing from the removed list, `ns` covers all 22 |
+| Cached ranking 2026-12-08 | 35 of 1000 rejected: 19 by the name rule and 16 by `ns`; the 17 real articles with a colon stay with `ns: 0` |

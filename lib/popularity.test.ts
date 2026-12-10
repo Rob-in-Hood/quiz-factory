@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computePopularity, type PopularityTopic } from "./popularity";
 
-/** Plan §6.1: 0.5·views + 0.3·trend + 0.2·rank, every term normalized to 0..1. */
+/** 0.5·views + 0.3·trend + 0.2·rank, every term normalized to 0..1. */
 
 function topic(views7d: number, trendPct: number, rank: number | null): PopularityTopic {
   return { views7d, trendPct, rank };
@@ -47,7 +47,7 @@ describe("computePopularity", () => {
     }
   });
 
-  it("gives each term its weight from plan §6.1", () => {
+  it("gives each term its weight", () => {
     const [best] = computePopularity([topic(1000, 0.34, 1), topic(0, 0, null)]);
 
     expect(best.breakdown).toEqual({ views: 0.5, trend: 0.201, rank: 0.198 });

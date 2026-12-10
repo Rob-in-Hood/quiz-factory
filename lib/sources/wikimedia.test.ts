@@ -162,13 +162,23 @@ describe("fetchDailyViews", () => {
 
 describe("fetchTopicExtract", () => {
   it("reports a missing article without retries", async () => {
-    const urls = stubFetch(() => json({ query: { pages: [{ title: "Gone", missing: true }] } }));
+    const urls = stubFetch(() =>
+      json({ query: { pages: [{ title: "Gone", ns: 0, missing: true }] } }),
+    );
 
     await expect(fetchTopicExtract({ title: "Gone" })).rejects.toMatchObject({
       kind: "missing",
       retryable: false,
     });
     expect(urls).toHaveLength(1);
+  });
+
+  it("keeps the namespace of the page", async () => {
+    stubFetch(() => json({ query: { pages: [{ title: "Служебная:Поиск", ns: -1 }] } }));
+
+    await expect(fetchTopicExtract({ title: "Служебная:Поиск" })).resolves.toMatchObject({
+      namespaceId: -1,
+    });
   });
 });
 
