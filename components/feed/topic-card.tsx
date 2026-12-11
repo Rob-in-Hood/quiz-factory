@@ -1,7 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
 import { TREND } from "../../lib/consts";
 import type { Topic } from "../../lib/db/repo";
-import { formatCount, formatDayRange, formatTrendValue, wikiArticleUrl } from "../../lib/format";
+import { formatCount, formatDayRange, formatTrendValue } from "../../lib/format";
 import type { TopicMediaItem } from "../../lib/types";
 import { Panel } from "../ui/panel";
 import { StatList } from "../ui/stat";
@@ -25,14 +26,12 @@ export function TopicCard({ topic, position }: { topic: Topic; position: number 
 
         <div className="min-w-0 flex-1">
           <h3 className="font-secondary text-xl leading-snug font-medium text-ink sm:text-2xl">
-            <a
-              href={wikiArticleUrl(topic.project, topic.wikiTitle)}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href={`/topics/${topic.id}`}
               className="underline-offset-4 transition-colors ease-snappy hover:text-accent"
             >
               {topic.title}
-            </a>
+            </Link>
           </h3>
           {topic.summary ? (
             <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted">{topic.summary}</p>

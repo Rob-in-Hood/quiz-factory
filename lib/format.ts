@@ -70,7 +70,7 @@ export function formatDayRange(dates: readonly string[]): string {
   return `${head} — ${last.day} ${MONTHS_SHORT[last.month - 1]}`;
 }
 
-/** The article a card links to; the topic page of the app arrives in a later subtask. */
+/** The article page on the wiki, which every screen that names a source links to. */
 export function wikiArticleUrl(project: string, title: string): string {
   return `https://${project}.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
 }

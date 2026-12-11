@@ -46,6 +46,7 @@
 | A trend above +100 % is printed as a factor (`×22`), below it as a percent, and a drop always as a percent | «+2102 %» in a 20 px stat reads as a defect and buries the views number; «выросла в 22 раза» carries the same fact in a form a reader parses | `lib/format.test.ts`: `21.02 → ×22`, `28.69 → ×29,7`, `1 → +100%`, `−0.72 → −72%`; rendered feed on 2026-12-11 |
 | Migrations: numbered `.sql` steps in `lib/db/migrations/`, applied in order of `PRAGMA user_version` by `lib/db/migrate.ts` | More schema changes follow in M2–M5, and a database that already holds the feed must survive them; a file per step keeps every change reviewable and leaves the version marker the project already used. An applied step is never edited — the marker cannot tell a changed step from the original, so a database that already ran it would silently miss the edit; a schema change is always a new file | a fresh database takes steps 1–2; the v1 database in `data/` was upgraded in place by step 2 alone (`[db] applied migrations 2`); `lib/db/migrate.test.ts` covers the gap-free numbering, the upgrade with its rows kept, a database with tables but no version and a database newer than the code |
 | Topic fitness: the namespace comes from the `ns` field of the `extracts` response (`0` is an article, and the API resolves aliases such as `ВП:`), then a free name rule drops a `Список_…` / `List of …` aggregator, a landing page and a bare calendar page, then at least one usable file and a lead of at least 200 characters are required; a rejection carries `service_page`, `short_lead` or `no_media`, and `partitionTopics` returns the fitted topics and the rejected ones with the reason. The 800-character rule, which decides whether the material can feed questions, is applied in §6.2 to the full article text | a wiki changes its namespaces and has aliases (22 on `ru.wikipedia`), so a copy of the list in the repository drifts; `ns` arrives in the extract response the feed already fetches, while the ranking still mixes service pages, lists and calendar pages into the feed | live ranking of `ru.wikipedia` for 2026-12-08: 35 of 1000 titles rejected — 19 by the name rule (rank 1 «Заглавная_страница», rank 4 «Список_умерших_в_2026_году», rank 19 «8_декабря») and 16 by `ns` (rank 2 «Служебная:Поиск» with `ns: -1`, «Википедия:Контакты» with `ns: 4`), while the 17 real articles with a colon keep `ns: 0`; `ВП:Контакты` resolves to `Википедия:Контакты` with `ns: 4`; measured leads run 201–2 770 characters against full texts of 3 471–34 126, so an 800-character lead rule would drop «Германика» (lead 371, 1 file) and «Матч за звание чемпиона мира по шахматам 2026» (lead 466, 2 files), while the 200-character guard keeps all nine measured leads; `lib/sources/fitness.test.ts` 35 tests |
+| The topic page keeps its sources and gallery in `topic_sources` / `topic_media` and reads the wiki at most once a day (`TOPIC_PAGE.materialsTtlMs`, the extract cache TTL) | the questions of M2 point at a source and a file by id, and the page has to keep working when the wiki does not answer; the feed already paid for one file, so a page visit spends the extract and three `imageinfo` chunks and then reads the database | live «Сталин, Иосиф Виссарионович»: 2 sources and 6 files stored at 22:11:23Z, the next three loads left `fetched_at` unchanged; a failed refresh serves the stored rows and keeps their time; the article source is matched by `kind`, so a rename keeps the row and the facts citing it; the gallery follows the stored `position` (`lib/topic.test.ts`, 10 tests; `lib/db/repo.test.ts`, 17 tests) |
 | The feed is ordered by `rank`, and no composite score is computed | the ranking is the wiki's own answer to «what is popular today», and the weighted score existed only to order the feed; once the order came from the ranking the weights had no job left and only asked the reader to decode a second metric | live feed 2026-12-12: places 3, 4, 5, 6, 8, 9, 10, 11, 14, 16, 20, 21; migration `004-drop-popularity.sql` drops `popularity` and `breakdown_json`; 172 tests green |
 
 ## 3. Stack and versions
@@ -87,6 +88,7 @@ quiz-factory/
 │  ├─ adaptation/page.tsx                # parameters, before → after log, reset
 │  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
 ├─ components/feed/           # topic card, sparkline, skeleton
+├─ components/topic/          # the three numbers, sources, media gallery
 ├─ components/ui/             # Panel (card surface), StatList (labelled values), shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
@@ -96,6 +98,7 @@ quiz-factory/
 │  ├─ db/{migrations/,migrate.ts,client.ts,repo.ts}
 │  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts}
 │  ├─ feed.ts                            # ranking → rules → snapshot
+│  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
 │  ├─ format.ts                          # numbers, dates and source links as text
 │  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,pipeline.ts,
@@ -113,9 +116,9 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 
 ## 5. Data model (`data/quiz-factory.db`)
 
-- `topics` — id, title, wiki_title, project, views_day, views_7d, trend_pct, rank, summary, lead_image_url, fetched_at, has_baseline, daily_json
+- `topics` — id, title, wiki_title, project, views_day, views_7d, trend_pct, rank, summary, lead_image_url, lead_media_json, fetched_at, has_baseline, daily_json
 - `topic_sources` — id, topic_id, kind (`article|commons`), title, url, snippet, author, license, fetched_at
-- `topic_media` — id, topic_id, source_id, file_page_url, thumb_url, license, author, caption
+- `topic_media` — id, topic_id, source_id, file_page_url, thumb_url, license, author, caption, position
 - `facts` — id, topic_id, source_id, text, snippet, section (`lead|body`), fact_type (`date|number|entity|statement`), difficulty_hint
 - `quiz_sets` — id, topic_id, provider, status, created_at
 - `generation_runs` — id, topic_id, quiz_id, stage (`sources|facts|questions|media`), status (`ok|failed`), provider, error, usage_json, started_at, finished_at
@@ -136,7 +139,7 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 2. "Fits as a topic" filter (`lib/sources/fitness.ts`): the namespace is the `ns` field of the `extracts` response — `0` is an article, and the API resolves aliases (`ВП:` → `Википедия:`); a free name rule then rejects a `Список_…` / `List of …` aggregator, a landing page (`Main_Page`, `Заглавная_страница`) and a bare calendar page (`8_декабря`, `December_8`); finally at least one usable file and a lead of at least 200 characters are required. The namespace, name and lead rules live in `checkLead` and are measured after `trim`; the feed calls it before it spends a media or trend request, so the two paths cannot drift. `partitionTopics` returns the fitted topics and the rejected ones with the reason (`service_page | short_lead | no_media`) for the feed. Whether the article has enough text for questions is decided on the full text in §6.2.
 3. `pageviews/per-article/.../daily` for the last 10 days → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`, `has_baseline`; a day without data counts as zero views.
 4. Popularity is not computed: the feed keeps the ranking order of `pageviews/top`, and both the card and the topic page show the same three numbers the wiki publishes — views for 7 days from `per-article`, the week-over-week change from that series, and the place in the daily ranking. A card and the topic page never explain different metrics, because there is only one set.
-5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest; `utm_*` is stripped from URLs.
+5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest, and that place is stored with the file in `topic_media.position`, so the gallery keeps the order of the last read and a new lead file takes the first place; `utm_*` is stripped from URLs.
 6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries. A `429` waits out the server's `Retry-After`, bounded by the caller's patience (`patienceMs`, 5 s by default): a render cannot sleep for an hour, a background step can ask for more. When the network is down the app uses fixtures and offers a Retry button.
 7. Every request passes one gate (`lib/sources/throttle.ts`): requests go one at a time, and a `429` closes only that host until the moment the server named — no interval is invented, and `ru.wikipedia.org`, `commons.wikimedia.org` and `wikimedia.org` keep separate windows. The feed reads one candidate at a time on top of that. `ru.wikipedia` and Commons both answer `429` to a parallel burst (measured `Retry-After: 39` on 2026-12-11), and the User-Agent names the public repository, as the API etiquette requires. A cold run with no spacing sent 62 requests in 13.8 s without a single refusal on 2026-12-11. The snapshot lives in `topics`, so only the first build pays for the network.
 8. A ranking day that yields no topic clears the snapshot of its project: `saveFeed` deletes the rows instead of keeping yesterday's, so the feed shows the empty state rather than old cards under a new date. Freshness comes from `feed_refreshed_at:<project>` in `settings`, not from the stored cards, so an empty day is rebuilt once and then served from the database for six hours; the key is per project, so switching `WIKI_PROJECT` cannot borrow another feed's age. `lib/db/repo.test.ts` covers the empty snapshot, a topic that left the ranking, another project's rows and a repeated save; `lib/feed.test.ts` covers the empty day and the six-hour rebuild.
@@ -235,7 +238,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] "fits as a topic" filter
 - [x] topic feed: cards, sparkline, the three numbers
 - [x] feed design pass: tokens, one type scale, two-column grid, card layout
-- [ ] topic page: sources, media with attribution, facts
+- [x] topic page: the three numbers, sources, media with attribution (facts wait for the extraction in M2)
 - [ ] offline fixtures and an error screen with a Retry button
 
 **Acceptance:** the feed shows at least 10 real topics with views and trend; every image shows license, author and link; with the network disabled the fixture path works.
@@ -246,7 +249,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [ ] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
 - [ ] accuracy gate, rejection and fallback to `rules`
 - [ ] `pipeline.ts`: five quizzes, `generation_runs` written per stage
-- [ ] topic screen: generation, progress across the five quizzes, statuses
+- [ ] topic screen: generation, progress across the five quizzes, statuses, facts
 - [ ] editor: edit question and options, save, `state: edited`, `readiness: ready`, validation
 
 **Acceptance:** five different quizzes are created for a topic; every question shows its source and quote; edits survive a reload; on failure the failed stage is visible with a Retry button.

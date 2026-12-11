@@ -81,6 +81,12 @@ export const TOPIC_FEED = {
   summaryChars: 220,
 } as const;
 
+/** The topic page reads the sources and the gallery once: the request cache serves the same responses. */
+export const TOPIC_PAGE = {
+  /** Materials older than the extract are read again, so the page follows the article. */
+  materialsTtlMs: CACHE_TTL_MS.extract,
+} as const;
+
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";
 export const DEFAULT_DATA_MODE = "live";
 export const DEFAULT_LLM_PROVIDER = "pollinations";

@@ -49,6 +49,7 @@ describe("migrations", () => {
       expect.arrayContaining(["has_baseline", "daily_json", "lead_media_json"]),
     );
     expect(columnNames(db, "topics")).not.toContain("popularity");
+    expect(columnNames(db, "topic_media")).toContain("position");
     db.close();
   });
 
@@ -58,6 +59,8 @@ describe("migrations", () => {
     previous.exec("ALTER TABLE topics DROP COLUMN has_baseline");
     previous.exec("ALTER TABLE topics DROP COLUMN daily_json");
     previous.exec("ALTER TABLE topics DROP COLUMN lead_media_json");
+    // Step 5 adds the place in the gallery, which version 1 did not have.
+    previous.exec("ALTER TABLE topic_media DROP COLUMN position");
     // Step 4 drops these, so the fixture has to put them back to look like version 1.
     previous.exec("ALTER TABLE topics ADD COLUMN popularity REAL NOT NULL DEFAULT 0");
     previous.exec("ALTER TABLE topics ADD COLUMN breakdown_json TEXT NOT NULL DEFAULT '{}'");
