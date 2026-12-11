@@ -2,15 +2,16 @@
 export const DATA_DIR = "data";
 export const CACHE_DIR = `${DATA_DIR}/cache`;
 
-/** Wikimedia asks for an identifying User-Agent; this one carries no personal data. */
-export const USER_AGENT = "QuizFactory/0.1 (local prototype)";
+/** Wikimedia requires an identifying User-Agent with a contact address; this one carries no personal data. */
+export const USER_AGENT =
+  "QuizFactory/0.1 (https://github.com/Rob-in-Hood/quiz-factory; local prototype)";
 
 /** Request policy shared by every external call. */
 export const HTTP = {
   timeoutMs: 20_000,
   retries: 2,
   backoffMs: 400,
-  /** Longer `Retry-After` waits are cut: a render cannot sleep for an hour. */
+  /** How long a caller may wait out a `Retry-After`; a render cannot wait for an hour. */
   maxRetryAfterMs: 5_000,
 } as const;
 
@@ -58,6 +59,8 @@ export const MEDIA = {
   limit: 6,
   candidates: 15,
   imageInfoChunk: 5,
+  /** The feed only asks whether any file is usable, so one chunk of candidates is enough. */
+  countWindow: 5,
   minWidth: 320,
   mimeTypes: ["image/jpeg", "image/png", "image/webp"] as readonly string[],
   authorLimit: 120,
@@ -74,6 +77,18 @@ export const TOPIC_FIT = {
   excludedStarts: ["список ", "list of "] as readonly string[],
   /** Project landing pages. */
   excludedTitles: ["main page", "заглавная страница"] as readonly string[],
+} as const;
+
+/** What the feed shows and how many requests it may spend to collect it. */
+export const TOPIC_FEED = {
+  /** Cards on the feed and rows in the snapshot. */
+  limit: 12,
+  /** Ranking entries checked before the feed gives up on the day. */
+  candidates: 40,
+  /** Older snapshots are rebuilt: the ranking itself is cached for six hours. */
+  refreshAfterMs: 6 * 60 * 60 * 1000,
+  /** The lead is cut at a word boundary for the card. */
+  summaryChars: 220,
 } as const;
 
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";

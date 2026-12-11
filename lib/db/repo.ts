@@ -1,6 +1,5 @@
+import type { DailyViews, PopularityBreakdown, TopicMediaItem } from "../types";
 import { getDb } from "./client";
-
-export type Breakdown = Record<string, number>;
 
 export type TopicInput = {
   title: string;
@@ -9,18 +8,25 @@ export type TopicInput = {
   viewsDay: number;
   views7d: number;
   trendPct: number;
+  /** `computeTrend`'s flag: without a previous week a percentage would read as no change. */
+  hasBaseline: boolean;
   rank: number | null;
   popularity: number;
-  breakdown: Breakdown;
+  breakdown: PopularityBreakdown;
+  /** The series the sparkline draws; a stored percentage cannot be expanded back into days. */
+  daily: DailyViews[];
   summary: string | null;
   leadImageUrl: string | null;
+  /** The file the card shows: a usable Commons file, so its licence and author are known. */
+  leadMedia: TopicMediaItem | null;
   fetchedAt: string;
 };
 
 export type Topic = TopicInput & { id: number };
 
 const TOPIC_COLUMNS = `id, title, wiki_title, project, views_day, views_7d, trend_pct, rank,
-  popularity, breakdown_json, summary, lead_image_url, fetched_at`;
+  popularity, breakdown_json, summary, lead_image_url, lead_media_json, fetched_at, has_baseline,
+  daily_json`;
 
 let transactionDepth = 0;
 
@@ -86,8 +92,9 @@ export function upsertTopic(input: TopicInput): Topic {
   const row = getDb()
     .prepare(
       `INSERT INTO topics (title, wiki_title, project, views_day, views_7d, trend_pct, rank,
-         popularity, breakdown_json, summary, lead_image_url, fetched_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         popularity, breakdown_json, summary, lead_image_url, lead_media_json, fetched_at,
+         has_baseline, daily_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (project, wiki_title) DO UPDATE SET
          title = excluded.title,
          views_day = excluded.views_day,
@@ -98,7 +105,10 @@ export function upsertTopic(input: TopicInput): Topic {
          breakdown_json = excluded.breakdown_json,
          summary = excluded.summary,
          lead_image_url = excluded.lead_image_url,
-         fetched_at = excluded.fetched_at
+         lead_media_json = excluded.lead_media_json,
+         fetched_at = excluded.fetched_at,
+         has_baseline = excluded.has_baseline,
+         daily_json = excluded.daily_json
        RETURNING ${TOPIC_COLUMNS}`,
     )
     .get(
@@ -113,13 +123,37 @@ export function upsertTopic(input: TopicInput): Topic {
       JSON.stringify(input.breakdown),
       input.summary,
       input.leadImageUrl,
+      JSON.stringify(input.leadMedia),
       input.fetchedAt,
+      input.hasBaseline ? 1 : 0,
+      JSON.stringify(input.daily),
     );
 
   if (!row) {
     throw new Error(`Topic was not saved: ${input.project}/${input.wikiTitle}`);
   }
   return mapTopic(row);
+}
+
+/** Stores a snapshot; a topic that left the ranking leaves the feed too, and an empty day clears it. */
+export function saveFeed(project: string, topics: TopicInput[]): Topic[] {
+  return transaction(() => {
+    const saved = topics.map(upsertTopic);
+    const db = getDb();
+
+    if (saved.length === 0) {
+      db.prepare("DELETE FROM topics WHERE project = ?").run(project);
+      return saved;
+    }
+
+    const placeholders = saved.map(() => "?").join(", ");
+    db.prepare(`DELETE FROM topics WHERE project = ? AND id NOT IN (${placeholders})`).run(
+      project,
+      ...saved.map((topic) => topic.id),
+    );
+
+    return saved;
+  });
 }
 
 function mapTopic(row: Record<string, unknown>): Topic {
@@ -131,11 +165,14 @@ function mapTopic(row: Record<string, unknown>): Topic {
     viewsDay: asNumber(row.views_day),
     views7d: asNumber(row.views_7d),
     trendPct: asNumber(row.trend_pct),
+    hasBaseline: asNumber(row.has_baseline) === 1,
     rank: asNullableNumber(row.rank),
     popularity: asNumber(row.popularity),
     breakdown: asBreakdown(row.breakdown_json),
+    daily: asDaily(row.daily_json),
     summary: asNullableText(row.summary),
     leadImageUrl: asNullableText(row.lead_image_url),
+    leadMedia: asLeadMedia(row.lead_media_json),
     fetchedAt: asText(row.fetched_at),
   };
 }
@@ -164,12 +201,58 @@ function asNullableNumber(value: unknown): number | null {
   return value === null || value === undefined ? null : asNumber(value);
 }
 
-function asBreakdown(value: unknown): Breakdown {
+function asBreakdown(value: unknown): PopularityBreakdown {
   const parsed: unknown = JSON.parse(asText(value));
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new TypeError("breakdown_json must hold a JSON object");
   }
-  return Object.fromEntries(
-    Object.entries(parsed).map(([term, weight]) => [term, asNumber(weight)]),
-  );
+
+  // A row written before the breakdown existed holds `{}`, and its terms read as zero.
+  const terms = parsed as Record<string, unknown>;
+  return {
+    views: asNumber(terms.views ?? 0),
+    trend: asNumber(terms.trend ?? 0),
+    rank: asNumber(terms.rank ?? 0),
+  };
 }
+
+function asDaily(value: unknown): DailyViews[] {
+  const parsed: unknown = JSON.parse(asText(value));
+  if (!Array.isArray(parsed)) {
+    throw new TypeError("daily_json must hold a JSON array");
+  }
+  return parsed.map((day) => {
+    if (typeof day !== "object" || day === null) {
+      throw new TypeError("daily_json entries must be objects");
+    }
+    const entry = day as Record<string, unknown>;
+    return { date: asText(entry.date), views: asNumber(entry.views) };
+  });
+}
+
+function asLeadMedia(value: unknown): TopicMediaItem | null {
+  const parsed: unknown = JSON.parse(asText(value));
+  if (parsed === null) return null;
+  if (typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new TypeError("lead_media_json must hold a JSON object or null");
+  }
+
+  const item = parsed as Record<string, unknown>;
+  if (typeof item.isLead !== "boolean") {
+    throw new TypeError("lead_media_json.isLead must be a boolean");
+  }
+
+  return {
+    fileTitle: asText(item.fileTitle),
+    filePageUrl: asText(item.filePageUrl),
+    thumbUrl: asText(item.thumbUrl),
+    mime: asText(item.mime),
+    width: asNumber(item.width),
+    license: asNullableText(item.license),
+    licenseUrl: asNullableText(item.licenseUrl),
+    author: asNullableText(item.author),
+    caption: asNullableText(item.caption),
+    isLead: item.isLead,
+  };
+}
+

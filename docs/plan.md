@@ -3,7 +3,7 @@
 > Living document. The main reference for every task.
 > Rule: update the statuses in §8 after each closed stage.
 
-- **Updated:** 2026-12-10
+- **Updated:** 2026-12-11
 - **Current stage:** M1 — sources and popularity (in progress)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | Next.js 15.5.29 (App Router) + React 19 + TypeScript | One process for frontend and backend, server actions, `pnpm dev` is all a reviewer needs | `npm view next@15 version` → `15.5.29`; peer deps allow `react ^19.0.0` |
 | Tailwind 4.3.5 | Fast responsive layout without a third-party UI kit; v4 has no `tailwind.config.js` — tokens live in CSS via `@theme`, build via `@tailwindcss/postcss` | Tailwind v4 documentation, §3.1 |
-| Fonts: Inter (body) + Playfair Display (headings), self-hosted woff2/TTF in `public/fonts/` | The editorial look from §7 needs real typefaces; self-hosting removes the runtime request to Google Fonts, so the checkout and the offline demo carry their typography | `pnpm build` green; both faces report `loaded` in the browser and render Cyrillic |
+| Fonts: Mulish (body and UI) + Playfair Display (headings), both OFL and self-hosted; Mulish as four woff2 subsets, Playfair as one static woff2 at weight 500 — a full glyph set, so no `unicode-range` — both licence texts in `public/fonts/` | the body needed a face with identity — Inter is correct but anonymous, the default look of every Tailwind product — while the headings keep the editorial serif the brief asks for. Mulish holds its weight at 12–14 px, where Raleway in the same specimen did not; Playfair runs only at 20 px and above, so its high-contrast strokes never carry small text | four-family specimen on the real feed at 1280 px on 2026-12-11 (Inter, Manrope, Mulish, Raleway at the same sizes and text); `document.fonts.check` → `true` for both faces; computed styles: `h1`/`h2`/`h3` → Playfair Display, `p`/`dd` → Mulish; Playfair measured 143.89 px for «Сталин» against Georgia's 125, so Cyrillic comes from the file; Mulish subsets total 94 KB against 352 KB for the single Inter file |
 | SQLite through the built-in `node:sqlite` (`DatabaseSync`) | Edits and state must survive restarts; plain SQL is transparent for a reviewer; no native module to compile on the host | Node 22.23.5 runs `node:sqlite` with SQLite 3.54.1; `next build` with a page importing `node:sqlite` compiled and prerendered; typed by `@types/node@22.20.7` |
 | zod 4.6.7 + vitest 5.1.2 | Validation of AI JSON, tests for the popularity formula, scoring and adaptation | registry |
 | Sources: `ru.wikipedia` + Wikimedia Commons | Without keys it provides popularity, text, and images with license and author | 5 live requests on 2026-12-08 |
@@ -39,12 +39,15 @@
 | Media: `prop=images` on the article plus `imageinfo` on Commons | `prop=media-list` answers `Unrecognized value for parameter "prop"` on both `ru.wikipedia` and `commons`; `imageinfo` returns the license, the author and the file page | live requests on 2026-12-09: «Сталин, Иосиф Виссарионович» → 50 image files, 15 candidates, 14 usable with `Public domain`, `CC BY-SA 3.0`, `CC BY-SA 3.0 de` and `CC BY-SA 4.0` |
 | Media order: the lead file first, then files and captions that name the topic | `prop=images` answers in alphabetical order, so a fixed candidate window put the portrait on position 47 of 50 and never fetched it | the article portrait is first with licence and author, a file whose name contains «Сталин» is second |
 | Trend: `has_baseline` next to `trend_pct`, missing days counted as zero | a new article has no previous week, and «+0%» would read as «no change» | `computeTrend` tests: three days of data → `hasBaseline: false`; a gap day stays a zero, the window does not shift |
-| Retries: `Retry-After` is cut at 5 s, a schema mismatch is not retried | `Retry-After` may ask for an hour, and the same body would come back | tests: 3,600 s → 5 s delay; one malformed page → one request |
+| Retries: the server's `Retry-After` is taken as it is, and the caller's patience bounds the wait; a schema mismatch is not retried | `Retry-After` may ask for an hour while a render cannot wait, and the same body would come back; a background step can pass a larger patience | tests: an hour stays an hour, patience stops the wait, one malformed page → one request |
 | Errors: one `AppError` shape, `ActionResult` from server actions, toasts and error panels, Russian copy for the user | every failure has to be visible to a reviewer, and status codes mean nothing to them | `pnpm build` green; tests: the mapping covers source, database, validation, auth and unknown failures, the toast store dedupes and caps |
 | `lib/consts.ts` and `lib/types.ts` stay free of Node imports | client components read the same constants and types; `node:path` in `consts.ts` broke the client bundle | `pnpm build` compiled after the change |
 | Popularity terms: views — min–max over the batch, trend — clamped at ±100% and mapped to 0..1 with 0.5 for no change, rank — `1 − rank/100` cut at zero, a missing rank adds nothing | a batch min–max compares the topics the feed actually shows, and a spike such as +241% must not turn the feed into a single-topic list | `lib/popularity.test.ts`: a worked example scores `0.905 / 0.4375 / 0.075`; `trendPct 2.4092 → 0.3`; `rank: null` and `rank: 250` → `0`; equal views → `0`, no `NaN` |
-| `breakdown_json` holds the weighted contributions (`views`, `trend`, `rank`), which add up to `popularity` | the three numbers printed next to a card explain the score instead of restating the formula | test: the three contributions equal the score to four decimals on a cached series |
-| Schema version in `PRAGMA user_version`, mirrored by `SCHEMA_VERSION` in `lib/db/client.ts` | A single-user prototype needs no migration tooling, but a silently outdated database is worse than a stopped one | a fresh database gets version 1; an outdated one stops on open and asks for `pnpm reset` |
+| `breakdown_json` holds the weighted contributions (`views`, `trend`, `rank`), which add up to `popularity` | the score has to be explainable, but two kinds of percentage — shares of the score and the share of the formula's maximum — never add up on one screen; the weighted shares are printed on the topic page, and the feed prints the inputs plus the score | test: the three contributions equal the score to four decimals on a cached series; `lib/format.test.ts` for the 0–100 scale |
+| The feed prints the score as an integer out of 100 (`84 из 100`) | «0,84» carried no unit, range or name, so a reader could not tell what the number was; the formula's maximum is 1, so 0..1 maps cleanly onto a scale everyone reads | `lib/format.test.ts`: `0.8436 → 84`, `1 → 100`, `0 → 0`, out-of-range values clamped; rendered feed on 2026-12-11 |
+| Design system: warm-neutral surfaces (`canvas #f4f1ec`, `surface #ffffff`, `inset #f1ede6`), one type scale, 4/8 spacing, 12 px cards separated by a shadow | the earlier palette read as craft paper and did no work: the card differed from the page by 1.06:1 and a bar track by 1.29:1, so only a 1 px border held the layout together, and body text ran at 120 characters per line | measured WCAG contrast on 2026-12-11: ink 17.7:1 and muted 5.4:1 on a card, accent 6.0:1; a card differs from the canvas by 1.13:1, so the shadow carries the separation; 20 px between blocks, 16 px between cards; `scrollWidth = innerWidth = 360` at 360 px |
+| A trend above +100 % is printed as a factor (`×22`), below it as a percent, and a drop always as a percent | «+2102 %» in a 20 px stat reads as a defect and buries the views number; «выросла в 22 раза» carries the same fact in a form a reader parses | `lib/format.test.ts`: `21.02 → ×22`, `28.69 → ×29,7`, `1 → +100%`, `−0.72 → −72%`; rendered feed on 2026-12-11 |
+| Migrations: numbered `.sql` steps in `lib/db/migrations/`, applied in order of `PRAGMA user_version` by `lib/db/migrate.ts` | More schema changes follow in M2–M5, and a database that already holds the feed must survive them; a file per step keeps every change reviewable and leaves the version marker the project already used. An applied step is never edited — the marker cannot tell a changed step from the original, so a database that already ran it would silently miss the edit; a schema change is always a new file | a fresh database takes steps 1–2; the v1 database in `data/` was upgraded in place by step 2 alone (`[db] applied migrations 2`); `lib/db/migrate.test.ts` covers the gap-free numbering, the upgrade with its rows kept, a database with tables but no version and a database newer than the code |
 | Topic fitness: the namespace comes from the `ns` field of the `extracts` response (`0` is an article, and the API resolves aliases such as `ВП:`), then a free name rule drops a `Список_…` / `List of …` aggregator, a landing page and a bare calendar page, then at least one usable file and a lead of at least 200 characters are required; a rejection carries `service_page`, `short_lead` or `no_media`, and `partitionTopics` returns the fitted topics and the rejected ones with the reason. The 800-character rule, which decides whether the material can feed questions, is applied in §6.2 to the full article text | a wiki changes its namespaces and has aliases (22 on `ru.wikipedia`), so a copy of the list in the repository drifts; `ns` arrives in the extract response the feed already fetches, while the ranking still mixes service pages, lists and calendar pages into the feed | live ranking of `ru.wikipedia` for 2026-12-08: 35 of 1000 titles rejected — 19 by the name rule (rank 1 «Заглавная_страница», rank 4 «Список_умерших_в_2026_году», rank 19 «8_декабря») and 16 by `ns` (rank 2 «Служебная:Поиск» with `ns: -1`, «Википедия:Контакты» with `ns: 4`), while the 17 real articles with a colon keep `ns: 0`; `ВП:Контакты` resolves to `Википедия:Контакты` with `ns: 4`; measured leads run 201–2 770 characters against full texts of 3 471–34 126, so an 800-character lead rule would drop «Германика» (lead 371, 1 file) and «Матч за звание чемпиона мира по шахматам 2026» (lead 466, 2 files), while the 200-character guard keeps all nine measured leads; `lib/sources/fitness.test.ts` 35 tests |
 
 ## 3. Stack and versions
@@ -61,11 +64,12 @@
 - `postcss.config.mjs`: `export default { plugins: { "@tailwindcss/postcss": {} } }`.
 - `app/globals.css`: `@import "tailwindcss";` followed by a `@theme` block with our tokens.
 - No `tailwind.config.js`: content is detected automatically, theming happens in CSS.
-- Design tokens (editorial style from §7): colours `--color-paper`, `--color-paper-raised`, `--color-ink`, `--color-muted`, `--color-rule`, `--color-accent`, `--color-accent-soft`; semantic fonts `--font-primary` (Inter — body and UI) and `--font-secondary` (Playfair Display — headings); `--radius-ticket` for ticket cards; `--ease-snappy` for micro-interactions.
-- Fonts are self-hosted in `public/fonts/` (`inter-variable.woff2`, `playfair-display-variable.ttf`) and declared with `@font-face` in `globals.css`; both cover Latin and Cyrillic, and no request leaves the app for Google Fonts, so the offline demo works.
-- Styling: utilities directly in markup, no arbitrary values where a built-in utility exists; repeated blocks (ticket card, source chip, status badge, sparkline) become thin React components over utilities, without `@apply` layers.
-- Base typography and palette live in one place: `@layer base` in `globals.css` sets the paper background, ink text, `--font-primary` and the focus outline, so screens never repeat `bg-paper` / `text-ink` on the body.
-- M0 check (passed): `bg-paper` → `rgb(247, 242, 232)`, `text-accent`, `bg-paper-raised`, `border-rule`, `rounded-ticket` → 6 px, both faces report `loaded` and render Cyrillic; `pnpm build` passes without warnings; `globals.css` does not duplicate tokens elsewhere.
+- Design tokens: colours `--color-canvas` (page), `--color-surface` (cards), `--color-inset` (tracks, skeletons), `--color-ink`, `--color-muted`, `--color-line`, `--color-accent`, `--color-accent-soft`; semantic fonts `--font-primary` (Mulish — text and UI, weight 200–1000) and `--font-secondary` (Playfair Display — headings only); `--radius-card` (12 px) for cards, `--radius-ticket` (6 px) for controls; `--shadow-card` separates a card from the canvas, because a white card on this page differs by 1.13:1 and no border is needed; `--ease-snappy` for micro-interactions.
+- Both families are self-hosted. Mulish ships as four woff2 subsets (`mulish-cyrillic`, `mulish-cyrillic-ext`, `mulish-latin`, `mulish-latin-ext`) declared with their `unicode-range`, 94 KB in total, so the browser downloads only the ranges it renders; Playfair Display ships as one static woff2 at weight 500 (`playfair-display-medium.woff2`, 85 KB, Latin and Cyrillic in one file, so no `unicode-range`) and is used for headings only. `OFL-Mulish.txt` and `OFL-Playfair-Display.txt` sit next to the files, as the licence requires. No request leaves the app for Google Fonts, so the offline demo works.
+- Styling: utilities directly in markup, no arbitrary values where a built-in utility exists; repeated blocks live in `components/ui/` (`Panel` — the card surface, `StatList` — equal-width labelled values) and in `components/feed/`, without `@apply` layers.
+- Base typography and palette live in one place: `@layer base` in `globals.css` sets the canvas background, ink text, `--font-primary` and the focus outline, so screens never repeat `bg-canvas` / `text-ink` on the body.
+- Layout rule: the spacing scale is 4/8, and inside a block is always tighter than between blocks — the card keeps 20 px between its blocks and 16 px sits between cards.
+- Check (2026-12-11): `bg-canvas` → `rgb(244, 241, 236)`, `bg-surface` → `rgb(255, 255, 255)`, `rounded-card` → 12 px, `shadow-card` present; both faces report `loaded` and render Cyrillic — Mulish in text, Playfair Display in headings; `pnpm build` passes without warnings; the feed renders at 1280 and 360 px with `scrollWidth = innerWidth = 360`; `globals.css` does not duplicate tokens elsewhere.
 
 ---
 
@@ -84,20 +88,25 @@ quiz-factory/
 │  ├─ play/[quizId]/result/page.tsx      # result and answer review
 │  ├─ adaptation/page.tsx                # parameters, before → after log, reset
 │  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
+├─ components/feed/           # topic card, sparkline, skeleton
+├─ components/ui/             # Panel (card surface), StatList (labelled values), shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
 │  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend, media and toast rules
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
-│  ├─ db/{schema.sql,client.ts,repo.ts}
-│  ├─ sources/{wikimedia.ts,cache.ts,media.ts,fitness.ts,fixtures.ts}
+│  ├─ db/{migrations/,migrate.ts,client.ts,repo.ts}
+│  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts}
+│  ├─ feed.ts                            # ranking → rules → popularity → snapshot
+│  ├─ format.ts                          # numbers, dates and source links as text
+│  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ popularity.ts
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,pipeline.ts,
 │  │            providers/{types.ts,rules.ts,pollinations.ts}}
 │  ├─ adapt/{state.ts,signals.ts,select.ts}
 │  └─ scoring.ts
 ├─ scripts/{reset.mjs,seed-fixtures.mjs}
-├─ public/fonts/          # self-hosted Inter and Playfair Display
+├─ public/fonts/          # self-hosted Mulish subsets, Playfair Display, both OFL notices
 ├─ data/                 # db + cache + fixtures (db and cache are git-ignored)
 ├─ docs/{plan.md,ai-history/,screenshots/}
 └─ README.md
@@ -107,7 +116,7 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 
 ## 5. Data model (`data/quiz-factory.db`)
 
-- `topics` — id, title, wiki_title, project, views_day, views_7d, trend_pct, rank, popularity, breakdown_json, summary, lead_image_url, fetched_at
+- `topics` — id, title, wiki_title, project, views_day, views_7d, trend_pct, rank, popularity, breakdown_json, summary, lead_image_url, fetched_at, has_baseline, daily_json
 - `topic_sources` — id, topic_id, kind (`article|commons`), title, url, snippet, author, license, fetched_at
 - `topic_media` — id, topic_id, source_id, file_page_url, thumb_url, license, author, caption
 - `facts` — id, topic_id, source_id, text, snippet, section (`lead|body`), fact_type (`date|number|entity|statement`), difficulty_hint
@@ -127,11 +136,13 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 ### 6.1 Sources and popularity
 
 1. `pageviews/top/{project}/all-access/{date}` → daily ranking (views, rank). The newest day is probed first; a day that is not published yet is not probed again for 15 minutes.
-2. "Fits as a topic" filter (`lib/sources/fitness.ts`): the namespace is the `ns` field of the `extracts` response — `0` is an article, and the API resolves aliases (`ВП:` → `Википедия:`); a free name rule then rejects a `Список_…` / `List of …` aggregator, a landing page (`Main_Page`, `Заглавная_страница`) and a bare calendar page (`8_декабря`, `December_8`); finally at least one usable file and a lead of at least 200 characters are required. `partitionTopics` returns the fitted topics and the rejected ones with the reason (`service_page | short_lead | no_media`) for the feed. Whether the article has enough text for questions is decided on the full text in §6.2.
+2. "Fits as a topic" filter (`lib/sources/fitness.ts`): the namespace is the `ns` field of the `extracts` response — `0` is an article, and the API resolves aliases (`ВП:` → `Википедия:`); a free name rule then rejects a `Список_…` / `List of …` aggregator, a landing page (`Main_Page`, `Заглавная_страница`) and a bare calendar page (`8_декабря`, `December_8`); finally at least one usable file and a lead of at least 200 characters are required. The namespace, name and lead rules live in `checkLead` and are measured after `trim`; the feed calls it before it spends a media or trend request, so the two paths cannot drift. `partitionTopics` returns the fitted topics and the rejected ones with the reason (`service_page | short_lead | no_media`) for the feed. Whether the article has enough text for questions is decided on the full text in §6.2.
 3. `pageviews/per-article/.../daily` for the last 10 days → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`, `has_baseline`; a day without data counts as zero views.
 4. `popularity = 0.5·norm(views_7d) + 0.3·norm(trend) + 0.2·(1 − rank/100)`: the views term is a min–max over the batch, the trend is clamped at ±100% and mapped to 0..1 with 0.5 for no change, the rank term is cut at zero and a missing rank adds nothing; `breakdown_json` keeps the weighted contributions, so they add up to the score and are printed in words: "9,480 views in 7 days · +34% week over week · #10 in ru.wikipedia".
 5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest; `utm_*` is stripped from URLs.
-6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries; `Retry-After` is cut at 5 s and reported to the caller. When the network is down the app uses fixtures and offers a Retry button.
+6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries. A `429` waits out the server's `Retry-After`, bounded by the caller's patience (`patienceMs`, 5 s by default): a render cannot sleep for an hour, a background step can ask for more. When the network is down the app uses fixtures and offers a Retry button.
+7. Every request passes one gate (`lib/sources/throttle.ts`): requests go one at a time, and a `429` closes only that host until the moment the server named — no interval is invented, and `ru.wikipedia.org`, `commons.wikimedia.org` and `wikimedia.org` keep separate windows. The feed reads one candidate at a time on top of that. `ru.wikipedia` and Commons both answer `429` to a parallel burst (measured `Retry-After: 39` on 2026-12-11), and the User-Agent names the public repository, as the API etiquette requires. A cold run with no spacing sent 62 requests in 13.8 s without a single refusal on 2026-12-11. The snapshot lives in `topics`, so only the first build pays for the network.
+8. A ranking day that yields no topic clears the snapshot of its project: `saveFeed` deletes the rows instead of keeping yesterday's, so the feed shows the empty state rather than old cards under a new date. Freshness comes from `feed_refreshed_at:<project>` in `settings`, not from the stored cards, so an empty day is rebuilt once and then served from the database for six hours; the key is per project, so switching `WIKI_PROJECT` cannot borrow another feed's age. `lib/db/repo.test.ts` covers the empty snapshot, a topic that left the ranking, another project's rows and a repeated save; `lib/feed.test.ts` covers the empty day and the six-hour rebuild.
 
 ### 6.2 Generation
 
@@ -189,14 +200,14 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 
 | Screen | What it shows |
 |---|---|
-| `/` topic feed | cards with popularity, a 7-day sparkline, a "why it is popular" breakdown, and a "Generate 5 quizzes" button |
-| `/topics/[id]` topic | popularity explanation, sources with links, media with license and author, facts, the list of quiz sets with statuses |
+| `/` topic feed | cards with the popularity score on a 0–100 scale and its inputs — views, trend, rank — a 7-day sparkline, and a "Generate 5 quizzes" button |
+| `/topics/[id]` topic | popularity explanation with the weighted breakdown, sources with links, media with license and author, facts, the list of quiz sets with statuses |
 | `/editor/[quizId]` editor | questions with the source quote, editing of text and options, "ready to publish" mark, validation (at least 3 questions, every one sourced, exactly one correct answer), "Regenerate" |
 | `/play/[quizId]` playthrough | one question at a time, difficulty indicator, immediate feedback with a link to the source |
 | `/play/[quizId]/result` | score by the mechanic rule, answer review, "play again" |
 | `/adaptation` | current parameters, before → after event log, effect summary, reset, JSON export, generation provider switch |
 
-**Style:** editorial / magazine — warm background, large serif headings, questions as numbered tickets, restrained accent colour. No default gradients, no stock UI kits. Required on every screen: loading skeletons, error states, empty states, responsive layout from 360 px up to a wide screen.
+**Style:** modern editorial — a warm neutral canvas, white cards separated by a soft shadow instead of a border, one sans (Mulish) for text and one serif (Playfair Display) for headings, restrained terracotta accent. No default gradients, no stock UI kits. Required on every screen: loading skeletons, error states, empty states, responsive layout from 360 px up to a wide screen.
 
 - Topics, sources, media, questions and results differ by card type and status colour — they cannot be confused.
 - Every action produces a visible reaction: click → indicator → result or error with a Retry button. A reviewer never has to guess what happened.
@@ -225,7 +236,8 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
 - [x] `lib/popularity.ts` + tests (vitest)
 - [x] "fits as a topic" filter
-- [ ] topic feed: cards, sparkline, popularity breakdown
+- [x] topic feed: cards, sparkline, popularity score on a 0–100 scale
+- [x] feed design pass: tokens, one type scale, two-column grid, card layout
 - [ ] topic page: sources, media with attribution, facts
 - [ ] offline fixtures and an error screen with a Retry button
 
@@ -268,6 +280,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [ ] full README: run, verification, data, logic, external services, limitations, adaptation signals, where state lives and how to reset it
 - [ ] `docs/ai-history/` — AI work history
 - [ ] check that no keys or personal data are present
+- [ ] shared class sets: `components/ui/` for the page shell, the eyebrow, the panel and actions — or `@utility` where the markup differs
 
 **Acceptance:** the §9 scenario passes end to end on a clean clone.
 
@@ -300,7 +313,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 | The Wikipedia top list is polluted by service pages | topic-fitness filter: the `ns` field of the extract, the title rule for lists and calendar pages, at least one usable file and a lead of 200 characters; the 800-character rule guards fact extraction |
 | Rules generation quality depends on the article | accuracy gate, minimum fact threshold, empty state suggesting another topic |
 | Pollinations: 1 request / 45 s per IP, `402 FREE_LIMIT` possible | instant fallback to `rules`, provider mark on every question, "Generate with AI" button with a countdown |
-| Wikipedia may answer `429` | disk cache, retries with backoff, fixtures |
+| Wikimedia answers `429` to a parallel burst — measured `Retry-After: 39` s on 2026-12-11 | every request passes one serial gate (`lib/sources/throttle.ts`), and a `429` closes only that host for the time its `Retry-After` names (backoff when the header is absent); the User-Agent names the repository; responses are cached (ranking and trend 6 h, extract 24 h, media 7 days); retries back off | a run at concurrency 3 with the old User-Agent skipped 23 candidates and stored nothing; later the same day 12 topics were stored with 21 new requests and no `429`; a cold run with no spacing on 2026-12-11 sent 62 requests in 13.8 s and met no `429` |
 | `node:sqlite` is experimental in Node 22 and prints an `ExperimentalWarning` on start | only the documented subset is used (`DatabaseSync`, `exec`, `prepare`, `run`, `get`, `all`); the warning is expected and described in the README |
 | Live data changes between runs | fixtures for a stable demo |
 

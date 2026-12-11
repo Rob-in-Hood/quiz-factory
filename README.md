@@ -31,7 +31,7 @@ pnpm start
 | `pnpm build` | production build with type checking |
 | `pnpm start` | production server (after `pnpm build`) |
 | `pnpm reset` | removes the database and `data/cache/` |
-| `pnpm test` | runs vitest: trend math, popularity scoring, media mapping, request policy, error mapping, toast store |
+| `pnpm test` | runs vitest: trend math, popularity scoring, media mapping, request policy, error mapping, toast store, migrations, feed rules, formatting |
 
 The SQLite database is created automatically when the server starts (`instrumentation.ts`), so a clean checkout needs no extra steps.
 
@@ -59,7 +59,7 @@ cp .env.example .env.local
 
 `pnpm reset` removes the database with its `-wal`, `-shm` and `-journal` files together with `data/cache/`, and leaves `data/fixtures/` untouched. The database is recreated on the next start of the app, so run the reset while the server is stopped.
 
-The database records its schema version in `PRAGMA user_version` (currently `1`). When a build expects another version, the app stops on start, names the database file and asks for `pnpm reset` instead of running against an outdated schema.
+The database records its schema version in `PRAGMA user_version`; the version is the number of files in `lib/db/migrations/`. The schema is a series of numbered steps (`001-initial-schema.sql`, `002-feed-columns.sql`); on start the app applies the steps the database is missing, one transaction per step, and prints which ones ran. A fresh checkout creates the database at the current version, an older one is upgraded in place with its rows kept. An applied step is never edited: `PRAGMA user_version` cannot tell a changed step from the original, so a database that already ran it would silently miss the edit — a schema change is always a new file. A database that holds tables without a version marker, or one created by a newer build, stops on start: the message names the file and asks for `pnpm reset`.
 
 ## Errors
 
@@ -77,30 +77,36 @@ Interface copy is Russian (`lang="ru"`); code comments, documentation and commit
 
 ```
 app/                   screens (App Router), global styles, error and not-found panels
+components/feed/       topic card, sparkline, loading skeleton
+components/ui/         Panel (card surface) and StatList (labelled values) shared by screens
 components/toast/      toast provider, viewport and store
-lib/consts.ts          paths, User-Agent, endpoints, request, trend, media and toast rules
+lib/consts.ts          paths, User-Agent, endpoints, feed, request, media and toast rules
 lib/types.ts           domain types shared by the layers
 lib/errors.ts          AppError, ActionResult, toAppError, runAction
-lib/db/                schema.sql, client.ts (connection), repo.ts (queries)
-lib/sources/           Wikipedia and Commons: requests, cache, media mapping
+lib/db/                migrations/ (numbered .sql steps), migrate.ts, client.ts (connection), repo.ts (queries)
+lib/sources/           Wikipedia and Commons: requests, cache, media mapping, topic fitness
+lib/feed.ts            reads the ranking, applies the rules, scores and stores the snapshot
 lib/popularity.ts      popularity score and its weighted terms
-public/fonts/          self-hosted Inter and Playfair Display, no requests to Google Fonts
+lib/format.ts          how numbers, dates and source links read on screen
+lib/sparkline.ts       geometry of the 7-day line
+public/fonts/          self-hosted Mulish subsets and Playfair Display, both OFL texts
 scripts/               reset.mjs
-instrumentation.ts     creates the database on server start
+instrumentation.ts     creates the database and applies migrations on server start
 data/                  database, cache, fixtures (created on first run)
 docs/                  plan.md and the AI work history
 ```
 
-Visual language: warm paper background, serif headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-paper`, `text-accent`, `font-primary`, `font-secondary`, `rounded-ticket`, `ease-snappy`). The base layer sets the paper background, ink text and the body font once, so screens do not repeat them on the body element.
+Visual language: a warm neutral canvas, white cards kept apart by a soft shadow rather than a border, one sans (Mulish) for text and one serif (Playfair Display) for headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-canvas`, `bg-surface`, `text-accent`, `rounded-card`, `shadow-card`, `font-secondary`, `ease-snappy`). The base layer sets the canvas background, ink text and the body font once, so screens do not repeat them on the body element. Contrast was measured, not guessed: ink 17.7:1, muted 5.4:1 and accent 6.0:1 on a card; the card itself differs from the canvas by 1.13:1, which is why it carries a shadow.
 
 ## Known limitations
 
 - `node:sqlite` is experimental in Node 22, so the server and the scripts print `ExperimentalWarning: SQLite is an experimental feature and might change at any time`. The warning is expected and nothing is broken.
-- There is no migration tooling: a change in `lib/db/schema.sql` also bumps `SCHEMA_VERSION` in `lib/db/client.ts`, and an existing database has to be recreated with `pnpm reset`.
-- Only the foundation exists: the feed is a placeholder screen. Topic sources, generation, editor, player and adaptation arrive in M1–M4, so the parts of the plan that describe them are a specification of the work in progress, not a description of the current state.
-- `pnpm test` covers the source layer, the popularity formula and the error plumbing: the trend, the popularity terms, the media mapping, the request policy, the error mapping and the toast store. Scoring and adaptation suites arrive with M3–M4.
+- Migration steps are plain SQL and run inside a transaction, so a step cannot switch foreign keys off. A step that has to rebuild a table needs the manual `CREATE`/`INSERT SELECT`/`DROP`/`RENAME` route in its own file.
+- M1 is in progress: the feed is live, the topic page, `data/fixtures/` and the error panel with a Retry button arrive next. Generation, editor, player and adaptation arrive in M2–M4, so the parts of the plan that describe them are a specification of the work in progress.
+- The first build of the feed visits Wikipedia: the ranking, then one candidate at a time. Every request goes through one serial gate, and a `429` closes only that host until the moment its `Retry-After` names — nothing is spaced by a guessed interval. Both Wikimedia services answer `429` to a parallel burst — measured `Retry-After: 39` on 2026-12-11 — so the run is deliberately serial. A cold run sends 62 requests in about 14 seconds, and the servers answered `200` to every one of them on 2026-12-11; after that the snapshot lives in the database and the responses are cached (ranking and trend 6 h, extract 24 h, media 7 days).
+- `pnpm test` covers the source layer, the popularity formula, the feed rules, the formatting, the migrations and the error plumbing. Scoring and adaptation suites arrive with M3–M4.
 - There is no authentication yet, so the `auth` branch of the error mapping is ready but not produced by anything.
-- Wikipedia and Commons requests live in `lib/sources/`, but the feed still shows a placeholder and nothing calls them yet. Pollinations requests, `data/fixtures/` and the offline mode arrive with the rest of M1–M2.
+- Pollinations requests and the offline mode arrive with M2; the feed itself already uses only real sources.
 - The demo runs locally only; no public deployment is required or provided.
 
 ## Documentation

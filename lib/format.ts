@@ -1,0 +1,94 @@
+/** How a number, a date and a source link read on screen. No Node imports: screens use it too. */
+
+/** Thousands are grouped with a non-breaking space, so a number never wraps mid-value. */
+export function formatCount(value: number): string {
+  const rounded = Math.round(value);
+  const sign = rounded < 0 ? "−" : "";
+  return sign + String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+}
+
+/** Above +100 % the growth is printed as a factor: «×22» reads better than «+2102 %». */
+export function formatTrendValue(trendPct: number): string {
+  if (trendPct > 1) return `×${formatFactor(1 + trendPct)}`;
+
+  const percent = Math.round(trendPct * 100);
+  if (percent === 0) return "0%";
+  return `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`;
+}
+
+/** `22` and `2,5`: one decimal at most, a decimal comma, no trailing zero. */
+function formatFactor(value: number): string {
+  return value.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+}
+
+/** The score on a 0–100 scale: the formula tops out at 1, and «0,84» reads as a fraction nobody asked for. */
+export function formatScore(popularity: number): string {
+  return String(Math.round(Math.min(Math.max(popularity, 0), 1) * 100));
+}
+
+const MONTHS = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+] as const;
+
+const MONTHS_SHORT = [
+  "янв",
+  "фев",
+  "мар",
+  "апр",
+  "мая",
+  "июн",
+  "июл",
+  "авг",
+  "сен",
+  "окт",
+  "ноя",
+  "дек",
+] as const;
+
+/** `2026-12-09` → `9 декабря 2026`. Anything else is printed as received. */
+export function formatRankingDate(iso: string): string {
+  const day = parseIsoDay(iso);
+  return day === null ? iso : `${day.day} ${MONTHS[day.month - 1]} ${day.year}`;
+}
+
+/** `1–7 дек`: the days a sparkline covers, so the line and the numbers cannot disagree. */
+export function formatDayRange(dates: readonly string[]): string {
+  const first = dates.length > 0 ? parseIsoDay(dates[0]) : null;
+  const last = first === null ? null : parseIsoDay(dates[dates.length - 1]);
+  if (first === null || last === null) return "";
+
+  const head = `${first.day} ${MONTHS_SHORT[first.month - 1]}`;
+  if (dates.length === 1) return head;
+  if (first.month === last.month) return `${first.day}–${last.day} ${MONTHS_SHORT[first.month - 1]}`;
+
+  return `${head} — ${last.day} ${MONTHS_SHORT[last.month - 1]}`;
+}
+
+/** The article a card links to; the topic page of the app arrives in a later subtask. */
+export function wikiArticleUrl(project: string, title: string): string {
+  return `https://${project}.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
+}
+
+type IsoDay = { year: number; month: number; day: number };
+
+function parseIsoDay(iso: string): IsoDay | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+
+  const month = Number(match[2]);
+  if (month < 1 || month > MONTHS.length) return null;
+
+  return { year: Number(match[1]), month, day: Number(match[3]) };
+}
+

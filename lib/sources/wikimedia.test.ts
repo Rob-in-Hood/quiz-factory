@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./cache", () => ({
   readCache: () => undefined,
   writeCache: () => undefined,
 }));
 
+import { resetThrottle, windowEndsAt } from "./throttle";
 import {
   assertWikiProject,
   computeTrend,
@@ -16,6 +17,15 @@ import {
   WikimediaError,
 } from "./wikimedia";
 import type { DailyViews } from "../types";
+
+beforeEach(() => {
+  resetThrottle();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetThrottle();
+});
 
 type Handler = (url: string) => Response;
 
@@ -58,19 +68,29 @@ function topBody(date: string) {
   };
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("retryDelayMs", () => {
   it("backs off exponentially without Retry-After", () => {
     expect(retryDelayMs(0, undefined)).toBe(400);
     expect(retryDelayMs(1, undefined)).toBe(800);
   });
 
-  it("caps a long Retry-After", () => {
+  it("takes the server's number as it is", () => {
     expect(retryDelayMs(0, 1_000)).toBe(1_000);
-    expect(retryDelayMs(0, 3_600_000)).toBe(5_000);
+    expect(retryDelayMs(0, 3_600_000)).toBe(3_600_000);
+  });
+});
+
+describe("throttle", () => {
+  it("closes the host for the time the server named", async () => {
+    stubFetch(() => json({}, 429, { "retry-after": "0.05" }));
+    const started = Date.now();
+
+    await expect(fetchTopPageviews({ project: "ru.wikipedia" })).rejects.toMatchObject({
+      status: 429,
+    });
+
+    expect(Date.now() - started).toBeGreaterThanOrEqual(90);
+    expect(windowEndsAt("wikimedia.org")).toBeGreaterThan(0);
   });
 });
 
@@ -275,6 +295,18 @@ describe("fetchTopicMedia", () => {
 
     await expect(fetchTopicMedia({ title: "Topic" })).rejects.toBeInstanceOf(WikimediaError);
     expect(infoCalls).toBe(1);
+  });
+
+  it("asks for fewer files when the caller only needs a count", async () => {
+    const files = Array.from({ length: 40 }, (_, index) => `Файл:Photo ${index}.jpg`);
+    const urls = stubFetch((url) =>
+      url.includes("prop=images") ? json(imagesBody(files)) : respondByTitles(url),
+    );
+
+    const media = await fetchTopicMedia({ title: "Topic", limit: 1, candidates: 5 });
+
+    expect(urls.filter((url) => url.includes("prop=imageinfo"))).toHaveLength(1);
+    expect(media).toHaveLength(1);
   });
 });
 

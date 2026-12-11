@@ -56,15 +56,22 @@ export type TopicFitReason = "service_page" | "short_lead" | "no_media";
 
 export type TopicFitCheck = { fits: true } | { fits: false; reason: TopicFitReason };
 
-/** What the feed checks: the page namespace, the ranking title, the lead extract and the usable media count. */
+/** What the feed checks: the page namespace, the ranking title, the lead extract and whether a usable file exists. */
 export type TopicFitInput = {
   /** `ns` from the extract response: anything but `0` is not an article, aliases included. */
   namespaceId: number;
   title: string;
   /** Lead extract (`exintro=1`); an article still needs enough full text for facts. */
   lead: string;
-  /** Files left after `isUsableMedia`, not the raw `prop=images` list: 50 files may hold none. */
-  usableMediaCount: number;
+  /** A file left after `isUsableMedia`: the feed only learns whether one exists, the gallery lives on the topic page. */
+  hasUsableMedia: boolean;
+};
+
+/** Weighted contributions that add up to `popularity`, so a screen can explain the score. */
+export type PopularityBreakdown = {
+  views: number;
+  trend: number;
+  rank: number;
 };
 
 /** What went wrong, in terms a screen can act on. */

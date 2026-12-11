@@ -4,6 +4,14 @@ import type { TopicFitCheck, TopicFitInput, TopicFitReason } from "../types";
 /** A rejected candidate carries the reason next to the candidate itself. */
 export type TopicFitRejection<T> = T & { reason: TopicFitReason };
 
+/** What a lead can fail on: the rules that need neither a media request nor a trend call. */
+export type TopicLeadCheck =
+  | { fits: true }
+  | { fits: false; reason: Exclude<TopicFitReason, "no_media"> };
+
+/** The lead rules read no media, so that flag is not part of this check. */
+export type TopicLeadInput = Omit<TopicFitInput, "hasUsableMedia">;
+
 /** `8 декабря` and `december 8`: a day of the year, not a subject. */
 const CALENDAR_PAGE =
   /^(?:\d{1,2} (?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2})$/;
@@ -19,8 +27,8 @@ export function isExcludedTitle(title: string): boolean {
   );
 }
 
-/** Namespace first, then the lead, then the files. Fact extraction applies its own text rule. */
-export function checkTopicFit(input: TopicFitInput): TopicFitCheck {
+/** Namespace, then the title, then the lead: one place, so a caller cannot drift from it. */
+export function checkLead(input: TopicLeadInput): TopicLeadCheck {
   if (input.namespaceId !== 0 || isExcludedTitle(input.title)) {
     return { fits: false, reason: "service_page" };
   }
@@ -29,7 +37,15 @@ export function checkTopicFit(input: TopicFitInput): TopicFitCheck {
     return { fits: false, reason: "short_lead" };
   }
 
-  if (input.usableMediaCount < 1) return { fits: false, reason: "no_media" };
+  return { fits: true };
+}
+
+/** Namespace first, then the lead, then the files. Fact extraction applies its own text rule. */
+export function checkTopicFit(input: TopicFitInput): TopicFitCheck {
+  const lead = checkLead(input);
+  if (!lead.fits) return lead;
+
+  if (!input.hasUsableMedia) return { fits: false, reason: "no_media" };
 
   return { fits: true };
 }

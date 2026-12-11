@@ -16,7 +16,7 @@ export default function GlobalError({
 
   return (
     <html lang="ru">
-      <body style={{ margin: 0, backgroundColor: "#f7f2e8", color: "#1f1b16" }}>
+      <body style={{ margin: 0, backgroundColor: "#f4f1ec", color: "#1b1815" }}>
         <main
           style={{
             maxWidth: "40rem",
@@ -30,11 +30,11 @@ export default function GlobalError({
           <h1 style={{ margin: 0, fontSize: "2rem", lineHeight: 1.2 }}>
             Приложение не смогло загрузиться
           </h1>
-          <p style={{ margin: 0, color: "#766c5f" }}>
+          <p style={{ margin: 0, color: "#6f6a61" }}>
             Подробности записаны в консоль. Перезагрузите страницу — данные не потеряны.
           </p>
           {error.digest ? (
-            <p style={{ margin: 0, fontSize: "0.75rem", color: "#766c5f" }}>
+            <p style={{ margin: 0, fontSize: "0.75rem", color: "#6f6a61" }}>
               Код для поиска в логах: {error.digest}
             </p>
           ) : null}
@@ -47,7 +47,7 @@ export default function GlobalError({
               borderRadius: "0.375rem",
               padding: "0.5rem 1rem",
               backgroundColor: "#a8432a",
-              color: "#fffdf8",
+              color: "#ffffff",
               fontSize: "0.875rem",
               fontWeight: 600,
               cursor: "pointer",

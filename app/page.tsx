@@ -1,31 +1,76 @@
+import { Suspense } from "react";
+import { FeedSkeleton } from "@/components/feed/feed-skeleton";
+import { TopicCard } from "@/components/feed/topic-card";
+import { Panel } from "@/components/ui/panel";
+import { loadFeed } from "@/lib/feed";
+import { formatRankingDate } from "@/lib/format";
+
+// The feed reads live data and writes a snapshot, so the page renders on request.
+export const dynamic = "force-dynamic";
+
 export default function TopicFeedPage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-8 sm:py-16">
-      <header className="flex flex-col gap-3 border-b border-rule pb-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Темы</p>
-        <h1 className="font-secondary text-4xl leading-tight text-ink sm:text-6xl">
+    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-12 px-4 py-10 sm:px-8 sm:py-16">
+      <header className="flex flex-col gap-4">
+        <p className="text-xs font-medium uppercase tracking-widest text-accent">Темы</p>
+        <h1 className="max-w-3xl font-secondary text-4xl leading-[1.1] font-medium text-ink sm:text-5xl">
           Quiz Factory
         </h1>
-        <p className="max-w-2xl text-base text-muted">
+        <p className="max-w-xl text-base leading-relaxed text-muted">
           Популярные темы из Википедии, пять викторин на каждую тему и сложность, которая
           подстраивается под игрока.
         </p>
       </header>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="font-secondary text-2xl text-ink">Популярное сейчас</h2>
-        <article className="flex flex-col gap-2 rounded-ticket border border-dashed border-rule bg-paper-raised p-6 sm:p-8">
-          <h3 className="font-secondary text-xl text-ink">Лента пока пуста</h3>
-          <p className="max-w-xl text-sm text-muted">
-            Здесь появятся темы с объяснением популярности: просмотры, динамика за неделю и место
-            в рейтинге Википедии.
-          </p>
-        </article>
+      <section className="flex flex-col gap-5">
+        <h2 className="font-secondary text-2xl font-medium text-ink">Популярное сейчас</h2>
+        <Suspense fallback={<FeedSkeleton />}>
+          <TopicList />
+        </Suspense>
       </section>
 
-      <footer className="mt-auto border-t border-rule pt-4 text-xs text-muted">
+      <footer className="mt-auto border-t border-line pt-4 text-xs text-muted">
         Источники: Википедия · Викисклад
       </footer>
     </main>
   );
 }
+
+async function TopicList() {
+  const feed = await loadFeed();
+
+  if (feed.topics.length === 0) {
+    return (
+      <Panel className="flex flex-col gap-2 p-6 sm:p-8">
+        <h3 className="font-secondary text-xl font-medium text-ink">Лента пуста</h3>
+        <p className="max-w-xl text-sm leading-relaxed text-muted">
+          В сегодняшнем рейтинге нет темы, из которой получится викторина. Загляните позже: рейтинг
+          обновляется раз в сутки.
+        </p>
+      </Panel>
+    );
+  }
+
+  const date = feed.rankingDate
+    ? `Рейтинг Википедии за ${formatRankingDate(feed.rankingDate)}.`
+    : "Рейтинг Википедии.";
+
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm text-muted">{date}</p>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+          Оценка от 0 до 100: чем выше, тем популярнее тема. Она складывается из просмотров за
+          неделю, динамики и места в суточном рейтинге.
+        </p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {feed.topics.map((topic, index) => (
+          <TopicCard key={topic.id} topic={topic} position={index + 1} />
+        ))}
+      </div>
+    </>
+  );
+}
+
