@@ -46,8 +46,9 @@ describe("migrations", () => {
 
     expect(readSchemaVersion(db)).toBe(schemaVersion());
     expect(columnNames(db, "topics")).toEqual(
-      expect.arrayContaining(["breakdown_json", "has_baseline", "daily_json"]),
+      expect.arrayContaining(["has_baseline", "daily_json", "lead_media_json"]),
     );
+    expect(columnNames(db, "topics")).not.toContain("popularity");
     db.close();
   });
 
@@ -57,6 +58,11 @@ describe("migrations", () => {
     previous.exec("ALTER TABLE topics DROP COLUMN has_baseline");
     previous.exec("ALTER TABLE topics DROP COLUMN daily_json");
     previous.exec("ALTER TABLE topics DROP COLUMN lead_media_json");
+    // Step 4 drops these, so the fixture has to put them back to look like version 1.
+    previous.exec("ALTER TABLE topics ADD COLUMN popularity REAL NOT NULL DEFAULT 0");
+    previous.exec("ALTER TABLE topics ADD COLUMN breakdown_json TEXT NOT NULL DEFAULT '{}'");
+    // The version-1 schema indexed the score, so step 4 has to drop that index too.
+    previous.exec("CREATE INDEX idx_topics_popularity ON topics (popularity DESC)");
     previous.exec("PRAGMA user_version = 1");
     previous.exec(
       `INSERT INTO topics (title, wiki_title, project, fetched_at)

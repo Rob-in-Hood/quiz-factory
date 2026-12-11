@@ -3,7 +3,6 @@ import {
   formatCount,
   formatDayRange,
   formatRankingDate,
-  formatScore,
   formatTrendValue,
   wikiArticleUrl,
 } from "./format";
@@ -40,19 +39,6 @@ describe("formatTrendValue", () => {
     expect(formatTrendValue(21.02)).toBe("×22");
     expect(formatTrendValue(28.69)).toBe("×29,7");
     expect(formatTrendValue(1.5)).toBe("×2,5");
-  });
-});
-
-describe("formatScore", () => {
-  it("maps the 0..1 score onto 0..100", () => {
-    expect(formatScore(0.8436)).toBe("84");
-    expect(formatScore(1)).toBe("100");
-    expect(formatScore(0)).toBe("0");
-  });
-
-  it("stays inside the scale on a broken value", () => {
-    expect(formatScore(1.4)).toBe("100");
-    expect(formatScore(-0.2)).toBe("0");
   });
 });
 

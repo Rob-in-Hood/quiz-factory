@@ -67,13 +67,6 @@ export type TopicFitInput = {
   hasUsableMedia: boolean;
 };
 
-/** Weighted contributions that add up to `popularity`, so a screen can explain the score. */
-export type PopularityBreakdown = {
-  views: number;
-  trend: number;
-  rank: number;
-};
-
 /** What went wrong, in terms a screen can act on. */
 export type ErrorKind =
   | "network"

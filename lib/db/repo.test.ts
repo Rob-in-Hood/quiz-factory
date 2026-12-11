@@ -13,8 +13,6 @@ function topic(title: string, overrides: Partial<TopicInput> = {}): TopicInput {
     trendPct: 0.1,
     hasBaseline: true,
     rank: 5,
-    popularity: 0.5,
-    breakdown: { views: 0.3, trend: 0.1, rank: 0.1 },
     daily: [{ date: "2026-12-09", views: 100 }],
     summary: "Кратко о теме",
     leadImageUrl: null,
@@ -55,7 +53,6 @@ describe("saveFeed", () => {
       project: "ru.wikipedia",
       views7d: 5000,
       hasBaseline: true,
-      breakdown: { views: 0.3, trend: 0.1, rank: 0.1 },
       daily: [{ date: "2026-12-09", views: 100 }],
       leadMedia: null,
     });
@@ -95,23 +92,41 @@ describe("saveFeed", () => {
   it("keeps one row per page when the same topic is saved again", () => {
     const [first] = saveFeed("ru.wikipedia", [topic("Тема")]);
 
-    const [second] = saveFeed("ru.wikipedia", [topic("Тема", { popularity: 0.9 })]);
+    const [second] = saveFeed("ru.wikipedia", [topic("Тема", { views7d: 7000 })]);
 
     expect(second.id).toBe(first.id);
     expect(listTopics()).toHaveLength(1);
-    expect(listTopics()[0].popularity).toBe(0.9);
+    expect(listTopics()[0].views7d).toBe(7000);
   });
 });
 
 describe("listTopics", () => {
-  it("returns the cards from the highest score down", () => {
+  it("returns the cards in the daily ranking order", () => {
     saveFeed("ru.wikipedia", [
-      topic("Средняя", { popularity: 0.5 }),
-      topic("Первая", { popularity: 0.9 }),
-      topic("Последняя", { popularity: 0.1 }),
+      topic("Третья", { rank: 30 }),
+      topic("Первая", { rank: 3 }),
+      topic("Вторая", { rank: 12 }),
     ]);
 
-    expect(listTopics().map((entry) => entry.title)).toEqual(["Первая", "Средняя", "Последняя"]);
+    expect(listTopics().map((entry) => entry.title)).toEqual(["Первая", "Вторая", "Третья"]);
+  });
+
+  it("puts a topic without a place after the ranked ones", () => {
+    saveFeed("ru.wikipedia", [
+      topic("Без места", { rank: null }),
+      topic("В рейтинге", { rank: 50 }),
+    ]);
+
+    expect(listTopics().map((entry) => entry.title)).toEqual(["В рейтинге", "Без места"]);
+  });
+
+  it("orders two topics at the same place by the week's views", () => {
+    saveFeed("ru.wikipedia", [
+      topic("Ниже", { rank: 7, views7d: 4000 }),
+      topic("Выше", { rank: 7, views7d: 6000 }),
+    ]);
+
+    expect(listTopics().map((entry) => entry.title)).toEqual(["Выше", "Ниже"]);
   });
 });
 
@@ -129,3 +144,4 @@ describe("transaction", () => {
     expect(listTopics().map((entry) => entry.title)).toEqual(["Тема"]);
   });
 });
+

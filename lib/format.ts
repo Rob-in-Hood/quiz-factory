@@ -21,11 +21,6 @@ function formatFactor(value: number): string {
   return value.toFixed(1).replace(/\.0$/, "").replace(".", ",");
 }
 
-/** The score on a 0–100 scale: the formula tops out at 1, and «0,84» reads as a fraction nobody asked for. */
-export function formatScore(popularity: number): string {
-  return String(Math.round(Math.min(Math.max(popularity, 0), 1) * 100));
-}
-
 const MONTHS = [
   "января",
   "февраля",

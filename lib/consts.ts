@@ -44,16 +44,6 @@ export const TREND = {
   maxFilledDays: 400,
 } as const;
 
-/** Popularity: 0.5·views + 0.3·trend + 0.2·rank, every term 0..1. */
-export const POPULARITY = {
-  weights: { views: 0.5, trend: 0.3, rank: 0.2 },
-  /** The trend term stops at ±100%: the cached «Сталин» series reaches +241%. */
-  trendClamp: 1,
-  /** The rank term is `1 − rank / rankScale`, so rank 100 and worse contribute nothing. */
-  rankScale: 100,
-  precision: 4,
-} as const;
-
 /** Media policy: what a topic shows and which files are usable. */
 export const MEDIA = {
   limit: 6,

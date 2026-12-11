@@ -471,3 +471,71 @@ not stop a lazy `<img>`.
 The count in §18 reads 162 for the tree it describes; a run on that tree gives 163. The figure is
 left as recorded and the current number is the one above.
 
+## 21. The feed follows the wiki's ranking (2026-12-12)
+
+The owner asked where the popularity formula came from and whether it is a Wikimedia rule. Checked:
+
+- `git log -S'0.5·views' -- docs lib components` answers with two commits: `8b8aadc Add project plan and
+  AI work log` — the first commit of the repository — and `e683303 Add popularity formula with tests`.
+  So the formula entered the repository as a planning decision, before any code, and the documents record
+  only «explainable and decomposable»: no derivation, no source.
+- The API returns counts only. `GET metrics/pageviews/top/ru.wikipedia/all-access/2026/12/10` gives
+  `article`, `views` and `rank` per row («Моргенштерн», 22 925, rank 3);
+  `GET metrics/pageviews/per-article/ru.wikipedia/all-access/user/Москва/daily/20261201/20261205` gives
+  `project`, `article`, `granularity`, `timestamp`, `access`, `agent`, `views`. No score, no composite
+  metric, no trend. Both read on 2026-12-12.
+
+Decision: the feed follows the ranking the wiki publishes, and the score becomes a caption.
+
+- `lib/db/repo.ts`: `listTopics` orders by `rank IS NULL, rank ASC, popularity DESC, title ASC` — a ranked
+  topic comes before an unranked one, and the score only breaks a tie.
+- `app/page.tsx`: the line under «Популярное сейчас» says the order is the daily ranking and the score is a
+  caption that does not set it.
+- The card keeps the score as it was: the column now reads 62, 68, 56, 62, 62, 64, 51, 52, 52, 79, 46, 50,
+  so it is visibly unsorted — the line under the heading says why, and the owner chose to keep the score
+  on the card rather than move it to the topic page.
+- Equal weights (`1/3` each) were measured before this change and rejected: the trend is clamped at
+  ±100 %, and 9 of the 12 stored topics sit at the cap (+118 % to +2102 %), so an equal third would be a
+  constant for nine of them; the order would change for 9 of 12 cards and the leader would change from
+  «Сталин» (113 169 views) to «Макаревич» (51 299 views).
+- A replica of the current formula, written to compare the two weightings, reproduced all 12 stored scores.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 191 tests in 13 files green; `listTopics` holds 3 — the ranking order, a missing place and a tie |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy of the project; `/` still server-rendered on demand, First Load JS 111 kB |
+| Live feed (2026-12-12) | 12 cards in places 3, 4, 5, 6, 8, 9, 10, 11, 14, 16, 20, 21; the gaps are the rejected service pages — 1 «Заглавная_страница», 2 «Служебная:Поиск», 7 «Список_умерших_в_2026_году», 12, 13, 15, 17–19 |
+| Heading line | «Темы идут в порядке суточного рейтинга Википедии. Оценка от 0 до 100 — подпись к карточке…» |
+| Console | 0 errors, 0 warnings at 360 px |
+
+## 22. The weights and the score are gone (2026-12-12)
+
+The owner's point: one product cannot keep the score on one screen and a different story
+on another, and the weights themselves ask the reader to decode a number nobody needs.
+Section 21 kept the score as a caption; this removes it. Section 21 stays as recorded.
+
+Removed:
+
+- `lib/popularity.ts` and `lib/popularity.test.ts` — the weighted sum and its 11 tests.
+- `POPULARITY` in `lib/consts.ts`; `PopularityBreakdown` in `lib/types.ts`.
+- `formatScore`, `sharePercent`, `formatShare`, `formatContribution`, `formatWeight` in
+  `lib/format.ts` and their 8 tests.
+- `TopicInput.popularity` / `.breakdown` and the matching columns: migration
+  `004-drop-popularity.sql` drops `idx_topics_popularity`, `popularity` and `breakdown_json`.
+- The score row on the card; on the topic page the score, the weighted shares and the bars.
+  The panel now lists the three numbers with a hint each, and the feed intro names the order.
+
+Left untouched: one computation path for the numbers (`computeTrend` and the ranking payload),
+and the same three values on both screens.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 172 tests in 12 files green; 19 went with the module and the formatters |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy; `/` and `/topics/[id]` server-rendered on demand, First Load JS 111 kB |
+| Migration in place | the running app applied step 4 on its own restart: `PRAGMA user_version` 4, `topics` has no `popularity` or `breakdown_json`, and all 12 topics, 6 sources and 14 media rows survived |
+| Live feed | 12 cards in places 3–21 with no score; the intro reads «Порядок — суточный рейтинг Википедии…» |
+| Live topic page | «Просмотры за 7 дней 113 169», «Динамика за неделю −22%», «Место в суточном рейтинге №16»; no weights, contributions or shares |
+| Console | 0 errors, 0 warnings |
+

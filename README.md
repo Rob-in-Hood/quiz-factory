@@ -31,7 +31,7 @@ pnpm start
 | `pnpm build` | production build with type checking |
 | `pnpm start` | production server (after `pnpm build`) |
 | `pnpm reset` | removes the database and `data/cache/` |
-| `pnpm test` | runs vitest: trend math, popularity scoring, media mapping, request policy, error mapping, toast store, migrations, feed rules, formatting |
+| `pnpm test` | runs vitest: trend math, media mapping, request policy, error mapping, toast store, migrations, feed rules, formatting |
 
 The SQLite database is created automatically when the server starts (`instrumentation.ts`), so a clean checkout needs no extra steps.
 
@@ -61,6 +61,8 @@ cp .env.example .env.local
 
 The database records its schema version in `PRAGMA user_version`; the version is the number of files in `lib/db/migrations/`. The schema is a series of numbered steps (`001-initial-schema.sql`, `002-feed-columns.sql`); on start the app applies the steps the database is missing, one transaction per step, and prints which ones ran. A fresh checkout creates the database at the current version, an older one is upgraded in place with its rows kept. An applied step is never edited: `PRAGMA user_version` cannot tell a changed step from the original, so a database that already ran it would silently miss the edit — a schema change is always a new file. A database that holds tables without a version marker, or one created by a newer build, stops on start: the message names the file and asks for `pnpm reset`.
 
+The feed follows the daily ranking of Wikipedia: the cards come in the order of `pageviews/top`, so the wiki itself answers «what is popular today». Each card and the topic page show the same three numbers — views for 7 days, the week-over-week change and the place in the daily ranking. A weighted 0–100 score was tried and removed: its weights had no derivation, and once the ranking set the order it only asked the reader to decode a second, invented metric. Migration `004-drop-popularity.sql` removes its columns.
+
 ## Errors
 
 Nothing fails silently:
@@ -85,8 +87,7 @@ lib/types.ts           domain types shared by the layers
 lib/errors.ts          AppError, ActionResult, toAppError, runAction
 lib/db/                migrations/ (numbered .sql steps), migrate.ts, client.ts (connection), repo.ts (queries)
 lib/sources/           Wikipedia and Commons: requests, cache, media mapping, topic fitness
-lib/feed.ts            reads the ranking, applies the rules, scores and stores the snapshot
-lib/popularity.ts      popularity score and its weighted terms
+lib/feed.ts            reads the ranking, applies the rules and stores the snapshot in the ranking order
 lib/format.ts          how numbers, dates and source links read on screen
 lib/sparkline.ts       geometry of the 7-day line
 public/fonts/          self-hosted Mulish subsets and Playfair Display, both OFL texts
@@ -104,7 +105,7 @@ Visual language: a warm neutral canvas, white cards kept apart by a soft shadow 
 - Migration steps are plain SQL and run inside a transaction, so a step cannot switch foreign keys off. A step that has to rebuild a table needs the manual `CREATE`/`INSERT SELECT`/`DROP`/`RENAME` route in its own file.
 - M1 is in progress: the feed is live, the topic page, `data/fixtures/` and the error panel with a Retry button arrive next. Generation, editor, player and adaptation arrive in M2–M4, so the parts of the plan that describe them are a specification of the work in progress.
 - The first build of the feed visits Wikipedia: the ranking, then one candidate at a time. Every request goes through one serial gate, and a `429` closes only that host until the moment its `Retry-After` names — nothing is spaced by a guessed interval. Both Wikimedia services answer `429` to a parallel burst — measured `Retry-After: 39` on 2026-12-11 — so the run is deliberately serial. A cold run sends 62 requests in about 14 seconds, and the servers answered `200` to every one of them on 2026-12-11; after that the snapshot lives in the database and the responses are cached (ranking and trend 6 h, extract 24 h, media 7 days).
-- `pnpm test` covers the source layer, the popularity formula, the feed rules, the formatting, the migrations and the error plumbing. Scoring and adaptation suites arrive with M3–M4.
+- `pnpm test` covers the source layer, the feed rules, the formatting, the migrations and the error plumbing. Scoring and adaptation suites arrive with M3–M4.
 - There is no authentication yet, so the `auth` branch of the error mapping is ready but not produced by anything.
 - Pollinations requests and the offline mode arrive with M2; the feed itself already uses only real sources.
 - The demo runs locally only; no public deployment is required or provided.

@@ -1,19 +1,13 @@
 import Image from "next/image";
 import { TREND } from "../../lib/consts";
 import type { Topic } from "../../lib/db/repo";
-import {
-  formatCount,
-  formatDayRange,
-  formatScore,
-  formatTrendValue,
-  wikiArticleUrl,
-} from "../../lib/format";
+import { formatCount, formatDayRange, formatTrendValue, wikiArticleUrl } from "../../lib/format";
 import type { TopicMediaItem } from "../../lib/types";
 import { Panel } from "../ui/panel";
 import { StatList } from "../ui/stat";
 import { Sparkline } from "./sparkline";
 
-/** One ranked topic: its place in the feed, what it is, and the three terms of its score. */
+/** One ranked topic: its place in the feed, what it is, and the three numbers the wiki publishes. */
 export function TopicCard({ topic, position }: { topic: Topic; position: number }) {
   const days = topic.daily.slice(-TREND.weekDays);
   const period = formatDayRange(days.map((day) => day.date));
@@ -84,17 +78,7 @@ export function TopicCard({ topic, position }: { topic: Topic; position: number 
         </figure>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs leading-snug text-muted">Оценка популярности</p>
-          <p className="text-2xl leading-none font-semibold tabular-nums text-ink">
-            {formatScore(topic.popularity)}
-            <span className="ml-1.5 text-sm font-normal text-muted">из 100</span>
-          </p>
-        </div>
-
-        {media ? <MediaCredit media={media} /> : null}
-      </div>
+      {media ? <MediaCredit media={media} /> : null}
     </Panel>
   );
 }

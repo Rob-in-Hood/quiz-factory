@@ -8,7 +8,6 @@ import {
   type Topic,
   type TopicInput,
 } from "./db/repo";
-import { computePopularity } from "./popularity";
 import { checkLead, checkTopicFit, isExcludedTitle, partitionTopics } from "./sources/fitness";
 import {
   assertWikiProject,
@@ -98,7 +97,7 @@ export function summarizeLead(lead: string, limit: number = TOPIC_FEED.summaryCh
   return `${head}…`;
 }
 
-/** Scores exactly the cards the feed shows: the views term is a min–max over the batch. */
+/** Keeps the order the ranking gave: the feed is the wiki's list, not a score of our own. */
 export function buildSnapshot(
   candidates: readonly LoadedCandidate[],
   options: { project: string; fetchedAt: string; limit?: number },
@@ -106,9 +105,8 @@ export function buildSnapshot(
   const unique = [...new Map(candidates.map((candidate) => [candidate.title, candidate])).values()];
   const { fitted, rejected } = partitionTopics(unique);
   const shown = options.limit === undefined ? fitted : fitted.slice(0, options.limit);
-  const scores = computePopularity(shown);
 
-  const topics: TopicInput[] = shown.map((candidate, index) => ({
+  const topics: TopicInput[] = shown.map((candidate) => ({
     title: candidate.title,
     wikiTitle: candidate.title,
     project: options.project,
@@ -117,8 +115,6 @@ export function buildSnapshot(
     trendPct: candidate.trendPct,
     hasBaseline: candidate.hasBaseline,
     rank: candidate.rank,
-    popularity: scores[index].popularity,
-    breakdown: scores[index].breakdown,
     daily: candidate.daily,
     summary: candidate.summary,
     leadImageUrl: candidate.leadImageUrl,

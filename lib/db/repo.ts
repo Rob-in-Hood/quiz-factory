@@ -1,4 +1,4 @@
-import type { DailyViews, PopularityBreakdown, TopicMediaItem } from "../types";
+import type { DailyViews, TopicMediaItem } from "../types";
 import { getDb } from "./client";
 
 export type TopicInput = {
@@ -11,8 +11,6 @@ export type TopicInput = {
   /** `computeTrend`'s flag: without a previous week a percentage would read as no change. */
   hasBaseline: boolean;
   rank: number | null;
-  popularity: number;
-  breakdown: PopularityBreakdown;
   /** The series the sparkline draws; a stored percentage cannot be expanded back into days. */
   daily: DailyViews[];
   summary: string | null;
@@ -25,8 +23,7 @@ export type TopicInput = {
 export type Topic = TopicInput & { id: number };
 
 const TOPIC_COLUMNS = `id, title, wiki_title, project, views_day, views_7d, trend_pct, rank,
-  popularity, breakdown_json, summary, lead_image_url, lead_media_json, fetched_at, has_baseline,
-  daily_json`;
+  summary, lead_image_url, lead_media_json, fetched_at, has_baseline, daily_json`;
 
 let transactionDepth = 0;
 
@@ -76,9 +73,13 @@ export function listSettings(): Record<string, string> {
   return Object.fromEntries(rows.map((row) => [asText(row.key), asText(row.value)]));
 }
 
+/** The feed follows the daily ranking of the wiki; a shared place is ordered by the week's views. */
 export function listTopics(): Topic[] {
   return getDb()
-    .prepare(`SELECT ${TOPIC_COLUMNS} FROM topics ORDER BY popularity DESC, title ASC`)
+    .prepare(
+      `SELECT ${TOPIC_COLUMNS} FROM topics
+       ORDER BY rank IS NULL, rank ASC, views_7d DESC, title ASC`,
+    )
     .all()
     .map(mapTopic);
 }
@@ -92,17 +93,14 @@ export function upsertTopic(input: TopicInput): Topic {
   const row = getDb()
     .prepare(
       `INSERT INTO topics (title, wiki_title, project, views_day, views_7d, trend_pct, rank,
-         popularity, breakdown_json, summary, lead_image_url, lead_media_json, fetched_at,
-         has_baseline, daily_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         summary, lead_image_url, lead_media_json, fetched_at, has_baseline, daily_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (project, wiki_title) DO UPDATE SET
          title = excluded.title,
          views_day = excluded.views_day,
          views_7d = excluded.views_7d,
          trend_pct = excluded.trend_pct,
          rank = excluded.rank,
-         popularity = excluded.popularity,
-         breakdown_json = excluded.breakdown_json,
          summary = excluded.summary,
          lead_image_url = excluded.lead_image_url,
          lead_media_json = excluded.lead_media_json,
@@ -119,8 +117,6 @@ export function upsertTopic(input: TopicInput): Topic {
       input.views7d,
       input.trendPct,
       input.rank,
-      input.popularity,
-      JSON.stringify(input.breakdown),
       input.summary,
       input.leadImageUrl,
       JSON.stringify(input.leadMedia),
@@ -167,8 +163,6 @@ function mapTopic(row: Record<string, unknown>): Topic {
     trendPct: asNumber(row.trend_pct),
     hasBaseline: asNumber(row.has_baseline) === 1,
     rank: asNullableNumber(row.rank),
-    popularity: asNumber(row.popularity),
-    breakdown: asBreakdown(row.breakdown_json),
     daily: asDaily(row.daily_json),
     summary: asNullableText(row.summary),
     leadImageUrl: asNullableText(row.lead_image_url),
@@ -199,21 +193,6 @@ function asNumber(value: unknown): number {
 
 function asNullableNumber(value: unknown): number | null {
   return value === null || value === undefined ? null : asNumber(value);
-}
-
-function asBreakdown(value: unknown): PopularityBreakdown {
-  const parsed: unknown = JSON.parse(asText(value));
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new TypeError("breakdown_json must hold a JSON object");
-  }
-
-  // A row written before the breakdown existed holds `{}`, and its terms read as zero.
-  const terms = parsed as Record<string, unknown>;
-  return {
-    views: asNumber(terms.views ?? 0),
-    trend: asNumber(terms.trend ?? 0),
-    rank: asNumber(terms.rank ?? 0),
-  };
 }
 
 function asDaily(value: unknown): DailyViews[] {

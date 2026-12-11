@@ -60,8 +60,8 @@ async function TopicList() {
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted">{date}</p>
         <p className="max-w-2xl text-sm leading-relaxed text-muted">
-          Оценка от 0 до 100: чем выше, тем популярнее тема. Она складывается из просмотров за
-          неделю, динамики и места в суточном рейтинге.
+          Порядок — суточный рейтинг Википедии. Рядом с каждой темой её числа: просмотры за неделю,
+          изменение за неделю и место в рейтинге.
         </p>
       </div>
 
