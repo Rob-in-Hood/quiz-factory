@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MediaPanel } from "@/components/topic/media-panel";
+import { Suspense } from "react";
 import { PopularityPanel } from "@/components/topic/popularity-panel";
-import { SourcesPanel } from "@/components/topic/sources-panel";
-import { getTopic } from "@/lib/db/repo";
+import { TopicMaterials } from "@/components/topic/topic-materials";
+import { TopicMaterialsSkeleton } from "@/components/topic/topic-materials-skeleton";
+import { getTopic, listTopicSources } from "@/lib/db/repo";
 import { wikiArticleUrl } from "@/lib/format";
-import { loadTopicPage } from "@/lib/topic";
 
 // The page reads the database and may visit the wiki, so it renders on request.
 export const dynamic = "force-dynamic";
@@ -35,12 +35,13 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
 
   if (topicId === null) notFound();
 
-  const view = await loadTopicPage(topicId);
-  if (view === null) notFound();
+  // The row is checked before anything streams, so a bad id answers 404 and not a streamed page.
+  const topic = getTopic(topicId);
+  if (!topic) notFound();
 
-  const { topic, sources, media } = view;
   // The article lead is the quote a question will cite, so the page prints it once under the heading.
-  const lead = sources.find((source) => source.kind === "article")?.snippet ?? topic.summary;
+  const article = listTopicSources(topicId).find((source) => source.kind === "article");
+  const lead = article?.snippet ?? topic.summary;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-8 sm:py-16">
@@ -80,10 +81,12 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
         </aside>
 
         <div className="flex flex-col gap-6 lg:order-1">
-          <SourcesPanel sources={sources} />
-          <MediaPanel media={media} />
+          <Suspense fallback={<TopicMaterialsSkeleton />}>
+            <TopicMaterials topic={topic} />
+          </Suspense>
         </div>
       </div>
     </main>
   );
 }
+
