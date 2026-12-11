@@ -13,18 +13,20 @@ import { Panel } from "../ui/panel";
 import { StatList } from "../ui/stat";
 import { Sparkline } from "./sparkline";
 
-/** One ranked topic: what it is, how it moved and how popular it is on the 0–100 scale. */
-export function TopicCard({ topic }: { topic: Topic }) {
+/** One ranked topic: its place in the feed, what it is, and the three terms of its score. */
+export function TopicCard({ topic, position }: { topic: Topic; position: number }) {
   const days = topic.daily.slice(-TREND.weekDays);
   const period = formatDayRange(days.map((day) => day.date));
   const media = topic.leadMedia;
 
   return (
     <Panel as="article" className="flex flex-col gap-5 p-5 sm:p-6">
-      <div className="flex items-start gap-4">
-        <span className="w-7 shrink-0 pt-1 text-lg leading-none font-semibold tabular-nums text-muted">
-          <span className="sr-only">Место в суточном рейтинге: </span>
-          {topic.rank ?? "—"}
+      <div className="flex items-baseline gap-4">
+        <span className="flex w-12 shrink-0 flex-col gap-1">
+          <span className="font-secondary text-xl leading-none font-medium text-muted sm:text-2xl">
+            {position}
+          </span>
+          <span className="text-xs leading-none text-muted">в ленте</span>
         </span>
 
         <div className="min-w-0 flex-1">
@@ -49,18 +51,24 @@ export function TopicCard({ topic }: { topic: Topic }) {
             alt=""
             width={64}
             height={64}
-            loading="lazy"
-            className="hidden h-16 w-16 shrink-0 rounded-ticket object-cover sm:block"
+            className="hidden h-16 w-16 shrink-0 self-start rounded-ticket object-cover sm:block"
           />
         ) : null}
       </div>
 
       <StatList
+        className="mt-auto"
+        columns={3}
         items={[
           { label: "Просмотры за 7 дней", value: formatCount(topic.views7d) },
           topic.hasBaseline
             ? { label: "Динамика за неделю", value: formatTrendValue(topic.trendPct) }
             : { label: "Динамика за неделю", value: "—", hint: "нет базы для сравнения" },
+          {
+            label: "Место в суточном рейтинге",
+            value: topic.rank === null ? "—" : String(topic.rank),
+            hint: topic.rank === null ? "нет места в суточном рейтинге" : undefined,
+          },
         ]}
       />
 

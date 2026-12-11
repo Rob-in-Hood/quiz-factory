@@ -65,9 +65,9 @@ async function TopicList() {
         </p>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {feed.topics.map((topic) => (
-          <TopicCard key={topic.id} topic={topic} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {feed.topics.map((topic, index) => (
+          <TopicCard key={topic.id} topic={topic} position={index + 1} />
         ))}
       </div>
     </>

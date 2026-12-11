@@ -103,6 +103,18 @@ describe("saveFeed", () => {
   });
 });
 
+describe("listTopics", () => {
+  it("returns the cards from the highest score down", () => {
+    saveFeed("ru.wikipedia", [
+      topic("Средняя", { popularity: 0.5 }),
+      topic("Первая", { popularity: 0.9 }),
+      topic("Последняя", { popularity: 0.1 }),
+    ]);
+
+    expect(listTopics().map((entry) => entry.title)).toEqual(["Первая", "Средняя", "Последняя"]);
+  });
+});
+
 describe("transaction", () => {
   it("rolls a nested snapshot back with the caller's transaction", () => {
     saveFeed("ru.wikipedia", [topic("Тема")]);
