@@ -56,6 +56,7 @@ describe("migrations", () => {
     const previous = openDatabase(file);
     previous.exec("ALTER TABLE topics DROP COLUMN has_baseline");
     previous.exec("ALTER TABLE topics DROP COLUMN daily_json");
+    previous.exec("ALTER TABLE topics DROP COLUMN lead_media_json");
     previous.exec("PRAGMA user_version = 1");
     previous.exec(
       `INSERT INTO topics (title, wiki_title, project, fetched_at)
@@ -64,13 +65,20 @@ describe("migrations", () => {
     previous.close();
 
     const db = openDatabase(file);
-    const row = db.prepare("SELECT title, has_baseline, daily_json FROM topics").get();
+    const row = db
+      .prepare("SELECT title, has_baseline, daily_json, lead_media_json FROM topics")
+      .get();
 
     expect(readSchemaVersion(db)).toBe(schemaVersion());
     expect(columnNames(db, "topics")).toEqual(
-      expect.arrayContaining(["has_baseline", "daily_json"]),
+      expect.arrayContaining(["has_baseline", "daily_json", "lead_media_json"]),
     );
-    expect(row).toMatchObject({ title: "Тема", has_baseline: 0, daily_json: "[]" });
+    expect(row).toMatchObject({
+      title: "Тема",
+      has_baseline: 0,
+      daily_json: "[]",
+      lead_media_json: "null",
+    });
     db.close();
   });
 

@@ -16,7 +16,13 @@ import {
   fetchTopicTrend,
   fetchTopPageviews,
 } from "./sources/wikimedia";
-import type { DailyViews, PageviewsTop, TopicFitInput, TopicFitReason } from "./types";
+import type {
+  DailyViews,
+  PageviewsTop,
+  TopicFitInput,
+  TopicFitReason,
+  TopicMediaItem,
+} from "./types";
 
 /** One ranking entry worth a request: the free title rules already said yes. */
 export type FeedCandidate = {
@@ -35,6 +41,7 @@ export type LoadedCandidate = TopicFitInput & {
   daily: DailyViews[];
   summary: string | null;
   leadImageUrl: string | null;
+  leadMedia: TopicMediaItem | null;
 };
 
 export type FeedSnapshot = {
@@ -114,6 +121,7 @@ export function buildSnapshot(
     daily: candidate.daily,
     summary: candidate.summary,
     leadImageUrl: candidate.leadImageUrl,
+    leadMedia: candidate.leadMedia,
     fetchedAt: options.fetchedAt,
   }));
 
@@ -232,9 +240,9 @@ async function loadCandidate(candidate: FeedCandidate, project: string): Promise
     title: extract.title,
     lead: extract.extract,
   });
-  if (!lead.fits) return { ...base, hasUsableMedia: false, ...empty };
+  if (!lead.fits) return { ...base, hasUsableMedia: false, leadMedia: null, ...empty };
 
-  // The count is all the filter needs; the gallery itself belongs to the topic page.
+  // One file is enough: the card shows it, the gallery belongs to the topic page.
   const media = await fetchTopicMedia({
     title: extract.title,
     project,
@@ -242,13 +250,14 @@ async function loadCandidate(candidate: FeedCandidate, project: string): Promise
     candidates: MEDIA.countWindow,
     leadImageName: extract.leadImageName,
   });
-  if (media.length === 0) return { ...base, hasUsableMedia: false, ...empty };
+  if (media.length === 0) return { ...base, hasUsableMedia: false, leadMedia: null, ...empty };
 
   const trend = await fetchTopicTrend({ title: extract.title, project });
 
   return {
     ...base,
     hasUsableMedia: true,
+    leadMedia: media[0],
     views7d: trend.views7d,
     trendPct: trend.trendPct,
     hasBaseline: trend.hasBaseline,

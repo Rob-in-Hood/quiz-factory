@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { TopicMediaItem } from "../types";
 import { closeDb, openDatabase, useDatabase } from "./client";
-import { listTopics, saveFeed, type TopicInput } from "./repo";
+import { listTopics, saveFeed, transaction, type TopicInput } from "./repo";
 
 function topic(title: string, overrides: Partial<TopicInput> = {}): TopicInput {
   return {
@@ -17,10 +18,24 @@ function topic(title: string, overrides: Partial<TopicInput> = {}): TopicInput {
     daily: [{ date: "2026-12-09", views: 100 }],
     summary: "Кратко о теме",
     leadImageUrl: null,
+    leadMedia: null,
     fetchedAt: "2026-12-09T00:00:00.000Z",
     ...overrides,
   };
 }
+
+const LEAD_MEDIA: TopicMediaItem = {
+  fileTitle: "File:Тема.jpg",
+  filePageUrl: "https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B5%D0%BC%D0%B0.jpg",
+  thumbUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/%D0%A2%D0%B5%D0%BC%D0%B0.jpg/800px.jpg",
+  mime: "image/jpeg",
+  width: 1200,
+  license: "CC BY-SA 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+  author: "Иван Иванов",
+  caption: null,
+  isLead: true,
+};
 
 beforeEach(() => {
   useDatabase(openDatabase(":memory:"));
@@ -42,7 +57,15 @@ describe("saveFeed", () => {
       hasBaseline: true,
       breakdown: { views: 0.3, trend: 0.1, rank: 0.1 },
       daily: [{ date: "2026-12-09", views: 100 }],
+      leadMedia: null,
     });
+  });
+
+  it("stores the lead media with its licence, author and file page", () => {
+    saveFeed("ru.wikipedia", [topic("Тема", { leadMedia: LEAD_MEDIA })]);
+
+    const [stored] = listTopics();
+    expect(stored.leadMedia).toEqual(LEAD_MEDIA);
   });
 
   it("clears the feed when the day gives no topic", () => {

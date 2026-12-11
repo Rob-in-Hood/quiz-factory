@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { TREND } from "../../lib/consts";
 import type { Topic } from "../../lib/db/repo";
 import {
@@ -7,6 +8,7 @@ import {
   formatTrendValue,
   wikiArticleUrl,
 } from "../../lib/format";
+import type { TopicMediaItem } from "../../lib/types";
 import { Panel } from "../ui/panel";
 import { StatList } from "../ui/stat";
 import { Sparkline } from "./sparkline";
@@ -15,6 +17,7 @@ import { Sparkline } from "./sparkline";
 export function TopicCard({ topic }: { topic: Topic }) {
   const days = topic.daily.slice(-TREND.weekDays);
   const period = formatDayRange(days.map((day) => day.date));
+  const media = topic.leadMedia;
 
   return (
     <Panel as="article" className="flex flex-col gap-5 p-5 sm:p-6">
@@ -40,9 +43,9 @@ export function TopicCard({ topic }: { topic: Topic }) {
           ) : null}
         </div>
 
-        {topic.leadImageUrl ? (
-          <img
-            src={topic.leadImageUrl}
+        {media ? (
+          <Image
+            src={media.thumbUrl}
             alt=""
             width={64}
             height={64}
@@ -73,14 +76,44 @@ export function TopicCard({ topic }: { topic: Topic }) {
         </figure>
       ) : null}
 
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs leading-snug text-muted">Оценка популярности</p>
-        <p className="text-2xl leading-none font-semibold tabular-nums text-ink">
-          {formatScore(topic.popularity)}
-          <span className="ml-1.5 text-sm font-normal text-muted">из 100</span>
-        </p>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-xs leading-snug text-muted">Оценка популярности</p>
+          <p className="text-2xl leading-none font-semibold tabular-nums text-ink">
+            {formatScore(topic.popularity)}
+            <span className="ml-1.5 text-sm font-normal text-muted">из 100</span>
+          </p>
+        </div>
+
+        {media ? <MediaCredit media={media} /> : null}
       </div>
     </Panel>
+  );
+}
+
+/** Licence, author and the file page: the credit is required next to the image, and hides with it. */
+function MediaCredit({ media }: { media: TopicMediaItem }) {
+  return (
+    <p className="hidden text-xs leading-snug text-muted sm:block">
+      Иллюстрация: {media.author ?? "автор не указан"} ·{" "}
+      <CreditLink href={media.licenseUrl ?? media.filePageUrl}>
+        {media.license ?? "лицензия не указана"}
+      </CreditLink>{" "}
+      · <CreditLink href={media.filePageUrl}>Викисклад</CreditLink>
+    </p>
+  );
+}
+
+function CreditLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
+    >
+      {children}
+    </a>
   );
 }
 

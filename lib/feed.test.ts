@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TOPIC_FEED, TOPIC_FIT } from "./consts";
 import { closeDb, openDatabase, useDatabase } from "./db/client";
+import { listTopics } from "./db/repo";
 import {
   buildSnapshot,
   loadFeed,
+  refreshFeed,
   selectCandidates,
   summarizeLead,
   type LoadedCandidate,
 } from "./feed";
-import type { PageviewsTop } from "./types";
+import type { PageviewsTop, TopicMediaItem } from "./types";
 
 const sources = vi.hoisted(() => ({
   fetchTopPageviews: vi.fn(),
@@ -27,6 +29,19 @@ vi.mock("./sources/wikimedia", () => ({
 
 const LEAD = "Жизнь и работа описаны в статье подробно. ".repeat(10);
 
+const MEDIA_ITEM: TopicMediaItem = {
+  fileTitle: "File:Тема.jpg",
+  filePageUrl: "https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B5%D0%BC%D0%B0.jpg",
+  thumbUrl: "https://upload.wikimedia.org/800px-%D0%A2%D0%B5%D0%BC%D0%B0.jpg",
+  mime: "image/jpeg",
+  width: 1200,
+  license: "CC BY-SA 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+  author: "Иван Иванов",
+  caption: null,
+  isLead: true,
+};
+
 function candidate(title: string, overrides: Partial<LoadedCandidate> = {}): LoadedCandidate {
   return {
     title,
@@ -41,6 +56,7 @@ function candidate(title: string, overrides: Partial<LoadedCandidate> = {}): Loa
     daily: [{ date: "2026-12-01", views: 10 }],
     summary: null,
     leadImageUrl: null,
+    leadMedia: null,
     ...overrides,
   };
 }
@@ -159,6 +175,15 @@ describe("buildSnapshot", () => {
       hasBaseline: false,
       fetchedAt: "2026-12-09T00:00:00.000Z",
     });
+  });
+
+  it("keeps the file the card shows with its licence", () => {
+    const { topics } = buildSnapshot([candidate("Тема", { leadMedia: MEDIA_ITEM })], {
+      project: "ru.wikipedia",
+      fetchedAt: "2026-12-09T00:00:00.000Z",
+    });
+
+    expect(topics[0].leadMedia).toEqual(MEDIA_ITEM);
   });
 
   it("counts a page reached by two ranking titles once", () => {

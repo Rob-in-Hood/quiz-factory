@@ -1,4 +1,4 @@
-import type { DailyViews, PopularityBreakdown } from "../types";
+import type { DailyViews, PopularityBreakdown, TopicMediaItem } from "../types";
 import { getDb } from "./client";
 
 export type TopicInput = {
@@ -17,13 +17,16 @@ export type TopicInput = {
   daily: DailyViews[];
   summary: string | null;
   leadImageUrl: string | null;
+  /** The file the card shows: a usable Commons file, so its licence and author are known. */
+  leadMedia: TopicMediaItem | null;
   fetchedAt: string;
 };
 
 export type Topic = TopicInput & { id: number };
 
 const TOPIC_COLUMNS = `id, title, wiki_title, project, views_day, views_7d, trend_pct, rank,
-  popularity, breakdown_json, summary, lead_image_url, fetched_at, has_baseline, daily_json`;
+  popularity, breakdown_json, summary, lead_image_url, lead_media_json, fetched_at, has_baseline,
+  daily_json`;
 
 let transactionDepth = 0;
 
@@ -89,8 +92,9 @@ export function upsertTopic(input: TopicInput): Topic {
   const row = getDb()
     .prepare(
       `INSERT INTO topics (title, wiki_title, project, views_day, views_7d, trend_pct, rank,
-         popularity, breakdown_json, summary, lead_image_url, fetched_at, has_baseline, daily_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         popularity, breakdown_json, summary, lead_image_url, lead_media_json, fetched_at,
+         has_baseline, daily_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (project, wiki_title) DO UPDATE SET
          title = excluded.title,
          views_day = excluded.views_day,
@@ -101,6 +105,7 @@ export function upsertTopic(input: TopicInput): Topic {
          breakdown_json = excluded.breakdown_json,
          summary = excluded.summary,
          lead_image_url = excluded.lead_image_url,
+         lead_media_json = excluded.lead_media_json,
          fetched_at = excluded.fetched_at,
          has_baseline = excluded.has_baseline,
          daily_json = excluded.daily_json
@@ -118,6 +123,7 @@ export function upsertTopic(input: TopicInput): Topic {
       JSON.stringify(input.breakdown),
       input.summary,
       input.leadImageUrl,
+      JSON.stringify(input.leadMedia),
       input.fetchedAt,
       input.hasBaseline ? 1 : 0,
       JSON.stringify(input.daily),
@@ -166,6 +172,7 @@ function mapTopic(row: Record<string, unknown>): Topic {
     daily: asDaily(row.daily_json),
     summary: asNullableText(row.summary),
     leadImageUrl: asNullableText(row.lead_image_url),
+    leadMedia: asLeadMedia(row.lead_media_json),
     fetchedAt: asText(row.fetched_at),
   };
 }
@@ -222,3 +229,30 @@ function asDaily(value: unknown): DailyViews[] {
     return { date: asText(entry.date), views: asNumber(entry.views) };
   });
 }
+
+function asLeadMedia(value: unknown): TopicMediaItem | null {
+  const parsed: unknown = JSON.parse(asText(value));
+  if (parsed === null) return null;
+  if (typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new TypeError("lead_media_json must hold a JSON object or null");
+  }
+
+  const item = parsed as Record<string, unknown>;
+  if (typeof item.isLead !== "boolean") {
+    throw new TypeError("lead_media_json.isLead must be a boolean");
+  }
+
+  return {
+    fileTitle: asText(item.fileTitle),
+    filePageUrl: asText(item.filePageUrl),
+    thumbUrl: asText(item.thumbUrl),
+    mime: asText(item.mime),
+    width: asNumber(item.width),
+    license: asNullableText(item.license),
+    licenseUrl: asNullableText(item.licenseUrl),
+    author: asNullableText(item.author),
+    caption: asNullableText(item.caption),
+    isLead: item.isLead,
+  };
+}
+
