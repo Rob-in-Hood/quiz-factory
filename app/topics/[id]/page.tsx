@@ -6,7 +6,6 @@ import { PopularityPanel } from "@/components/topic/popularity-panel";
 import { TopicMaterials } from "@/components/topic/topic-materials";
 import { TopicMaterialsSkeleton } from "@/components/topic/topic-materials-skeleton";
 import { getTopic, listTopicSources } from "@/lib/db/repo";
-import { wikiArticleUrl } from "@/lib/format";
 
 // The page reads the database and may visit the wiki, so it renders on request.
 export const dynamic = "force-dynamic";
@@ -62,16 +61,6 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
         {lead ? (
           <p className="line-clamp-4 max-w-2xl text-base leading-relaxed text-muted">{lead}</p>
         ) : null}
-        <p className="text-sm text-muted">
-          <a
-            href={wikiArticleUrl(topic.project, topic.wikiTitle)}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4 transition-colors ease-snappy hover:text-accent"
-          >
-            Статья в Википедии
-          </a>
-        </p>
       </header>
 
       {/* On a narrow screen the explanation comes first; on a wide one it stands beside the materials. */}

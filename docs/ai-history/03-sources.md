@@ -622,4 +622,33 @@ recorded, so the numbers in §20 describe the screen of that moment.
 | Stored quote | the live page still shows the quote stored at 22:11, because the materials are younger than the 24 h TTL; the new quote appears on the next daily refresh (`lib/topic.test.ts` covers the source of the quote) |
 | 360 px | `scrollWidth = innerWidth = 360`, nothing crosses the viewport |
 | Console | 0 errors |
+## 24. The topic page keeps its 404, its images and one link (2026-12-12)
+
+Three leftovers from the review of §20, agreed with the owner:
+
+- `app/topics/[id]/loading.tsx` is gone. A route with a loading file streams before `notFound()` is
+  reached, which is why §23 left an unknown id answering `200`. The page now reads the row and the
+  stored quote from the database, checks them and only then returns the tree, where `TopicMaterials`
+  awaits the wiki inside a `Suspense` boundary with `TopicMaterialsSkeleton` as the fallback. An unknown
+  id answers `404` again, and the heading is on screen while the materials arrive. On the very first
+  visit nothing is stored yet, so that heading carries the feed summary; the next request reads the
+  stored lead.
+- Wikimedia images no longer pass through `/_next/image`: the optimizer proxies the file with a hard
+  7-second timeout and answered `504` for a slow file (twice on 2026-12-12, while the origin did not
+  answer in 30 s), so an image disappeared while its credit stayed on screen. `MediaPanel` and
+  `TopicCard` pass `unoptimized`, and the browser reads the URL the wiki returned — a `thumburl` of
+  800 px or the original of a file narrower than that (`iiurlwidth: 800`), measured 827–960 px wide.
+- The header no longer repeats «Статья в Википедии»: «Источники» already links the article, and
+  `wikiArticleUrl` plus its two tests left with the link, because nothing else called them.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 175 tests in 12 files green (two went with `wikiArticleUrl`) |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy; `/` and `/topics/[id]` server-rendered on demand, First Load JS 111 kB |
+| `/topics/abc`, `/topics/1e1`, `/topics/999999` | `404` with the not-found page and `noindex` |
+| `/topics/4` | 200; no `_next/image` in the markup; six images load straight from `upload.wikimedia.org` and `thumb.wikimedia.org`; no article link in the header |
+| Console | 0 errors; a fresh load has no warnings (one LCP warning appeared after a viewport resize in the same session) |
+| 360 px | `scrollWidth = innerWidth = 360`, nothing crosses the viewport |
+
 

@@ -4,7 +4,6 @@ import {
   formatDayRange,
   formatRankingDate,
   formatTrendValue,
-  wikiArticleUrl,
 } from "./format";
 
 describe("formatCount", () => {
@@ -69,19 +68,5 @@ describe("formatDayRange", () => {
   it("returns nothing for an empty or broken series", () => {
     expect(formatDayRange([])).toBe("");
     expect(formatDayRange(["yesterday", "2026-12-09"])).toBe("");
-  });
-});
-
-describe("wikiArticleUrl", () => {
-  it("turns a title into a wiki address", () => {
-    expect(wikiArticleUrl("ru.wikipedia", "Main Page")).toBe(
-      "https://ru.wikipedia.org/wiki/Main_Page",
-    );
-  });
-
-  it("encodes Cyrillic and keeps the underscore", () => {
-    expect(wikiArticleUrl("ru.wikipedia", "8 марта")).toBe(
-      `https://ru.wikipedia.org/wiki/${encodeURIComponent("8_марта")}`,
-    );
   });
 });

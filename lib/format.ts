@@ -1,4 +1,4 @@
-/** How a number, a date and a source link read on screen. No Node imports: screens use it too. */
+/** How a number and a date read on screen. No Node imports: screens use it too. */
 
 /** Thousands are grouped with a non-breaking space, so a number never wraps mid-value. */
 export function formatCount(value: number): string {
@@ -68,11 +68,6 @@ export function formatDayRange(dates: readonly string[]): string {
   if (first.month === last.month) return `${first.day}–${last.day} ${MONTHS_SHORT[first.month - 1]}`;
 
   return `${head} — ${last.day} ${MONTHS_SHORT[last.month - 1]}`;
-}
-
-/** The article page on the wiki, which every screen that names a source links to. */
-export function wikiArticleUrl(project: string, title: string): string {
-  return `https://${project}.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
 }
 
 type IsoDay = { year: number; month: number; day: number };
