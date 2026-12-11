@@ -4,6 +4,7 @@ import {
   listTopics,
   saveFeed,
   setSetting,
+  transaction,
   type Topic,
   type TopicInput,
 } from "./db/repo";
@@ -57,10 +58,10 @@ export type FeedRefresh = {
   durationMs: number;
 };
 
+/** What a screen reads: the stored cards and the date of the ranking they came from. */
 export type FeedView = {
   topics: Topic[];
   rankingDate: string | null;
-  refreshed: boolean;
 };
 
 /** Keys the feed keeps in `settings`, per project, so a project switch does not borrow another feed's age. */
@@ -144,17 +145,21 @@ export async function refreshFeed(
   const fetchedAt = new Date().toISOString();
   const snapshot = buildSnapshot(loaded, { project, fetchedAt, limit });
 
-  saveFeed(project, snapshot.topics);
-  setSetting(FEED_SETTINGS.rankingDate(project), ranking.date);
-  setSetting(FEED_SETTINGS.refreshedAt(project), fetchedAt);
+  // Cards and freshness mark land together: the mark alone would hide a stale snapshot.
+  transaction(() => {
+    saveFeed(project, snapshot.topics);
+    setSetting(FEED_SETTINGS.rankingDate(project), ranking.date);
+    setSetting(FEED_SETTINGS.refreshedAt(project), fetchedAt);
+  });
 
+  const durationMs = Date.now() - startedAt;
   const rejectedByReason = snapshot.rejected.reduce<Record<string, number>>((totals, entry) => {
     totals[entry.reason] = (totals[entry.reason] ?? 0) + 1;
     return totals;
   }, {});
 
   console.info(
-    `[feed] ${snapshot.topics.length} stored, ${snapshot.rejected.length} rejected`,
+    `[feed] ${snapshot.topics.length} stored, ${snapshot.rejected.length} rejected in ${durationMs} ms`,
     rejectedByReason,
   );
 
@@ -163,7 +168,7 @@ export async function refreshFeed(
     rankingDate: ranking.date,
     stored: snapshot.topics.length,
     rejected: snapshot.rejected.length,
-    durationMs: Date.now() - startedAt,
+    durationMs,
   };
 }
 
@@ -174,14 +179,21 @@ export async function loadFeed(now: number = Date.now()): Promise<FeedView> {
   const rankingDate = getSetting(FEED_SETTINGS.rankingDate(project)) ?? null;
 
   if (isFresh(getSetting(FEED_SETTINGS.refreshedAt(project)), now)) {
-    return { topics: stored, rankingDate, refreshed: false };
+    return { topics: stored, rankingDate };
   }
 
-  await refreshFeed({ project });
+  try {
+    await refreshFeed({ project });
+  } catch (error) {
+    // A failed refresh keeps the cards we already have; without any, the error goes up.
+    if (stored.length === 0) throw error;
+    console.warn("[feed] refresh failed, serving the stored snapshot", error);
+    return { topics: stored, rankingDate };
+  }
+
   return {
     topics: listTopics().filter((topic) => topic.project === project),
     rankingDate: getSetting(FEED_SETTINGS.rankingDate(project)) ?? null,
-    refreshed: true,
   };
 }
 
@@ -200,6 +212,7 @@ async function loadCandidates(
   limit: number,
 ): Promise<LoadedCandidate[]> {
   const loaded: LoadedCandidate[] = [];
+  const seen = new Set<string>();
   let firstError: unknown;
   let fitted = 0;
 
@@ -207,7 +220,9 @@ async function loadCandidates(
     if (fitted >= limit) break;
 
     try {
-      const loadedCandidate = await loadCandidate(candidate, project);
+      const loadedCandidate = await loadCandidate(candidate, project, seen);
+      if (loadedCandidate === null) continue;
+
       loaded.push(loadedCandidate);
       if (checkTopicFit(loadedCandidate).fits) fitted += 1;
     } catch (error) {
@@ -221,8 +236,17 @@ async function loadCandidates(
 }
 
 /** Extract, media and trend for one candidate; the expensive calls wait for the free rules. */
-async function loadCandidate(candidate: FeedCandidate, project: string): Promise<LoadedCandidate> {
+async function loadCandidate(
+  candidate: FeedCandidate,
+  project: string,
+  seen: Set<string>,
+): Promise<LoadedCandidate | null> {
   const extract = await fetchTopicExtract({ title: candidate.title, project });
+
+  // A redirect and its target resolve to one page: the first copy keeps the slot and the budget.
+  if (seen.has(extract.title)) return null;
+  seen.add(extract.title);
+
   const base = {
     title: extract.title,
     namespaceId: extract.namespaceId,

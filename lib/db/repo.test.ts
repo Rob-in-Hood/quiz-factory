@@ -102,3 +102,18 @@ describe("saveFeed", () => {
     expect(listTopics()[0].popularity).toBe(0.9);
   });
 });
+
+describe("transaction", () => {
+  it("rolls a nested snapshot back with the caller's transaction", () => {
+    saveFeed("ru.wikipedia", [topic("Тема")]);
+
+    expect(() =>
+      transaction(() => {
+        saveFeed("ru.wikipedia", [topic("Другая")]);
+        throw new Error("boom");
+      }),
+    ).toThrow("boom");
+
+    expect(listTopics().map((entry) => entry.title)).toEqual(["Тема"]);
+  });
+});

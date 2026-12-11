@@ -233,11 +233,9 @@ describe("loadFeed", () => {
 
     const first = await loadFeed(now);
     expect(first.topics).toEqual([]);
-    expect(first.refreshed).toBe(true);
 
     const second = await loadFeed(now + 60 * 60 * 1000);
 
-    expect(second.refreshed).toBe(false);
     expect(second.topics).toEqual([]);
     expect(sources.fetchTopPageviews).toHaveBeenCalledTimes(1);
   });
@@ -249,8 +247,45 @@ describe("loadFeed", () => {
 
     const later = await loadFeed(now + TOPIC_FEED.refreshAfterMs + 1000);
 
-    expect(later.refreshed).toBe(true);
+    expect(later.topics).toEqual([]);
     expect(sources.fetchTopPageviews).toHaveBeenCalledTimes(2);
+  });
+
+  it("surfaces a failed refresh instead of an empty feed", async () => {
+    sources.fetchTopPageviews.mockRejectedValue(new Error("offline"));
+
+    await expect(loadFeed(Date.now())).rejects.toThrow("offline");
+    expect(listTopics()).toEqual([]);
+  });
+
+  it("keeps the stored cards when the refresh fails", async () => {
+    sources.fetchTopPageviews.mockResolvedValue(ranking(["Тема"]));
+    sources.fetchTopicExtract.mockResolvedValue({
+      title: "Тема",
+      namespaceId: 0,
+      description: null,
+      extract: LEAD,
+      url: "https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%B0",
+      leadImageUrl: null,
+      leadImageName: null,
+    });
+    sources.fetchTopicMedia.mockResolvedValue([MEDIA_ITEM]);
+    sources.fetchTopicTrend.mockResolvedValue({
+      views7d: 5000,
+      trendPct: 0.1,
+      hasBaseline: true,
+      recentMean: 100,
+      previousWeekMean: 90,
+      daily: [{ date: "2026-12-09", views: 100 }],
+    });
+
+    const first = await loadFeed(Date.now());
+    expect(first.topics).toHaveLength(1);
+
+    sources.fetchTopPageviews.mockRejectedValue(new Error("offline"));
+    const later = await loadFeed(Date.now() + TOPIC_FEED.refreshAfterMs + 1000);
+
+    expect(later.topics.map((topic) => topic.title)).toEqual(["Тема"]);
   });
 
   it("spends no media and trend request on a lead that is only padding", async () => {
@@ -276,3 +311,71 @@ describe("loadFeed", () => {
     expect(sources.fetchTopicTrend).not.toHaveBeenCalled();
   });
 });
+
+describe("refreshFeed", () => {
+  beforeEach(() => {
+    useDatabase(openDatabase(":memory:"));
+    sources.fetchTopPageviews.mockReset();
+    sources.fetchTopicExtract.mockReset();
+    sources.fetchTopicMedia.mockReset();
+    sources.fetchTopicTrend.mockReset();
+
+    sources.fetchTopicMedia.mockResolvedValue([MEDIA_ITEM]);
+    sources.fetchTopicTrend.mockResolvedValue({
+      views7d: 1000,
+      trendPct: 0.1,
+      hasBaseline: true,
+      recentMean: 100,
+      previousWeekMean: 90,
+      daily: [{ date: "2026-12-09", views: 100 }],
+    });
+  });
+
+  afterEach(() => {
+    closeDb();
+  });
+
+  it("gives a redirect and its target one card", async () => {
+    sources.fetchTopPageviews.mockResolvedValue(ranking(["Тема", "Тема (редирект)", "Вторая"]));
+    sources.fetchTopicExtract.mockImplementation(({ title }: { title: string }) =>
+      Promise.resolve({
+        title: title === "Тема (редирект)" ? "Тема" : title,
+        namespaceId: 0,
+        description: null,
+        extract: LEAD,
+        url: "https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%B0",
+        leadImageUrl: null,
+        leadImageName: null,
+      }),
+    );
+
+    const result = await refreshFeed({ limit: 2 });
+
+    expect(result.stored).toBe(2);
+    expect(listTopics().map((topic) => topic.title).sort()).toEqual(["Вторая", "Тема"]);
+    expect(sources.fetchTopicExtract).toHaveBeenCalledTimes(3);
+    expect(sources.fetchTopicMedia).toHaveBeenCalledTimes(2);
+    expect(sources.fetchTopicTrend).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops at the limit instead of loading every candidate", async () => {
+    sources.fetchTopPageviews.mockResolvedValue(ranking(["Первая", "Вторая", "Третья"]));
+    sources.fetchTopicExtract.mockImplementation(({ title }: { title: string }) =>
+      Promise.resolve({
+        title,
+        namespaceId: 0,
+        description: null,
+        extract: LEAD,
+        url: "https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%B0",
+        leadImageUrl: null,
+        leadImageName: null,
+      }),
+    );
+
+    const result = await refreshFeed({ limit: 1 });
+
+    expect(result.stored).toBe(1);
+    expect(sources.fetchTopicExtract).toHaveBeenCalledTimes(1);
+  });
+});
+
