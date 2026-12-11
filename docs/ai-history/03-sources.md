@@ -176,3 +176,231 @@ Second pass on the third subtask: the namespace rule reads the `ns` field instea
 | Missing page | `SomeNonExistentTitle12345` → `ns: 0`, `missing: true`, so `ns` stays required in the schema |
 | Aliases | 22 namespace aliases of `ru.wikipedia` on 2026-12-10; 20 of them were missing from the removed list, `ns` covers all 22 |
 | Cached ranking 2026-12-08 | 35 of 1000 rejected: 19 by the name rule and 16 by `ns`; the 17 real articles with a colon stay with `ns: 0` |
+
+## 13. Topic feed (2026-12-11)
+
+Stage M1, fourth subtask: the feed with cards, sparkline and the popularity breakdown. The
+topic page, fixtures and the Retry panel stay for the next subtasks.
+
+- `lib/db/migrations/001-initial-schema.sql`, `002-feed-columns.sql`, `lib/db/migrate.ts`:
+  numbered `.sql` steps applied in order of `PRAGMA user_version`. `lib/db/schema.sql` was
+  removed, because the current schema is the sum of the steps.
+- `lib/feed.ts`: `selectCandidates`, `summarizeLead`, `buildSnapshot`, `refreshFeed`,
+  `loadFeed`. The snapshot is written by `saveFeed` in one transaction; a topic that left
+  the ranking leaves the feed.
+- `lib/format.ts`, `lib/sparkline.ts`, `components/feed/{topic-card,popularity-breakdown,sparkline,feed-skeleton}.tsx`;
+  `app/page.tsx` renders the feed inside a `Suspense` boundary and rebuilds it only when
+  the snapshot is missing or older than six hours.
+- `lib/consts.ts`: `TOPIC_FEED` (12 cards, 40 candidates, one request at a time, 250 ms
+  pause, 6 h freshness), `MEDIA.countWindow`, a User-Agent that names the repository.
+- `fetchTopicMedia` takes an optional `candidates` window: the feed needs a count, not a
+  gallery, so it asks for one `imageinfo` chunk instead of three.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 144 tests in 10 files green; 5 migration, 12 feed, 18 formatting, 6 sparkline |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0, `/` is server-rendered on demand |
+| Migration on the existing v1 database | `[db] applied migrations 2`, `PRAGMA user_version = 2`, no reset |
+| Live feed | 12 topics stored, ranking of 2026-12-09, first card «Сталин, Иосиф Виссарионович», `popularity 0.8436`, `breakdown` sums to the score |
+| Rendered page | 12 `<article>`, 12 sparklines, the reason line «111 197 просмотров за 7 дней · +5% за неделю · №7 в ru.wikipedia» |
+| 1280 px and 360 px | no horizontal scroll (`scrollWidth = innerWidth = 360`), console has no warnings or errors |
+
+### Rate limit (the failure that shaped the subtask)
+
+| Step | Result |
+|---|---|
+| First run, 3 requests in flight, old User-Agent | `HTTP 429` from `wikimedia.org/rest_v1` and from Commons `imageinfo`; 23 candidates skipped, 0 topics stored |
+| Response headers of a rejected request | `HTTP/2 429`, `retry-after: 39` |
+| Reason in the API documentation | `API:Etiquette`: «Set an informative User-Agent string with contact information, or you may be IP-blocked without notice»; «Make your requests in series rather than in parallel» |
+| Project policy before this subtask | `Retry-After` is cut at 5 s, so a 39 s request became a 5 s wait and a second refusal |
+| After the change | serial requests, 250 ms pause between candidates, User-Agent with the repository address |
+| Re-run | 12 topics, 21 new requests, no `429`, page in about 40 s with a partly warm cache; 8 sequential probes at 1 s intervals answered `200` |
+
+Known gap: a run with an entirely cold `data/cache/` was not measured end to end. The
+successful run reused responses cached by the failed attempt, so the cold path is expected
+to cost roughly 50 requests and to take about a minute.
+
+## 14. Feed design pass (2026-12-11)
+
+Second half of the fourth subtask: the feed looked dated for reasons that were measurable, not
+matters of taste — five type sizes in one card, three spacing steps, Playfair on Cyrillic at
+20–24 px, and a palette that carried no hierarchy.
+
+- **Two families, one job each.** The serif stays for headings — removing it was my proposal and
+  the owner kept it — so `--font-secondary` (Playfair Display) is back on `h1`, `h2` and the card
+  title, at weight 500 and never below 20 px; `--font-primary` is now Mulish.
+- **The body family: Mulish.** Four candidates were rendered on the real feed at the same sizes
+  and text on 2026-12-11 — Inter, Manrope, Mulish and Raleway. Inter read as the default Tailwind
+  product, Manrope as the tightest and most technical, and Raleway lost stroke weight at 12–14 px,
+  exactly where the metric labels live. Mulish won: a geometric humanist close to Avenir's
+  character that keeps its weight on Cyrillic at small sizes. Only OFL families with a `cyrillic`
+  subset were candidates — Figtree, a common modern choice, carries no Cyrillic in its
+  `METADATA.pb`, and Avenir is a commercial Linotype typeface.
+- **Fonts on disk.** Mulish ships as four woff2 subsets from the Google Fonts build
+  (`mulish-cyrillic`, `mulish-cyrillic-ext`, `mulish-latin`, `mulish-latin-ext`) with their
+  `unicode-range`, 94 KB against 352 KB for the single Inter file; Playfair Display is one static
+  woff2 at weight 500 (`PlayfairDisplay-Medium.woff2` from the upstream repository, 85 KB, Latin and
+  Cyrillic in one file, so it needs no `unicode-range`). `inter-variable.woff2` was removed.
+  `OFL-Mulish.txt` and `OFL-Playfair-Display.txt` sit next to the files — the licence requires it,
+  and the repository carried neither.
+- **Palette and surfaces** (`app/globals.css`): `canvas #f4f1ec`, `surface #ffffff`,
+  `inset #f1ede6`, `ink #1b1815`, `muted #6f6a61`, `line #e7e2d9`, accent unchanged `#a8432a`,
+  `accent-soft #f6e7e0`; `--radius-card` 12 px and `--shadow-card`; a card has no border.
+- **Score on a 0–100 scale** (`formatScore`): `84 из 100` instead of a bare `0,84`. The weighted
+  shares left the card and belong to the topic page, so one screen never mixes shares of the
+  score with the share of the formula's maximum.
+- **Card** (`components/feed/topic-card.tsx`): the rank as a printed number instead of a 12 px
+  badge, the title, a lead clamped to three lines, `StatList` with two equal columns (views,
+  trend), a full-width sparkline with its day range, and the score row. The sentence
+  «111 197 просмотров за 7 дней · +5% за неделю · №7 в ru.wikipedia» is gone: it mixed a count,
+  a percent and a rank on one line and repeated what the breakdown printed a second time.
+- **Sparkline** draws the last 7 days (`TREND.weekDays`) and prints the range («3–9 дек»), so
+  the line, the label and `views7d` describe the same period; the band is `w-full` with a
+  280×40 viewBox, so at 360 px it cannot hang alone in a row.
+- **Layout**: `max-w-6xl`, two columns from 1024 px with `items-start`, 20 px inside a card and
+  16 px between cards.
+- **Shared blocks**: `components/ui/panel.tsx` and `components/ui/stat.tsx`.
+- **Removed**: `components/feed/popularity-breakdown.tsx`, and `formatViews`, `formatRank`,
+  `formatTrend`, `formatPopularityReason`, `formatShare`, `formatPopularity`. The weighted
+  breakdown returns on the topic page, where its shares are the only percentages on screen.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 141 tests in 10 files green; `lib/format.test.ts` holds 15, four of them for the day range |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0, `/` still server-rendered on demand, First Load JS 103 kB — unchanged, the charts ship no client JS |
+| Contrast (WCAG, computed) | on a card: ink 17.68:1, muted 5.37:1, accent 6.00:1; muted on the canvas 4.77:1; a card against the canvas 1.13:1, hence the shadow |
+| 1280 px | two columns; measured 20 px between card blocks and 16 px between cards |
+| 360 px | `scrollWidth = innerWidth = 360`, no element crosses the viewport, console has no messages |
+| Fonts | both faces report `loaded` (`document.fonts.check` → `true` for Mulish and for Playfair Display); computed styles: `h1`/`h2`/`h3` → Playfair Display, `p`/`dd` → Mulish |
+| Old tokens | `grep` for `font-secondary`, `bg-paper`, `border-rule` finds nothing |
+
+## 15. Empty feed snapshot (2026-12-11)
+
+The first review of the fourth subtask found that `saveFeed` returned before its `DELETE` when the
+snapshot was empty, so a day without a suitable topic kept yesterday's rows while `refreshFeed`
+still overwrote the ranking date: old cards under a new date.
+
+- `lib/db/repo.ts`: the empty branch now runs `DELETE FROM topics WHERE project = ?` inside the
+  same transaction, so the day clears its project and leaves other projects alone.
+- `lib/db/client.ts`: `useDatabase(db)` points the repository at another connection, so a test can
+  run against `openDatabase(":memory:")` with the migrations applied — the repository was not
+  testable before.
+- `lib/db/repo.test.ts`: five tests — a snapshot is stored and read back with its series, an empty
+  day clears the feed, a topic that left the ranking is dropped, another project's rows survive,
+  and a repeated save of the same page keeps one row and the same id.
+
+| Check | Result |
+|---|---|
+| Red before green | with the old early return restored, «clears the feed when the day gives no topic» fails (1 failed, 4 passed); with the fix 5 of 5 pass |
+| Freshness | `lib/feed.test.ts`: two loads inside six hours send one ranking request, a load after the mark expires sends a second |
+| `pnpm test` | 146 tests in 11 files green |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy of the project, so a running `next dev` keeps its own `.next` |
+
+Freshness followed the stored cards, so an empty day was rebuilt on every request after it. It now
+comes from `feed_refreshed_at:<project>`: `loadFeed` reads the mark written by the last refresh, so
+an empty day is fetched once and then served from the database for six hours. The key is per
+project — otherwise a switch of `WIKI_PROJECT` would inherit the other feed's age and show an empty
+page until the mark expires. `lib/feed.test.ts` mocks the source layer and runs on an in-memory
+database; its times are relative to `Date.now()`, because `refreshFeed` stamps the real clock and a
+fixed date in the past made the mark look younger than zero.
+
+## 16. Lead rules in one place (2026-12-11)
+
+The same review found the second defect: `loadCandidate` repeated the namespace, title and lead
+rules of `checkTopicFit` by hand, and checked `extract.extract.length` where the filter checks
+`lead.trim().length`. A lead of 205 characters with ten spaces in front passed the feed's copy, so
+the candidate bought three requests and was rejected afterwards.
+
+- `lib/sources/fitness.ts`: `checkLead(input: TopicLeadInput)` holds the namespace, title and lead
+  rules and returns `TopicLeadCheck` (`service_page | short_lead` — everything but `no_media`);
+  `checkTopicFit` delegates to it and only adds the media rule.
+- `lib/feed.ts`: `loadCandidate` calls `checkLead` with the extract and no longer imports
+  `TOPIC_FIT`; the media and trend requests are unreachable for a page the lead rules reject.
+- Tests: two in `lib/sources/fitness.test.ts` (the lead check ignores the media count; it measures
+  the lead without padding) and one in `lib/feed.test.ts` (a padded lead spends no media or trend
+  request).
+
+| Check | Result |
+|---|---|
+| Red before green | with the old `.length` rule restored, «spends no media and trend request on a lead that is only padding» fails: the candidate reached `fetchTopicMedia`, the mock returned nothing and `loadCandidates` threw |
+| `pnpm test` | 151 tests in 11 files green |
+| `tsc --noEmit` | exit 0 |
+
+## 17. Request throttle instead of a pause (2026-12-11)
+
+The fourth subtask spaced the feed with a fixed `TOPIC_FEED.pauseMs = 250` between candidates.
+Reviewing it showed two holes: the number was never measured, and the unit was wrong — a candidate
+costs up to four requests (extract → images → imageinfo → trend), so the traffic was bursts of four
+with a pause between bursts, while a rate limiter counts requests. A first attempt replaced it with
+an adaptive interval (250 ms start, ×2 on a `429`, ×0.8 on success); that only multiplied the
+guesses: five invented numbers instead of one, plus a single counter shared by three hosts with
+different limits.
+
+Final design — no interval at all:
+
+- `lib/sources/throttle.ts`: `withSlot(host, patienceMs, work)` runs one request at a time and, if
+  that host was refused, waits until the moment the server named. `refused(host, waitMs)` records
+  that moment per host (`ru.wikipedia.org`, `commons.wikimedia.org`, `wikimedia.org`); nothing grows
+  and nothing decays, because no rate is assumed.
+- `lib/sources/wikimedia.ts`: `requestJson` sends each attempt through the slot and, on a `429`,
+  closes the host for `retryDelayMs(attempt, retryAfterMs)` — the server's own number, or an
+  exponential backoff when the header is missing. The wait stops at `patienceMs`
+  (`HTTP.maxRetryAfterMs`, 5 s by default), so a render cannot sleep for an hour while a background
+  step can pass more.
+- `lib/feed.ts`: the pause and its `sleep` helper are gone; the feed only decides what to ask for.
+- Tests: `lib/sources/throttle.test.ts` (host from the address, nothing waits before a refusal, one
+  request in the slot, the window holds, patience stops the wait, another host stays free),
+  `retryDelayMs` keeps the server's number, and a `429` through `fetchTopPageviews` must actually
+  wait.
+
+| Check | Result |
+|---|---|
+| Red before green | without `refused(...)` the `429` test fails («expected 34 to be greater than or equal to 90»); with it the retries wait ~100 ms and the test passes |
+| Cold run without spacing | 62 requests in 13.8 s: 34 to `ru.wikipedia.org`, 15 to `commons.wikimedia.org`, 13 to `wikimedia.org`; every answer `200`, no `429`, 12 topics stored |
+| `pnpm test` | 158 tests in 12 files green |
+| `tsc --noEmit` | exit 0 |
+
+Measured on 2026-12-11: a cold run in a copy of the project (`refreshFeed`, empty `data/cache`) sent
+62 serial requests, the shortest gap between two of them was 64 ms, and no host refused anything.
+So at this volume the preemptive pause was not needed. This says nothing about another IP or a bigger
+run, which is why the `429` path stays as it is.
+
+
+## 18. Review leftovers (2026-12-11)
+
+The last pass over the fourth subtask closed the small defects the review named.
+
+- `TopicFitInput.usableMediaCount: number` became `hasUsableMedia: boolean`: the feed asks for one
+  file (`limit: 1`), so the value is a flag and the name now says so.
+- `loadCandidates` lost the `Promise.allSettled` batch and runs a plain loop with `try/catch`;
+  `TOPIC_FEED.concurrency` went with it.
+- `refreshFeed` prints one line — stored, rejected and the rejected reasons — so a day that gave
+  fewer topics than expected can be explained from the console instead of guessed at.
+- `MEDIA.countWindow <= MEDIA.imageInfoChunk` is a test now: more than one chunk would mean a second
+  request per candidate.
+- `Breakdown` and `PopularityBreakdown` were two names for one value. The type moved to
+  `lib/types.ts`; the repository reads the three terms and treats a row written before the breakdown
+  existed (`{}`) as zeros.
+- `listMigrations(dir)` and `migrate(db, dir)` take the directory, so `lib/db/migrate.test.ts` covers
+  a gap in the numbering, a file name without a number, and a failed step that rolls back and keeps
+  the previous version.
+- Playfair Display moved from a 300 KB variable `.ttf` to one 85 KB static woff2 at weight 500 — the
+  only weight headings use. The upstream repository ships full glyph sets per weight, so Latin and
+  Cyrillic stay in one file and no `unicode-range` is needed.
+- The settings keys left over from before the per-project ones (`feed_ranking_date`,
+  `feed_refreshed_at`) were deleted from `data/quiz-factory.db`.
+- Trend display: above +100 % the card prints a factor (`×22`), below it a percent, and a drop a
+  percent — «+2102 %» read as a defect and buried the views number. `formatTrendValue` holds the
+  rule and `lib/format.test.ts` pins `21.02 → ×22`, `28.69 → ×29,7`, `1 → +100%`, `−0.72 → −72%`.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 162 tests in 12 files green |
+| `tsc --noEmit` | exit 0 |
+| Playfair, one file | `document.fonts.check('500 40px "Playfair Display"')` → `true`; «Сталин» measures 143.89 px against Georgia's 125 and «Quiz Factory» 231.56 against 209.95, so the glyphs come from the webfont |
+
