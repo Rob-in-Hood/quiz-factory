@@ -404,3 +404,70 @@ The last pass over the fourth subtask closed the small defects the review named.
 | `tsc --noEmit` | exit 0 |
 | Playfair, one file | `document.fonts.check('500 40px "Playfair Display"')` → `true`; «Сталин» measures 143.89 px against Georgia's 125 and «Quiz Factory» 231.56 against 209.95, so the glyphs come from the webfont |
 
+## 19. Second review of the fourth subtask (2026-12-12)
+
+Review of the committed feed found four defects and one dead API. The feed rules, the funnel order
+and the throttle stay as they were.
+
+- **A redirect and its target took two slots.** `loadCandidate` now marks the resolved
+  `extract.title` in a `seen` set and returns `null` for the second copy, so a page listed twice
+  costs one request instead of four and keeps one place in `TOPIC_FEED.limit`.
+- **The snapshot and the freshness mark are one transaction.** `saveFeed` plus the two
+  `setSetting` calls run inside `transaction()`, which nests through a savepoint.
+- **`FeedView.refreshed` is gone.** Nothing but the tests read it, and a boolean cannot say when
+  the snapshot was built; the time is the `feed_refreshed_at:<project>` setting, and `loadFeed`
+  serves it when a screen asks for it.
+- **`durationMs` reached the log.** `[feed] N stored, M rejected in T ms` is written by the call
+  that measured it, so a cold run explains itself without a second look.
+- **The card shows the file the media gate accepted.** `fetchTopicMedia` returned one usable file
+  whose licence, author and page were thrown away while the card rendered `pageimages`' thumbnail,
+  which no rule had checked. Migration `003-lead-media.sql` adds `lead_media_json`;
+  `TopicInput.leadMedia` holds that file, `asLeadMedia` reads it back (`'null'` is the default of
+  old rows), and the card prints `next/image` at 64 px with «Иллюстрация: автор · лицензия ·
+  Викисклад». `lead_image_url` stays: it is the article's own lead image and belongs to the topic
+  page.
+- `lib/db/migrate.test.ts`: the fixture that simulates a version-1 database now also drops
+  `lead_media_json`, and the row it keeps reads back `'null'`.
+- **A failed refresh no longer empties the screen.** `loadFeed` keeps the stored cards and writes the
+  reason to the log; only a first run with nothing stored lets the error through to `app/error.tsx`.
+- **The card says which number is which.** The corner carried the daily ranking position without a
+  caption, so a feed ordered by score read as unsorted (`16, 4, 9, 6`). The corner now prints the
+  position in the feed with the visible label «в ленте», and the ranking position joined the two
+  inputs of the score as «Место в суточном рейтинге». `StatList` takes `columns`, and a value sits at
+  the bottom of its cell (`mt-auto`), so three numbers share one line even when a label wraps. The
+  position takes the heading face — «Playfair Display» at weight 500, the only weight the shipped
+  woff2 has — and the title's size (`text-xl`, `text-2xl` from `sm`); the header aligns by baseline,
+  so the number stands on the title's first baseline, measured within half a pixel at 1280 px and
+  0.3 px at 360 px, while the picture keeps its top edge with `self-start`.
+- **One height per row, and everything below the text lines up.** The grid keeps `stretch` (no
+  `items-start`), so a pair of cards is as tall as its taller half, and the free space sits above the
+  statistics (`mt-auto` on `StatList`): the statistics, the sparkline and the score row line up inside
+  the row. `auto-rows-fr` was tried and dropped — `fr` sizes every track of the grid at once, so a
+  pair of two short cards was stretched to the tallest card of the whole feed.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 171 tests in 12 files green; `feed` 20, `repo` 8, `migrate` 8 |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy of the project; `/` still server-rendered on demand, First Load JS 107 kB — 4 kB more than §14, the `next/image` chunk |
+| Migration on the existing database | `PRAGMA user_version` 2 → 3, no reset; the 12 stored topics keep their rows and read `lead_media_json = 'null'` |
+| Image hosts in the cache | `thumb.wikimedia.org` 78 and `upload.wikimedia.org` 70 `thumburl` values — both are in `images.remotePatterns`, so `next/image` accepts the real URLs |
+| Backfill without network (00:11) | A one-off script over `data/cache/` filled 4 of 12 rows: the other 8 missed the cached extract response. A second pass took the lead file name from the stored `lead_image_url` instead and filled the rest, 12 of 12; the script was deleted afterwards |
+| Rendered page, 1280 px (00:13) | 12 `<article>`, 12 `<img>` with 10 loaded at once and 2 still lazy, one credit each: «Иллюстрация: Ivan Shagin · Public domain · Викисклад», «Иллюстрация: Alexander Khanin · CC BY-SA 4.0 · Викисклад» |
+| Optimizer | `/_next/image?url=…&w=64&q=75` → `200`, 1322 bytes; 13 entries in `.next/cache/images` |
+| Card at 1280 px (00:22) | «1 в ленте», three labelled values `113 169 / −22% / 16`; `scrollWidth = innerWidth = 1280` |
+| Card at 360 px (00:22) | `scrollWidth = innerWidth = 360`, nothing crosses the viewport; «Место в суточном рейтинге» wraps to three lines and all three values still share one baseline |
+| Room for a value at 360 px | a stat cell is 85 px and «113 169» at 18 px fills it exactly — a seven-digit weekly count would not fit |
+| Rows at 1280 px (00:34) | pairs 1/2, 3/4, 5/6 and 9/10 are 420 px and pairs 7/8 and 11/12 are 387 px; inside a pair both cards share one height, the statistics sit at 184 px or 151 px and the score row at 345 px or 312 px |
+| Cards at 360 px (00:34) | one column, so each card takes its own height — 363, 391 and 418 px — and nothing overlaps |
+
+Open: the optimised image is cached on disk (`experimental.isrFlushToDisk` defaults to `true`) and
+revalidated after `max(minimumCacheTTL, upstream max-age)` (`image-optimizer.js:1016`); the floor
+stays at the default 60 s, and the Wikimedia `Cache-Control` was not measured. At 360 px
+`scrollWidth = innerWidth = 360`, no element crosses the viewport, and no image or credit is visible —
+but the hidden cards still request their files: 10 of 12 were loaded, because `display: none` does
+not stop a lazy `<img>`.
+
+The count in §18 reads 162 for the tree it describes; a run on that tree gives 163. The figure is
+left as recorded and the current number is the one above.
+
