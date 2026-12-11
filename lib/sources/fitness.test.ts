@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TOPIC_FIT } from "../consts";
 import type { TopicFitInput } from "../types";
-import { checkTopicFit, isExcludedTitle, partitionTopics } from "./fitness";
+import { checkLead, checkTopicFit, isExcludedTitle, partitionTopics } from "./fitness";
 
 const LONG_LEAD = "а".repeat(TOPIC_FIT.minLeadChars + 10);
 
@@ -13,7 +13,7 @@ function candidate(
     namespaceId: options.namespaceId ?? 0,
     title,
     lead: options.lead ?? LONG_LEAD,
-    usableMediaCount: options.usableMediaCount ?? 1,
+    hasUsableMedia: options.hasUsableMedia ?? true,
   };
 }
 
@@ -97,6 +97,22 @@ describe("isExcludedTitle", () => {
   });
 });
 
+describe("checkLead", () => {
+  it("needs no media count, because it spends no request", () => {
+    expect(checkLead(candidate("Тема", { hasUsableMedia: false }))).toEqual({ fits: true });
+  });
+
+  it("measures the lead without its padding", () => {
+    const padded = `${" ".repeat(10)}${"а".repeat(TOPIC_FIT.minLeadChars - 5)}`;
+
+    expect(padded.length).toBeGreaterThan(TOPIC_FIT.minLeadChars);
+    expect(checkLead(candidate("Тема", { lead: padded }))).toEqual({
+      fits: false,
+      reason: "short_lead",
+    });
+  });
+});
+
 describe("checkTopicFit", () => {
   it("accepts an illustrated article with a long lead", () => {
     expect(checkTopicFit(candidate("Сталин,_Иосиф_Виссарионович"))).toEqual({ fits: true });
@@ -138,15 +154,15 @@ describe("checkTopicFit", () => {
   });
 
   it("requires at least one usable file", () => {
-    expect(checkTopicFit(candidate("Тема", { usableMediaCount: 0 }))).toEqual({
+    expect(checkTopicFit(candidate("Тема", { hasUsableMedia: false }))).toEqual({
       fits: false,
       reason: "no_media",
     });
-    expect(checkTopicFit(candidate("Тема", { usableMediaCount: 1 }))).toEqual({ fits: true });
+    expect(checkTopicFit(candidate("Тема", { hasUsableMedia: true }))).toEqual({ fits: true });
   });
 
   it("reports the lead before the missing media", () => {
-    const thin = candidate("Тема", { lead: "Коротко.", usableMediaCount: 0 });
+    const thin = candidate("Тема", { lead: "Коротко.", hasUsableMedia: false });
 
     expect(checkTopicFit(thin)).toEqual({ fits: false, reason: "short_lead" });
   });
@@ -160,7 +176,7 @@ describe("partitionTopics", () => {
       candidate("Вторая", { lead: "Коротко." }),
       candidate("Третья"),
       candidate("Служебная:Поиск", { namespaceId: -1 }),
-      candidate("Четвёртая", { usableMediaCount: 0 }),
+      candidate("Четвёртая", { hasUsableMedia: false }),
     ];
 
     const { fitted, rejected } = partitionTopics(candidates);
@@ -187,7 +203,7 @@ describe("partitionTopics", () => {
         namespaceId: 0,
         title: "Первая",
         lead: LONG_LEAD,
-        usableMediaCount: 1,
+        hasUsableMedia: true,
         views: 9000,
         rank: 3,
       },
@@ -197,7 +213,7 @@ describe("partitionTopics", () => {
         namespaceId: 0,
         title: "Список_фильмов",
         lead: LONG_LEAD,
-        usableMediaCount: 1,
+        hasUsableMedia: true,
         views: 4000,
         rank: 17,
         reason: "service_page",
