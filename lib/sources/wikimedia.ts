@@ -17,6 +17,7 @@ import type {
   TopicTrend,
 } from "../types";
 import { readCache, writeCache } from "./cache";
+import { hostOf, refused, withSlot } from "./throttle";
 import {
   fileTitleKey,
   imageInfoSchema,
@@ -70,15 +71,22 @@ export class WikimediaError extends Error {
     this.retryAfterMs = options.retryAfterMs;
   }
 }
-async function requestJson<T>(schema: z.ZodType<T>, url: string, ttlMs: number): Promise<T> {
+async function requestJson<T>(
+  schema: z.ZodType<T>,
+  url: string,
+  ttlMs: number,
+  options: { patienceMs?: number } = {},
+): Promise<T> {
   const cached = readCached(schema, url, ttlMs);
   if (cached !== undefined) return cached;
 
+  const host = hostOf(url);
+  const patience = options.patienceMs ?? HTTP.maxRetryAfterMs;
   let lastError: WikimediaError | undefined;
 
   for (let attempt = 0; attempt <= HTTP.retries; attempt += 1) {
     try {
-      const body = await fetchJson(url);
+      const body = await withSlot(host, patience, () => fetchJson(url));
       const parsed = schema.safeParse(body);
       if (!parsed.success) {
         // The same body would come back, so a schema mismatch is not retried.
@@ -93,8 +101,8 @@ async function requestJson<T>(schema: z.ZodType<T>, url: string, ttlMs: number):
       return parsed.data;
     } catch (error) {
       lastError = toWikimediaError(error, url);
+      if (lastError.status === 429) refused(host, retryDelayMs(attempt, lastError.retryAfterMs));
       if (!lastError.retryable || attempt === HTTP.retries) break;
-      await sleep(retryDelayMs(attempt, lastError.retryAfterMs));
     }
   }
 
@@ -199,14 +207,10 @@ function parseRetryAfter(value: string | null): number | undefined {
   return Math.max(0, date - Date.now());
 }
 
-/** A long `Retry-After` never becomes a long sleep. Exported for the retry-policy test. */
+/** How long to stay off the host: the server's own number, or an exponential backoff without one. */
 export function retryDelayMs(attempt: number, retryAfterMs: number | undefined): number {
   if (retryAfterMs === undefined) return HTTP.backoffMs * 2 ** attempt;
-  return Math.min(retryAfterMs, HTTP.maxRetryAfterMs);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return retryAfterMs;
 }
 
 function errorMessage(error: unknown): string {
@@ -468,10 +472,13 @@ export async function fetchTopicMedia(options: {
   title: string;
   project?: string;
   limit?: number;
+  /** How many files are asked for; the feed passes one chunk because it only needs a count. */
+  candidates?: number;
   leadImageName?: string | null;
 }): Promise<TopicMediaItem[]> {
   const project = assertWikiProject(options.project ?? DEFAULT_WIKI_PROJECT);
   const limit = Math.min(Math.max(options.limit ?? MEDIA.limit, 1), MEDIA.candidates);
+  const window = Math.min(Math.max(options.candidates ?? MEDIA.candidates, 1), MEDIA.candidates);
   const leadTitle = leadFileTitle(options.leadImageName);
 
   const images = await requestJson(
@@ -479,7 +486,7 @@ export async function fetchTopicMedia(options: {
     imagesUrl(project, options.title),
     CACHE_TTL_MS.media,
   );
-  const candidates = candidateTitles(images.query.pages[0]?.images ?? [], leadTitle);
+  const candidates = candidateTitles(images.query.pages[0]?.images ?? [], leadTitle, window);
   if (candidates.length === 0) return [];
 
   const pages = await fetchImageInfo(candidates);
@@ -495,13 +502,14 @@ export async function fetchTopicMedia(options: {
 function candidateTitles(
   images: { title: string; ns: number }[],
   leadTitle: string | null,
+  window: number,
 ): string[] {
   const files = images
     .filter((image) => isCandidateFile(image.title))
     .map((image) => toCommonsTitle(image.title));
 
   const ordered = leadTitle ? [leadTitle, ...files] : files;
-  return uniqueFileTitles(ordered).slice(0, MEDIA.candidates);
+  return uniqueFileTitles(ordered).slice(0, window);
 }
 
 function uniqueFileTitles(titles: string[]): string[] {
