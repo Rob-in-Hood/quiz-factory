@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { MEDIA } from "../consts";
 import {
   cleanMediaUrl,
   fileTitleKey,
@@ -187,6 +188,13 @@ describe("rankMedia", () => {
     expect(topicWords("Сталин, Иосиф Виссарионович")).toContain("стали");
     expect(topicWords("Иосиф Сталин")).toEqual(["иосиф", "стали"]);
     expect(topicWords("Крым")).not.toContain("крым");
+  });
+});
+
+
+describe("media policy", () => {
+  it("asks for no more files than one imageinfo chunk holds", () => {
+    expect(MEDIA.countWindow).toBeLessThanOrEqual(MEDIA.imageInfoChunk);
   });
 });
 

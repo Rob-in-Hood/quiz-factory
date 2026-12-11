@@ -1,17 +1,11 @@
 import { POPULARITY } from "./consts";
+import type { PopularityBreakdown } from "./types";
 
 /** What the popularity rule reads from a topic. */
 export type PopularityTopic = {
   views7d: number;
   trendPct: number;
   rank: number | null;
-};
-
-/** Weighted contributions that add up to `popularity`, so the feed can explain the score. */
-export type PopularityBreakdown = {
-  views: number;
-  trend: number;
-  rank: number;
 };
 
 export type PopularityResult = {

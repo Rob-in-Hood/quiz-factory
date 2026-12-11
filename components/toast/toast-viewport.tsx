@@ -47,8 +47,8 @@ function ToastCard({ toast, onDismiss, onRun }: { toast: Toast } & Pick<Props, "
   return (
     <div
       role={toast.tone === "error" ? "alert" : "status"}
-      className={`pointer-events-auto rounded-ticket border bg-paper-raised px-4 py-3 shadow-lg ${
-        toast.tone === "error" ? "border-rule border-l-4 border-l-accent" : "border-rule"
+      className={`pointer-events-auto rounded-ticket border bg-surface px-4 py-3 shadow-lg ${
+        toast.tone === "error" ? "border-line border-l-4 border-l-accent" : "border-line"
       }`}
     >
       <div className="flex items-start gap-3">
