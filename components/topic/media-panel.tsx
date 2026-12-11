@@ -23,13 +23,14 @@ export function MediaPanel({ media }: { media: readonly TopicMedia[] }) {
             <li key={file.id}>
               <figure className="flex flex-col gap-2">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-ticket bg-inset">
+                  {/* The wiki serves a sized thumb from its own CDN; the Next proxy turned a slow file into a 504. */}
                   <Image
                     src={file.thumbUrl}
                     alt=""
                     fill
+                    unoptimized
                     /* The first file is above the fold and was measured as the largest paint. */
                     priority={index === 0}
-                    sizes="(min-width: 640px) 50vw, 100vw"
                     className="object-cover"
                   />
                 </div>

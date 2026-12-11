@@ -44,6 +44,8 @@ export function TopicCard({ topic, position }: { topic: Topic; position: number 
             alt=""
             width={64}
             height={64}
+            /* The card goes to the wiki's CDN too: the proxy is the part that times out. */
+            unoptimized
             className="hidden h-16 w-16 shrink-0 self-start rounded-ticket object-cover sm:block"
           />
         ) : null}
