@@ -1,19 +1,14 @@
 import Image from "next/image";
+import Link from "next/link";
 import { TREND } from "../../lib/consts";
 import type { Topic } from "../../lib/db/repo";
-import {
-  formatCount,
-  formatDayRange,
-  formatScore,
-  formatTrendValue,
-  wikiArticleUrl,
-} from "../../lib/format";
+import { formatCount, formatDayRange, formatTrendValue } from "../../lib/format";
 import type { TopicMediaItem } from "../../lib/types";
 import { Panel } from "../ui/panel";
 import { StatList } from "../ui/stat";
 import { Sparkline } from "./sparkline";
 
-/** One ranked topic: its place in the feed, what it is, and the three terms of its score. */
+/** One ranked topic: its place in the feed, what it is, and the three numbers the wiki publishes. */
 export function TopicCard({ topic, position }: { topic: Topic; position: number }) {
   const days = topic.daily.slice(-TREND.weekDays);
   const period = formatDayRange(days.map((day) => day.date));
@@ -31,14 +26,12 @@ export function TopicCard({ topic, position }: { topic: Topic; position: number 
 
         <div className="min-w-0 flex-1">
           <h3 className="font-secondary text-xl leading-snug font-medium text-ink sm:text-2xl">
-            <a
-              href={wikiArticleUrl(topic.project, topic.wikiTitle)}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href={`/topics/${topic.id}`}
               className="underline-offset-4 transition-colors ease-snappy hover:text-accent"
             >
               {topic.title}
-            </a>
+            </Link>
           </h3>
           {topic.summary ? (
             <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted">{topic.summary}</p>
@@ -51,6 +44,8 @@ export function TopicCard({ topic, position }: { topic: Topic; position: number 
             alt=""
             width={64}
             height={64}
+            /* The card goes to the wiki's CDN too: the proxy is the part that times out. */
+            unoptimized
             className="hidden h-16 w-16 shrink-0 self-start rounded-ticket object-cover sm:block"
           />
         ) : null}
@@ -84,17 +79,7 @@ export function TopicCard({ topic, position }: { topic: Topic; position: number 
         </figure>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs leading-snug text-muted">Оценка популярности</p>
-          <p className="text-2xl leading-none font-semibold tabular-nums text-ink">
-            {formatScore(topic.popularity)}
-            <span className="ml-1.5 text-sm font-normal text-muted">из 100</span>
-          </p>
-        </div>
-
-        {media ? <MediaCredit media={media} /> : null}
-      </div>
+      {media ? <MediaCredit media={media} /> : null}
     </Panel>
   );
 }

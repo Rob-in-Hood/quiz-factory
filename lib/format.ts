@@ -1,4 +1,4 @@
-/** How a number, a date and a source link read on screen. No Node imports: screens use it too. */
+/** How a number and a date read on screen. No Node imports: screens use it too. */
 
 /** Thousands are grouped with a non-breaking space, so a number never wraps mid-value. */
 export function formatCount(value: number): string {
@@ -19,11 +19,6 @@ export function formatTrendValue(trendPct: number): string {
 /** `22` and `2,5`: one decimal at most, a decimal comma, no trailing zero. */
 function formatFactor(value: number): string {
   return value.toFixed(1).replace(/\.0$/, "").replace(".", ",");
-}
-
-/** The score on a 0–100 scale: the formula tops out at 1, and «0,84» reads as a fraction nobody asked for. */
-export function formatScore(popularity: number): string {
-  return String(Math.round(Math.min(Math.max(popularity, 0), 1) * 100));
 }
 
 const MONTHS = [
@@ -73,11 +68,6 @@ export function formatDayRange(dates: readonly string[]): string {
   if (first.month === last.month) return `${first.day}–${last.day} ${MONTHS_SHORT[first.month - 1]}`;
 
   return `${head} — ${last.day} ${MONTHS_SHORT[last.month - 1]}`;
-}
-
-/** The article a card links to; the topic page of the app arrives in a later subtask. */
-export function wikiArticleUrl(project: string, title: string): string {
-  return `https://${project}.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
 }
 
 type IsoDay = { year: number; month: number; day: number };

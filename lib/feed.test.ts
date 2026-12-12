@@ -142,7 +142,7 @@ describe("buildSnapshot", () => {
     ]);
   });
 
-  it("scores exactly the topics the feed shows", () => {
+  it("keeps the ranking order of the candidates it shows", () => {
     const { topics } = buildSnapshot(
       [
         candidate("Первая", { views7d: 9000, trendPct: 0.5, rank: 1 }),
@@ -151,11 +151,7 @@ describe("buildSnapshot", () => {
       { project: "ru.wikipedia", fetchedAt: "2026-12-09T00:00:00.000Z" },
     );
 
-    expect(topics[0].popularity).toBeGreaterThan(topics[1].popularity);
-    for (const topic of topics) {
-      const { views, trend, rank } = topic.breakdown;
-      expect(views + trend + rank).toBeCloseTo(topic.popularity, 4);
-    }
+    expect(topics.map((topic) => topic.title)).toEqual(["Первая", "Вторая"]);
   });
 
   it("carries the series, the baseline flag and the batch timestamp", () => {

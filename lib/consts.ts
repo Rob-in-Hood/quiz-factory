@@ -44,16 +44,6 @@ export const TREND = {
   maxFilledDays: 400,
 } as const;
 
-/** Popularity: 0.5·views + 0.3·trend + 0.2·rank, every term 0..1. */
-export const POPULARITY = {
-  weights: { views: 0.5, trend: 0.3, rank: 0.2 },
-  /** The trend term stops at ±100%: the cached «Сталин» series reaches +241%. */
-  trendClamp: 1,
-  /** The rank term is `1 − rank / rankScale`, so rank 100 and worse contribute nothing. */
-  rankScale: 100,
-  precision: 4,
-} as const;
-
 /** Media policy: what a topic shows and which files are usable. */
 export const MEDIA = {
   limit: 6,
@@ -89,6 +79,12 @@ export const TOPIC_FEED = {
   refreshAfterMs: 6 * 60 * 60 * 1000,
   /** The lead is cut at a word boundary for the card. */
   summaryChars: 220,
+} as const;
+
+/** The topic page reads the sources and the gallery once: the request cache serves the same responses. */
+export const TOPIC_PAGE = {
+  /** Materials older than the extract are read again, so the page follows the article. */
+  materialsTtlMs: CACHE_TTL_MS.extract,
 } as const;
 
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";

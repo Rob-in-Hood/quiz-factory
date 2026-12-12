@@ -3,9 +3,7 @@ import {
   formatCount,
   formatDayRange,
   formatRankingDate,
-  formatScore,
   formatTrendValue,
-  wikiArticleUrl,
 } from "./format";
 
 describe("formatCount", () => {
@@ -43,19 +41,6 @@ describe("formatTrendValue", () => {
   });
 });
 
-describe("formatScore", () => {
-  it("maps the 0..1 score onto 0..100", () => {
-    expect(formatScore(0.8436)).toBe("84");
-    expect(formatScore(1)).toBe("100");
-    expect(formatScore(0)).toBe("0");
-  });
-
-  it("stays inside the scale on a broken value", () => {
-    expect(formatScore(1.4)).toBe("100");
-    expect(formatScore(-0.2)).toBe("0");
-  });
-});
-
 describe("formatRankingDate", () => {
   it("writes the day in Russian", () => {
     expect(formatRankingDate("2026-12-09")).toBe("9 декабря 2026");
@@ -83,19 +68,5 @@ describe("formatDayRange", () => {
   it("returns nothing for an empty or broken series", () => {
     expect(formatDayRange([])).toBe("");
     expect(formatDayRange(["yesterday", "2026-12-09"])).toBe("");
-  });
-});
-
-describe("wikiArticleUrl", () => {
-  it("turns a title into a wiki address", () => {
-    expect(wikiArticleUrl("ru.wikipedia", "Main Page")).toBe(
-      "https://ru.wikipedia.org/wiki/Main_Page",
-    );
-  });
-
-  it("encodes Cyrillic and keeps the underscore", () => {
-    expect(wikiArticleUrl("ru.wikipedia", "8 марта")).toBe(
-      `https://ru.wikipedia.org/wiki/${encodeURIComponent("8_марта")}`,
-    );
   });
 });

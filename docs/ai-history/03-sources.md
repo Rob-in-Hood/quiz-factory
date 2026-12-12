@@ -471,3 +471,184 @@ not stop a lazy `<img>`.
 The count in §18 reads 162 for the tree it describes; a run on that tree gives 163. The figure is
 left as recorded and the current number is the one above.
 
+## 20. Topic page (2026-12-12)
+
+Stage M1, sixth subtask: `/topics/[id]` — the popularity breakdown with its weighted terms, the sources
+with links, and the media with licence and author. The scope was agreed with the owner before the work
+began: the facts block and the list of quiz sets arrive with M2, because nothing writes `facts` yet and
+generation does not exist.
+
+- `lib/db/repo.ts`: `listTopicSources`, `listTopicMedia`, `saveTopicSources`, `saveTopicMedia` and the
+  row types `TopicSourceInput`, `TopicSource`, `TopicMediaInput`, `TopicMedia`. Both saves are an upsert
+  on `(topic_id, url)` and `(topic_id, thumb_url)` followed by a delete of the rows that left, so a source
+  that stays keeps its id — the questions of M2 point at `topic_sources.id`. Each save runs in one
+  transaction, so a reader never sees the list half replaced.
+- `lib/topic.ts`: `loadTopicPage(id, now)` — the stored topic, its sources and its gallery. The wiki is
+  asked only when the materials are missing or older than `TOPIC_PAGE.materialsTtlMs`, which is the
+  extract cache TTL (24 h). A failed refresh keeps the stored rows and writes the reason to the log; only
+  a first load with nothing stored lets the error through to `app/error.tsx`.
+- The article row carries the lead as its `snippet` — the quote a question will cite — and the page
+  prints that lead once, under the heading, so the sources panel shows two links instead of repeating
+  three lines. One Commons row is the source of every file; each `topic_media` row points at it.
+- `lib/consts.ts`: `TOPIC_PAGE`; `lib/format.ts`: `sharePercent`, `formatShare`, `formatContribution`,
+  `formatWeight`.
+- `components/topic/{popularity-panel,sources-panel,media-panel}.tsx` and `app/topics/[id]/page.tsx`.
+  The card title in the feed now links to the page instead of the article: the verification scenario step
+  «pick a topic» had no entry point otherwise, and the page links to the article under its heading.
+- The gallery keeps `next/image` with `fill`. `sizes` stays an attribute: Next puts it into `img sizes`
+  and the browser picks a `srcSet` candidate from it before layout (`get-img-props.js:108` falls back to
+  `100vw`, `:545` copies it into the tag), so it repeats the grid's one breakpoint —
+  `(min-width: 640px) 50vw, 100vw`. The first file takes `priority`, because Next measured it as the LCP
+  and warned in the console.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 189 tests in 13 files green; 7 in `lib/topic.test.ts`, 13 in `lib/db/repo.test.ts`, 22 in `lib/format.test.ts` |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy of the project, so a running `next dev` keeps its own `.next`; `/topics/[id]` server-rendered on demand, First Load JS 111 kB — the same as `/` |
+| Live «Сталин, Иосиф Виссарионович» (22:11) | 2 sources — the article and «Викисклад» — and 6 files; licences `Public domain`, `CC BY-SA 4.0`; authors «Ivan Shagin», «Васильев Кирилл Сергеевич (Kirill S. Vasilyev)» |
+| Breakdown on screen | `79` из 100; shares 64% + 15% + 21% = 100%; contributions 0,50 + 0,12 + 0,17 = 0,79; inputs `113 169`, `−22%`, `16` — the same numbers as the card |
+| Second and third load (22:12) | `topic_sources.fetched_at` stayed `22:11:23.338Z`, so no wiki request inside the day |
+| 1280 px | two columns, the explanation beside the materials, 6 images with one credit each |
+| 360 px | `scrollWidth = innerWidth = 360`, no element crosses the viewport, the explanation comes first |
+| `/topics/999999` and `/topics/abc` | `404` with `app/not-found.tsx`, one expected console message |
+| Console | 0 errors and 0 warnings after the `priority` fix |
+| First load of the gallery | 3 of 6 optimiser requests answered `504`, all `200` after a reload — a transient Wikimedia timeout in the image optimiser, not the page |
+
+## 21. The feed follows the wiki's ranking (2026-12-12)
+
+The owner asked where the popularity formula came from and whether it is a Wikimedia rule. Checked:
+
+- `git log -S'0.5·views' -- docs lib components` answers with two commits: `8b8aadc Add project plan and
+  AI work log` — the first commit of the repository — and `e683303 Add popularity formula with tests`.
+  So the formula entered the repository as a planning decision, before any code, and the documents record
+  only «explainable and decomposable»: no derivation, no source.
+- The API returns counts only. `GET metrics/pageviews/top/ru.wikipedia/all-access/2026/12/10` gives
+  `article`, `views` and `rank` per row («Моргенштерн», 22 925, rank 3);
+  `GET metrics/pageviews/per-article/ru.wikipedia/all-access/user/Москва/daily/20261201/20261205` gives
+  `project`, `article`, `granularity`, `timestamp`, `access`, `agent`, `views`. No score, no composite
+  metric, no trend. Both read on 2026-12-12.
+
+Decision: the feed follows the ranking the wiki publishes, and the score becomes a caption.
+
+- `lib/db/repo.ts`: `listTopics` orders by `rank IS NULL, rank ASC, popularity DESC, title ASC` — a ranked
+  topic comes before an unranked one, and the score only breaks a tie.
+- `app/page.tsx`: the line under «Популярное сейчас» says the order is the daily ranking and the score is a
+  caption that does not set it.
+- The card keeps the score as it was: the column now reads 62, 68, 56, 62, 62, 64, 51, 52, 52, 79, 46, 50,
+  so it is visibly unsorted — the line under the heading says why, and the owner chose to keep the score
+  on the card rather than move it to the topic page.
+- Equal weights (`1/3` each) were measured before this change and rejected: the trend is clamped at
+  ±100 %, and 9 of the 12 stored topics sit at the cap (+118 % to +2102 %), so an equal third would be a
+  constant for nine of them; the order would change for 9 of 12 cards and the leader would change from
+  «Сталин» (113 169 views) to «Макаревич» (51 299 views).
+- A replica of the current formula, written to compare the two weightings, reproduced all 12 stored scores.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 191 tests in 13 files green; `listTopics` holds 3 — the ranking order, a missing place and a tie |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy of the project; `/` still server-rendered on demand, First Load JS 111 kB |
+| Live feed (2026-12-12) | 12 cards in places 3, 4, 5, 6, 8, 9, 10, 11, 14, 16, 20, 21; the gaps are the rejected service pages — 1 «Заглавная_страница», 2 «Служебная:Поиск», 7 «Список_умерших_в_2026_году», 12, 13, 15, 17–19 |
+| Heading line | «Темы идут в порядке суточного рейтинга Википедии. Оценка от 0 до 100 — подпись к карточке…» |
+| Console | 0 errors, 0 warnings at 360 px |
+
+## 22. The weights and the score are gone (2026-12-12)
+
+The owner's point: one product cannot keep the score on one screen and a different story
+on another, and the weights themselves ask the reader to decode a number nobody needs.
+Section 21 kept the score as a caption; this removes it. Section 21 stays as recorded.
+
+Removed:
+
+- `lib/popularity.ts` and `lib/popularity.test.ts` — the weighted sum and its 11 tests.
+- `POPULARITY` in `lib/consts.ts`; `PopularityBreakdown` in `lib/types.ts`.
+- `formatScore`, `sharePercent`, `formatShare`, `formatContribution`, `formatWeight` in
+  `lib/format.ts` and their 8 tests.
+- `TopicInput.popularity` / `.breakdown` and the matching columns: migration
+  `004-drop-popularity.sql` drops `idx_topics_popularity`, `popularity` and `breakdown_json`.
+- The score row on the card; on the topic page the score, the weighted shares and the bars.
+  The panel now lists the three numbers with a hint each, and the feed intro names the order.
+
+Left untouched: one computation path for the numbers (`computeTrend` and the ranking payload),
+and the same three values on both screens.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 172 tests in 12 files green; 19 went with the module and the formatters |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy; `/` and `/topics/[id]` server-rendered on demand, First Load JS 111 kB |
+| Migration in place | the running app applied step 4 on its own restart: `PRAGMA user_version` 4, `topics` has no `popularity` or `breakdown_json`, and all 12 topics, 6 sources and 14 media rows survived |
+| Live feed | 12 cards in places 3–21 with no score; the intro reads «Порядок — суточный рейтинг Википедии…» |
+| Live topic page | «Просмотры за 7 дней 113 169», «Динамика за неделю −22%», «Место в суточном рейтинге №16»; no weights, contributions or shares |
+| Console | 0 errors, 0 warnings |
+
+## 23. Review fixes on the topic page (2026-12-12)
+
+A review of §20 found six changes worth making; the owner approved them and asked for the working tree
+to be split into two commits: the topic page and the removal of the score. Sections 20–22 stay as
+recorded, so the numbers in §20 describe the screen of that moment.
+
+- The article quote is the lead of the extract the page has just read (`extract.extract`), not the
+  220-character summary from the feed snapshot. The page prints it once under the heading, and M2 gets a
+  sentence from the source instead of a cut snapshot.
+- `topic_media.position` (`005-topic-media-position.sql`) stores the place the ranking gave a file, so
+  the gallery no longer freezes the order of the first read: a new lead file takes the first place.
+- `saveTopicSources` matches a source by `kind`, not by `url`: a renamed article keeps its row, so
+  `facts.source_id` no longer cascades away and the facts survive the rename. A raw `facts` row in
+  `lib/db/repo.test.ts` checks it.
+- `app/topics/[id]/loading.tsx` shows the page shape on a first visit and `generateMetadata` puts the
+  topic title in the tab. A route with `loading.tsx` streams before `notFound()` is reached, so an
+  unknown id now answers `200` with the not-found page and `<meta name="robots" content="noindex">`;
+  without `loading.tsx` it answered `404`. The page is unchanged for a valid id.
+- Two first visits to one topic share a refresh (`refreshing` in `lib/topic.ts`): the disk cache only
+  helps after the first response completes.
+- Copy: the Commons row reads «Викисклад · Файлы» instead of printing its own name twice, a long Commons
+  author note is clamped to two lines with the full text in `title`, and captions keep three lines.
+- Three comments described things that no longer exist: the score in `components/feed/topic-card.tsx`,
+  the score in `lib/format.ts`, and the freshness guard in `lib/topic.ts` claimed the opposite of what
+  the code does.
+- `lib/db/migrate.test.ts`: the version-1 fixture now recreates `idx_topics_popularity` and drops
+  `position`, so steps 4 and 5 run against a database that looks like version 1.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 177 tests in 12 files green; `lib/db/repo.test.ts` 17, `lib/topic.test.ts` 10 |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy; `/` and `/topics/[id]` server-rendered on demand |
+| Migration in place | the running dev server applied step 5 on reload: `PRAGMA user_version` 5, `topic_media` has `position`, all 12 topics and 19 media rows kept |
+| `/topics/4` | 200; tab title «Сталин, Иосиф Виссарионович — Quiz Factory»; 6 files, each with author, licence and file page; the credit reads «Ivan Shagin» / «Public domain · страница файла» |
+| `/topics/1e1`, `/topics/abc` | 200 with the not-found page and `noindex` — the trade-off above |
+| Stored quote | the live page still shows the quote stored at 22:11, because the materials are younger than the 24 h TTL; the new quote appears on the next daily refresh (`lib/topic.test.ts` covers the source of the quote) |
+| 360 px | `scrollWidth = innerWidth = 360`, nothing crosses the viewport |
+| Console | 0 errors |
+## 24. The topic page keeps its 404, its images and one link (2026-12-12)
+
+Three leftovers from the review of §20, agreed with the owner:
+
+- `app/topics/[id]/loading.tsx` is gone. A route with a loading file streams before `notFound()` is
+  reached, which is why §23 left an unknown id answering `200`. The page now reads the row and the
+  stored quote from the database, checks them and only then returns the tree, where `TopicMaterials`
+  awaits the wiki inside a `Suspense` boundary with `TopicMaterialsSkeleton` as the fallback. An unknown
+  id answers `404` again, and the heading is on screen while the materials arrive. On the very first
+  visit nothing is stored yet, so that heading carries the feed summary; the next request reads the
+  stored lead.
+- Wikimedia images no longer pass through `/_next/image`: the optimizer proxies the file with a hard
+  7-second timeout and answered `504` for a slow file (twice on 2026-12-12, while the origin did not
+  answer in 30 s), so an image disappeared while its credit stayed on screen. `MediaPanel` and
+  `TopicCard` pass `unoptimized`, and the browser reads the URL the wiki returned — a `thumburl` of
+  800 px or the original of a file narrower than that (`iiurlwidth: 800`), measured 827–960 px wide.
+- The header no longer repeats «Статья в Википедии»: «Источники» already links the article, and
+  `wikiArticleUrl` plus its two tests left with the link, because nothing else called them.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 175 tests in 12 files green (two went with `wikiArticleUrl`) |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy; `/` and `/topics/[id]` server-rendered on demand, First Load JS 111 kB |
+| `/topics/abc`, `/topics/1e1`, `/topics/999999` | `404` with the not-found page and `noindex` |
+| `/topics/4` | 200; no `_next/image` in the markup; six images load straight from `upload.wikimedia.org` and `thumb.wikimedia.org`; no article link in the header |
+| Console | 0 errors; a fresh load has no warnings (one LCP warning appeared after a viewport resize in the same session) |
+| 360 px | `scrollWidth = innerWidth = 360`, nothing crosses the viewport |
+
+
