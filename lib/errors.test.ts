@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { RUN_STAGES, type WikimediaErrorKind } from "./consts";
 import { runAction, toAppError } from "./errors";
-import { WikimediaError, type WikimediaErrorKind } from "./sources/wikimedia";
+import { FixtureError } from "./sources/fixtures";
+import { WikimediaError } from "./sources/wikimedia";
 
 function wikiError(
   kind: WikimediaErrorKind,
@@ -47,6 +49,43 @@ describe("toAppError", () => {
 
   it("explains a broken cache with the reset command", () => {
     expect(toAppError(wikiError("cache")).message).toContain("pnpm reset");
+  });
+
+  it("explains WIKI_PROJECT in a non-retryable config error without a stage", () => {
+    const error = toAppError(wikiError("config", { retryable: false }));
+
+    expect(error).toMatchObject({
+      kind: "config",
+      title: "Ошибка в настройках",
+      retryable: false,
+    });
+    expect(error.message).toContain("WIKI_PROJECT");
+    expect(error.message).not.toContain("DATA_MODE");
+    expect(error.stage).toBeUndefined();
+  });
+
+  it("names the sources stage only for a source failure", () => {
+    expect(toAppError(wikiError("timeout")).stage).toBe(RUN_STAGES.sources);
+    expect(toAppError(wikiError("http", { status: 404 })).stage).toBe(RUN_STAGES.sources);
+  });
+
+  it("maps a fixture error to a non-retryable snapshot message", () => {
+    const error = toAppError(new FixtureError("bad snapshot", "schema"));
+
+    expect(error).toMatchObject({
+      kind: "config",
+      title: "Снимок фикстур повреждён",
+      retryable: false,
+    });
+    expect(error.stage).toBeUndefined();
+    expect(error.message).not.toContain("Википедия");
+  });
+
+  it("maps a fixture config error to DATA_MODE guidance", () => {
+    const error = toAppError(new FixtureError("bad mode", "config"));
+
+    expect(error).toMatchObject({ kind: "config", title: "Ошибка в настройках", retryable: false });
+    expect(error.message).toContain("DATA_MODE");
   });
 
   it("maps a unique violation to a conflict", () => {

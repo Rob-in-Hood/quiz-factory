@@ -3,8 +3,8 @@
 > Living document. The main reference for every task.
 > Rule: update the statuses in §8 after each closed stage.
 
-- **Updated:** 2026-12-11
-- **Current stage:** M1 — sources and popularity (in progress)
+- **Updated:** 2026-12-15
+- **Current stage:** M2 — generation and editor (not started)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -49,6 +49,8 @@
 | The topic page keeps its sources and gallery in `topic_sources` / `topic_media` and reads the wiki at most once a day (`TOPIC_PAGE.materialsTtlMs`, the extract cache TTL) | the questions of M2 point at a source and a file by id, and the page has to keep working when the wiki does not answer; the feed already paid for one file, so a page visit spends the extract and three `imageinfo` chunks and then reads the database | live «Сталин, Иосиф Виссарионович»: 2 sources and 6 files stored at 22:11:23Z, the next three loads left `fetched_at` unchanged; a failed refresh serves the stored rows and keeps their time; the article source is matched by `kind`, so a rename keeps the row and the facts citing it; the gallery follows the stored `position` (`lib/topic.test.ts`, 10 tests; `lib/db/repo.test.ts`, 17 tests) |
 | The feed is ordered by `rank`, and no composite score is computed | the ranking is the wiki's own answer to «what is popular today», and the weighted score existed only to order the feed; once the order came from the ranking the weights had no job left and only asked the reader to decode a second metric | live feed 2026-12-12: places 3, 4, 5, 6, 8, 9, 10, 11, 14, 16, 20, 21; migration `004-drop-popularity.sql` drops `popularity` and `breakdown_json`; 172 tests green |
 | Media come to the browser from the Wikimedia CDN (`unoptimized`), not through `next/image` | the optimizer proxies every file with a hard 7-second timeout and answered `504` when the wiki was slow, so the image vanished while its credit stayed; the wiki already returns a sized thumb | measured 2026-12-12: `/_next/image?...w=384` → `504` in 7.00 s twice, while `thumb.wikimedia.org` did not answer in 30 s; the markup carries the CDN URL and the gallery images measure 827–960 px wide (`iiurlwidth: 800`) |
+| Offline mode: `DATA_MODE=fixtures` reads `data/fixtures/{project}.json` instead of the network or `data/cache`; `pnpm fixtures` rebuilds the snapshot from the responses a live run left in `data/cache/`. The snapshot's capture day replaces today for the ranking and the trend window. Images stay Wikimedia CDN URLs: the data path works with no network, while the files need the CDN | the reviewer needs a stable demo with no requests and no quota; freezing the day keeps the trend window and sparkline identical to the capture; rewriting image URLs would duplicate binary files and drift from the Commons sources | `lib/sources/fixtures.test.ts` 16 tests: `fetch` is never called, a clean database builds 12 topics from the snapshot, the topic page returns sources and media with a licence and a file page; a clean copy with `DATA_MODE=fixtures` served 12 topics in 102 ms and created no `data/cache/`; `/topics/1` answered `200` with 6 files; production `next start` served the same 12 topics in 72 ms |
+| Page-load failures go through `runAction(label, work)` and render `ErrorPanel` with the `AppError` title and message; only source failures carry `stage` from `RUN_STAGES` and show «Этап: источники». Retry appears only when `retryable` is true, the home link is hidden on the feed itself, and `app/error.tsx` / `app/global-error.tsx` remain the last resort for render failures. `WIKI_PROJECT` and `DATA_MODE`/snapshot failures have separate config messages; `FixtureError` is mapped by its reason, so a broken snapshot blames the local file, not Wikipedia | the project already maps and logs failures through `runAction` / `toAppError`; one `RUN_STAGES` object removes magic stage strings, a database or config failure is not a source stage, and fixture or setup problems must not offer a retry that cannot help | `lib/errors.test.ts` 17 tests and `lib/sources/fixtures.test.ts` 16 tests (195 total): stages only for source errors, fixture reasons, broken snapshot without `fetch`, frozen trend day; forced network failure on a clean copy: `h3 «Источник не ответил»`, «Этап: источники», only «Повторить», no «На главную»; `DATA_MODE=offline` showed the config message without stage or buttons |
 
 ## 3. Stack and versions
 
@@ -66,7 +68,7 @@
 - No `tailwind.config.js`: content is detected automatically, theming happens in CSS.
 - Design tokens: colours `--color-canvas` (page), `--color-surface` (cards), `--color-inset` (tracks, skeletons), `--color-ink`, `--color-muted`, `--color-line`, `--color-accent`, `--color-accent-soft`; semantic fonts `--font-primary` (Mulish — text and UI, weight 200–1000) and `--font-secondary` (Playfair Display — headings only); `--radius-card` (12 px) for cards, `--radius-ticket` (6 px) for controls; `--shadow-card` separates a card from the canvas, because a white card on this page differs by 1.13:1 and no border is needed; `--ease-snappy` for micro-interactions.
 - Both families are self-hosted. Mulish ships as four woff2 subsets (`mulish-cyrillic`, `mulish-cyrillic-ext`, `mulish-latin`, `mulish-latin-ext`) declared with their `unicode-range`, 94 KB in total, so the browser downloads only the ranges it renders; Playfair Display ships as one static woff2 at weight 500 (`playfair-display-medium.woff2`, 85 KB, Latin and Cyrillic in one file, so no `unicode-range`) and is used for headings only. `OFL-Mulish.txt` and `OFL-Playfair-Display.txt` sit next to the files, as the licence requires. No request leaves the app for Google Fonts, so the offline demo works.
-- Styling: utilities directly in markup, no arbitrary values where a built-in utility exists; repeated blocks live in `components/ui/` (`Panel` — the card surface, `StatList` — equal-width labelled values) and in `components/feed/`, without `@apply` layers.
+- Styling: utilities directly in markup, no arbitrary values where a built-in utility exists; repeated blocks live in `components/ui/` (`Panel` — the card surface, `StatList` — equal-width labelled values, `ErrorPanel` with `RetryButton`) and in `components/feed/`, without `@apply` layers.
 - Base typography and palette live in one place: `@layer base` in `globals.css` sets the canvas background, ink text, `--font-primary` and the focus outline, so screens never repeat `bg-canvas` / `text-ink` on the body.
 - Layout rule: the spacing scale is 4/8, and inside a block is always tighter than between blocks — the card keeps 20 px between its blocks and 16 px sits between cards.
 - Check (2026-12-11): `bg-canvas` → `rgb(244, 241, 236)`, `bg-surface` → `rgb(255, 255, 255)`, `rounded-card` → 12 px, `shadow-card` present; both faces report `loaded` and render Cyrillic — Mulish in text, Playfair Display in headings; `pnpm build` passes without warnings; the feed renders at 1280 and 360 px with `scrollWidth = innerWidth = 360`; `globals.css` does not duplicate tokens elsewhere.
@@ -90,14 +92,14 @@ quiz-factory/
 │  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
 ├─ components/feed/           # topic card, sparkline, skeleton
 ├─ components/topic/          # the three numbers, sources, media gallery
-├─ components/ui/             # Panel (card surface), StatList (labelled values), shared by screens
+├─ components/ui/             # Panel (card surface), StatList (labelled values), ErrorPanel and RetryButton shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
 │  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend, media and toast rules
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
 │  ├─ db/{migrations/,migrate.ts,client.ts,repo.ts}
-│  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts}
+│  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts,source-keys.mjs}
 │  ├─ feed.ts                            # ranking → rules → snapshot
 │  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
 │  ├─ format.ts                          # numbers, dates and source links as text
@@ -141,7 +143,7 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 3. `pageviews/per-article/.../daily` for the last 10 days → `views_7d`, `trend_pct = mean_last_3_days / mean_previous_week − 1`, `has_baseline`; a day without data counts as zero views.
 4. Popularity is not computed: the feed keeps the ranking order of `pageviews/top`, and both the card and the topic page show the same three numbers the wiki publishes — views for 7 days from `per-article`, the week-over-week change from that series, and the place in the daily ranking. A card and the topic page never explain different metrics, because there is only one set.
 5. Media: `prop=images` for the article, the lead file from `pageimages` always added, `prop=imageinfo` on Commons in chunks of 5. A file is usable with a raster mime, width ≥ 320 and a licence; the order is lead → file name mentions the topic → caption mentions it → the rest, and that place is stored with the file in `topic_media.position`, so the gallery keeps the order of the last read and a new lead file takes the first place; `utm_*` is stripped from URLs.
-6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries. A `429` waits out the server's `Retry-After`, bounded by the caller's patience (`patienceMs`, 5 s by default): a render cannot sleep for an hour, a background step can ask for more. When the network is down the app uses fixtures and offers a Retry button.
+6. Responses are cached in `data/cache/` with a 20 s timeout and 2 retries. A `429` waits out the server's `Retry-After`, bounded by the caller's patience (`patienceMs`, 5 s by default): a render cannot sleep for an hour, a background step can ask for more. With `DATA_MODE=fixtures` the source layer answers from `data/fixtures/{project}.json` without the network or `data/cache`, and the snapshot's capture day fixes the ranking and trend window; a missing fixture or an unsupported `DATA_MODE` is a non-retryable `config` error. In `live` mode a failed load shows an error panel; Retry appears only when `retryable` is true, and `app/error.tsx` covers unexpected render failures.
 7. Every request passes one gate (`lib/sources/throttle.ts`): requests go one at a time, and a `429` closes only that host until the moment the server named — no interval is invented, and `ru.wikipedia.org`, `commons.wikimedia.org` and `wikimedia.org` keep separate windows. The feed reads one candidate at a time on top of that. `ru.wikipedia` and Commons both answer `429` to a parallel burst (measured `Retry-After: 39` on 2026-12-11), and the User-Agent names the public repository, as the API etiquette requires. A cold run with no spacing sent 62 requests in 13.8 s without a single refusal on 2026-12-11. The snapshot lives in `topics`, so only the first build pays for the network.
 8. A ranking day that yields no topic clears the snapshot of its project: `saveFeed` deletes the rows instead of keeping yesterday's, so the feed shows the empty state rather than old cards under a new date. Freshness comes from `feed_refreshed_at:<project>` in `settings`, not from the stored cards, so an empty day is rebuilt once and then served from the database for six hours; the key is per project, so switching `WIKI_PROJECT` cannot borrow another feed's age. `lib/db/repo.test.ts` covers the empty snapshot, a topic that left the ranking, another project's rows and a repeated save; `lib/feed.test.ts` covers the empty day and the six-hour rebuild.
 
@@ -186,7 +188,7 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 ### 6.5 Errors, retries, empty states
 
 - Every network call: 15–60 s timeout, up to 2 retries with backoff, disk cache.
-- Every error carries `kind` (`timeout | network | http | schema | cache | missing | config`) and `retryable`; the screen names the failed stage and shows Retry only when a retry may help.
+- Every error carries `kind` (`timeout | network | http | schema | cache | missing | config`), `retryable` and, for source failures, `stage`; the screen names the failed stage and shows Retry only when a retry may help.
 - Nothing fails silently: an action shows a toast with the reason and a «Повторить» button when a retry may help; a page failure shows an error panel. A `catch` either rethrows or returns `ActionResult` and logs the original error.
 - The error screen names the unfinished stage (`sources / facts / questions / media`) and offers Retry.
 - Empty state: "this topic has too few facts — pick another one", with a link back to the feed.
@@ -233,14 +235,14 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** `pnpm install && pnpm dev` opens the placeholder feed; the database is created automatically; `pnpm reset` removes it.
 
-### M1 — Sources and popularity `◐`
+### M1 — Sources and popularity `☑`
 - [x] `lib/sources/wikimedia.ts`: ranking, trend, extract, media, licenses; timeouts, retries, cache
 - [x] popularity: the feed keeps the wiki's daily ranking order, the screens show views, trend and rank
 - [x] "fits as a topic" filter
 - [x] topic feed: cards, sparkline, the three numbers
 - [x] feed design pass: tokens, one type scale, two-column grid, card layout
 - [x] topic page: the three numbers, sources, media with attribution (facts wait for the extraction in M2)
-- [ ] offline fixtures and an error screen with a Retry button
+- [x] offline fixtures and an error screen with a Retry button
 
 **Acceptance:** the feed shows at least 10 real topics with views and trend; every image shows license, author and link; with the network disabled the fixture path works.
 

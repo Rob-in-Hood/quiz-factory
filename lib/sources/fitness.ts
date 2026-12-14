@@ -1,5 +1,5 @@
-import { TOPIC_FIT } from "../consts";
-import type { TopicFitCheck, TopicFitInput, TopicFitReason } from "../types";
+import { TOPIC_FIT, TOPIC_FIT_REASONS, type TopicFitReason } from "../consts";
+import type { TopicFitCheck, TopicFitInput } from "../types";
 
 /** A rejected candidate carries the reason next to the candidate itself. */
 export type TopicFitRejection<T> = T & { reason: TopicFitReason };
@@ -7,7 +7,7 @@ export type TopicFitRejection<T> = T & { reason: TopicFitReason };
 /** What a lead can fail on: the rules that need neither a media request nor a trend call. */
 export type TopicLeadCheck =
   | { fits: true }
-  | { fits: false; reason: Exclude<TopicFitReason, "no_media"> };
+  | { fits: false; reason: Exclude<TopicFitReason, typeof TOPIC_FIT_REASONS.no_media> };
 
 /** The lead rules read no media, so that flag is not part of this check. */
 export type TopicLeadInput = Omit<TopicFitInput, "hasUsableMedia">;
@@ -30,11 +30,11 @@ export function isExcludedTitle(title: string): boolean {
 /** Namespace, then the title, then the lead: one place, so a caller cannot drift from it. */
 export function checkLead(input: TopicLeadInput): TopicLeadCheck {
   if (input.namespaceId !== 0 || isExcludedTitle(input.title)) {
-    return { fits: false, reason: "service_page" };
+    return { fits: false, reason: TOPIC_FIT_REASONS.service_page };
   }
 
   if (input.lead.trim().length < TOPIC_FIT.minLeadChars) {
-    return { fits: false, reason: "short_lead" };
+    return { fits: false, reason: TOPIC_FIT_REASONS.short_lead };
   }
 
   return { fits: true };
@@ -45,7 +45,7 @@ export function checkTopicFit(input: TopicFitInput): TopicFitCheck {
   const lead = checkLead(input);
   if (!lead.fits) return lead;
 
-  if (!input.hasUsableMedia) return { fits: false, reason: "no_media" };
+  if (!input.hasUsableMedia) return { fits: false, reason: TOPIC_FIT_REASONS.no_media };
 
   return { fits: true };
 }

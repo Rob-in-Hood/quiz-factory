@@ -1,9 +1,10 @@
+import { TOPIC_SOURCE_KINDS } from "../../lib/consts";
 import type { TopicSource } from "../../lib/db/repo";
 import { Panel } from "../ui/panel";
 
 const KIND_LABEL: Record<TopicSource["kind"], string> = {
-  article: "Статья",
-  commons: "Файлы",
+  [TOPIC_SOURCE_KINDS.article]: "Статья",
+  [TOPIC_SOURCE_KINDS.commons]: "Файлы",
 };
 
 /** Every source is a link: a fact or a question is only as good as the page it comes from. */

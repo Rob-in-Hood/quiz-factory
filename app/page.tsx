@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { FeedSkeleton } from "@/components/feed/feed-skeleton";
 import { TopicCard } from "@/components/feed/topic-card";
+import { ErrorPanel } from "@/components/ui/error-panel";
 import { Panel } from "@/components/ui/panel";
+import { runAction } from "@/lib/errors";
 import { loadFeed } from "@/lib/feed";
 import { formatRankingDate } from "@/lib/format";
 
@@ -37,8 +39,12 @@ export default function TopicFeedPage() {
 }
 
 async function TopicList() {
-  const feed = await loadFeed();
+  const result = await runAction("load feed", () => loadFeed());
+  if (!result.ok) {
+    return <ErrorPanel error={result.error} titleAs="h3" showHomeLink={false} />;
+  }
 
+  const feed = result.data;
   if (feed.topics.length === 0) {
     return (
       <Panel className="flex flex-col gap-2 p-6 sm:p-8">

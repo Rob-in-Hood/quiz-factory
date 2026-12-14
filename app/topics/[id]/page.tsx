@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PopularityPanel } from "@/components/topic/popularity-panel";
 import { TopicMaterials } from "@/components/topic/topic-materials";
 import { TopicMaterialsSkeleton } from "@/components/topic/topic-materials-skeleton";
+import { TOPIC_SOURCE_KINDS } from "@/lib/consts";
 import { getTopic, listTopicSources } from "@/lib/db/repo";
 
 // The page reads the database and may visit the wiki, so it renders on request.
@@ -39,7 +40,9 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
   if (!topic) notFound();
 
   // The article lead is the quote a question will cite, so the page prints it once under the heading.
-  const article = listTopicSources(topicId).find((source) => source.kind === "article");
+  const article = listTopicSources(topicId).find(
+    (source) => source.kind === TOPIC_SOURCE_KINDS.article,
+  );
   const lead = article?.snippet ?? topic.summary;
 
   return (

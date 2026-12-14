@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { MEDIA } from "../consts";
 import type { TopicMediaItem } from "../types";
+import { fileTitleKey } from "./source-keys.mjs";
+
+export { fileTitleKey };
 
 const TRACKING_PARAM = /^utm_/;
 
@@ -30,11 +33,6 @@ export const imageInfoSchema = z.object({
 });
 
 export type ImageInfoPage = z.infer<typeof imageInfoSchema>["query"]["pages"][number];
-
-/** Underscores and case differ between `pageimage`, `prop=images` and Commons titles. */
-export function fileTitleKey(title: string): string {
-  return title.replaceAll("_", " ").replace(/\s+/g, " ").trim().toLowerCase();
-}
 
 /** Wikipedia writes `Файл:Name.jpg`, Commons expects `File:Name.jpg`. */
 export function toCommonsTitle(title: string): string {
