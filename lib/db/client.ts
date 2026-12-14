@@ -1,16 +1,10 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { migrate, readSchemaVersion, schemaVersion } from "./migrate";
 
 const DEFAULT_DB_PATH = join("data", "quiz-factory.db");
-const SCHEMA_FILE = join("lib", "db", "schema.sql");
 const IN_MEMORY_DB = ":memory:";
-
-/**
- * Bump together with `lib/db/schema.sql`. A database created by another version
- * is not migrated: the app stops and asks for `pnpm reset` instead of drifting.
- */
-export const SCHEMA_VERSION = 1;
 
 let instance: DatabaseSync | undefined;
 
@@ -34,7 +28,7 @@ export function openDatabase(file: string = DEFAULT_DB_PATH): DatabaseSync {
   });
   try {
     db.exec("PRAGMA journal_mode = WAL");
-    applySchema(db, dbPath);
+    applyMigrations(db, dbPath);
   } catch (error) {
     db.close();
     throw error;
@@ -42,24 +36,27 @@ export function openDatabase(file: string = DEFAULT_DB_PATH): DatabaseSync {
   return db;
 }
 
-function applySchema(db: DatabaseSync, dbPath: string): void {
+function applyMigrations(db: DatabaseSync, dbPath: string): void {
   const version = readSchemaVersion(db);
-  if (version === SCHEMA_VERSION) return;
+  const latest = schemaVersion();
+  if (version === latest) return;
 
-  if (hasTables(db)) {
+  // Tables without a version marker were not created by these migrations.
+  if (version === 0 && hasTables(db)) {
     throw new Error(
-      `The database at ${dbPath} has schema version ${version}, this build expects ${SCHEMA_VERSION}. ` +
+      `The database at ${dbPath} holds tables but no schema version. ` +
         'Run "pnpm reset" to recreate it; data/fixtures/ is left untouched.',
     );
   }
 
-  db.exec(readSchema());
-  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-}
+  if (version > latest) {
+    throw new Error(
+      `The database at ${dbPath} has schema version ${version}, this build knows ${latest}. ` +
+        'Use the build that created it, or run "pnpm reset" to recreate the database.',
+    );
+  }
 
-function readSchemaVersion(db: DatabaseSync): number {
-  const row = db.prepare("PRAGMA user_version").get();
-  return Number(row?.user_version ?? 0);
+  console.log(`[db] applied migrations ${migrate(db).join(", ")}`);
 }
 
 function hasTables(db: DatabaseSync): boolean {
@@ -71,21 +68,14 @@ function hasTables(db: DatabaseSync): boolean {
   return Number(row?.count ?? 0) > 0;
 }
 
-function readSchema(): string {
-  const schemaPath = resolve(projectRoot(), SCHEMA_FILE);
-  try {
-    return readFileSync(schemaPath, "utf8");
-  } catch {
-    throw new Error(
-      `Cannot read the database schema at ${schemaPath}. ` +
-        "Run the app from the repository root — the directory that holds package.json.",
-    );
-  }
-}
-
 export function getDb(): DatabaseSync {
   instance ??= openDatabase();
   return instance;
+}
+
+/** Points the repository at another connection; tests pass an in-memory database. */
+export function useDatabase(db: DatabaseSync): void {
+  instance = db;
 }
 
 export function closeDb(): void {

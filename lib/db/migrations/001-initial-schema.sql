@@ -1,8 +1,4 @@
--- Quiz Factory schema, version 1.
--- The version is stored in `PRAGMA user_version` and mirrored by SCHEMA_VERSION in
--- lib/db/client.ts. Bump both when tables or columns change: an older database is
--- recreated with `pnpm reset` instead of being migrated.
---
+-- Step 1: the initial schema. The number in the file name is the version it produces.
 CREATE TABLE IF NOT EXISTS topics (
   id             INTEGER PRIMARY KEY,
   title          TEXT    NOT NULL,

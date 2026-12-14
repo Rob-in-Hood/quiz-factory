@@ -2,14 +2,9 @@
 
 Instructions for AI agents working in this repository.
 
-## 1. Get approval before acting
+Working rules live in the global `~/.agents/AGENTS.md`: approval before acting, no commits or pushes without asking, and no guessing a fact. This file adds what is specific to the project.
 
-1. Before starting any task, state what you are going to do and wait for explicit approval from the project owner.
-2. Do not expand an approved task on your own initiative. If you spot an adjacent problem, propose it separately instead of fixing it silently.
-3. A correction from the owner applies to the current work only. It is not a signal to continue with the next step.
-4. Do not run destructive or state-changing commands (installs, deletes, history rewrites) without approval.
-
-## 2. Commits
+## 1. Commits
 
 1. Commit messages are in English, capitalized, and list plainly what was done.
 2. No prefixes such as `chore:`, `feat:`, `fix:`, `docs:` and no emoji.
@@ -18,12 +13,17 @@ Instructions for AI agents working in this repository.
 3. One commit = one subtask. Never mix unrelated changes.
 4. Only changes that belong to the subtask go into the commit.
 
-## 3. Documentation
+## 2. Documentation
 
 1. All repository text is in English: code comments, documentation, the plan and AI work history.
 2. The plan and stage statuses live in `docs/plan.md`. Update statuses there when a stage is closed.
 3. AI work history lives in `docs/ai-history/`. Files are numbered by stage and named in ASCII: `01-planning.md`, `02-foundation.md`, `03-sources.md`.
 4. Documents record accepted decisions and results only. Do not describe considered or rejected options.
+5. The decision log and the AI work history record how a fact was checked, not only the result.
+
+## 3. Names
+
+1. Take proper names from the source of truth instead of translating them by feel: for Wikimedia projects that is the Wikidata label and the Wikipedia article title in that language.
 
 ## 4. Security
 
