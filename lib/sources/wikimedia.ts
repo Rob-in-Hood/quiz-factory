@@ -1,13 +1,17 @@
 import { z } from "zod";
 import {
   CACHE_TTL_MS,
+  DATA_MODES,
   DEFAULT_WIKI_PROJECT,
+  FIXTURE_ERROR_REASONS,
   HTTP,
   MEDIA,
   NOT_PUBLISHED_TTL_MS,
   TREND,
   USER_AGENT,
   WIKIMEDIA,
+  WIKIMEDIA_ERROR_KINDS,
+  type WikimediaErrorKind,
 } from "../consts";
 import type {
   DailyViews,
@@ -17,6 +21,7 @@ import type {
   TopicTrend,
 } from "../types";
 import { readCache, writeCache } from "./cache";
+import { FixtureError, dataMode, fixtureBody, fixtureToday } from "./fixtures";
 import { hostOf, refused, withSlot } from "./throttle";
 import {
   fileTitleKey,
@@ -33,15 +38,6 @@ import {
 const WIKI_PROJECT =
   /^[a-z][a-z-]*\.(wikipedia|wiktionary|wikisource|wikibooks|wikinews|wikiversity|wikiquote|wikivoyage)$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-export type WikimediaErrorKind =
-  | "timeout"
-  | "network"
-  | "http"
-  | "schema"
-  | "cache"
-  | "missing"
-  | "config";
 
 /** `kind` picks the message and `retryable` answers whether a Retry button may help. */
 export class WikimediaError extends Error {
@@ -77,6 +73,14 @@ async function requestJson<T>(
   ttlMs: number,
   options: { patienceMs?: number } = {},
 ): Promise<T> {
+  if (fixtureRequested(url)) {
+    try {
+      return parseResponse(schema, fixtureBody(url), url);
+    } catch (error) {
+      throw fixtureFailure(error, url);
+    }
+  }
+
   const cached = readCached(schema, url, ttlMs);
   if (cached !== undefined) return cached;
 
@@ -87,18 +91,9 @@ async function requestJson<T>(
   for (let attempt = 0; attempt <= HTTP.retries; attempt += 1) {
     try {
       const body = await withSlot(host, patience, () => fetchJson(url));
-      const parsed = schema.safeParse(body);
-      if (!parsed.success) {
-        // The same body would come back, so a schema mismatch is not retried.
-        throw new WikimediaError(`Unexpected response from ${url}`, {
-          url,
-          kind: "schema",
-          retryable: false,
-          cause: parsed.error,
-        });
-      }
-      writeCached(url, parsed.data);
-      return parsed.data;
+      const parsed = parseResponse(schema, body, url);
+      writeCached(url, parsed);
+      return parsed;
     } catch (error) {
       lastError = toWikimediaError(error, url);
       if (lastError.status === 429) refused(host, retryDelayMs(attempt, lastError.retryAfterMs));
@@ -107,7 +102,58 @@ async function requestJson<T>(
   }
 
   if (lastError) throw lastError;
-  throw new WikimediaError(`Request to ${url} failed`, { url, kind: "network", retryable: false });
+  throw new WikimediaError(`Request to ${url} failed`, {
+    url,
+    kind: WIKIMEDIA_ERROR_KINDS.network,
+    retryable: false,
+  });
+}
+
+function fixtureRequested(url: string): boolean {
+  try {
+    return dataMode() === DATA_MODES.fixtures;
+  } catch (error) {
+    throw fixtureFailure(error, url);
+  }
+}
+
+function parseResponse<T>(schema: z.ZodType<T>, body: unknown, url: string): T {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    // The same body would come back, so a schema mismatch is not retried.
+    throw new WikimediaError(`Unexpected response from ${url}`, {
+      url,
+      kind: WIKIMEDIA_ERROR_KINDS.schema,
+      retryable: false,
+      cause: parsed.error,
+    });
+  }
+  return parsed.data;
+}
+
+function fixtureFailure(error: unknown, context?: string): WikimediaError {
+  const fixture = toFixtureError(error);
+  const where = context ? ` for ${context}` : "";
+  return new WikimediaError(`Fixture lookup failed${where}: ${fixture.message}`, {
+    url: context ?? "fixtures",
+    kind: WIKIMEDIA_ERROR_KINDS.config,
+    retryable: false,
+    cause: fixture,
+  });
+}
+
+function toFixtureError(error: unknown): FixtureError {
+  if (error instanceof FixtureError) return error;
+  if (error instanceof WikimediaError && error.kind === WIKIMEDIA_ERROR_KINDS.schema) {
+    return new FixtureError(
+      "the snapshot body does not match the expected response shape",
+      FIXTURE_ERROR_REASONS.schema,
+    );
+  }
+  return new FixtureError(
+    error instanceof Error ? error.message : String(error),
+    FIXTURE_ERROR_REASONS.config,
+  );
 }
 
 function readCached<T>(schema: z.ZodType<T>, url: string, ttlMs: number): T | undefined {
@@ -117,7 +163,7 @@ function readCached<T>(schema: z.ZodType<T>, url: string, ttlMs: number): T | un
   } catch (error) {
     throw new WikimediaError(`The cache for ${url} is not readable: ${errorMessage(error)}`, {
       url,
-      kind: "cache",
+      kind: WIKIMEDIA_ERROR_KINDS.cache,
       retryable: false,
       cause: error,
     });
@@ -136,7 +182,7 @@ function writeCached(url: string, body: unknown): void {
   } catch (error) {
     throw new WikimediaError(`The response from ${url} is not cached: ${errorMessage(error)}`, {
       url,
-      kind: "cache",
+      kind: WIKIMEDIA_ERROR_KINDS.cache,
       retryable: false,
       cause: error,
     });
@@ -154,7 +200,7 @@ async function fetchJson(url: string): Promise<unknown> {
   } catch (error) {
     throw new WikimediaError(`No response from ${url} within ${HTTP.timeoutMs} ms`, {
       url,
-      kind: "timeout",
+      kind: WIKIMEDIA_ERROR_KINDS.timeout,
       retryable: true,
       cause: error,
     });
@@ -163,7 +209,7 @@ async function fetchJson(url: string): Promise<unknown> {
   if (!response.ok) {
     throw new WikimediaError(`HTTP ${response.status} from ${url}`, {
       url,
-      kind: "http",
+      kind: WIKIMEDIA_ERROR_KINDS.http,
       status: response.status,
       retryable: isRetryableStatus(response.status),
       retryAfterMs: parseRetryAfter(response.headers.get("retry-after")),
@@ -175,7 +221,7 @@ async function fetchJson(url: string): Promise<unknown> {
   } catch (error) {
     throw new WikimediaError(`The response from ${url} is not JSON`, {
       url,
-      kind: "schema",
+      kind: WIKIMEDIA_ERROR_KINDS.schema,
       retryable: true,
       cause: error,
     });
@@ -186,7 +232,7 @@ function toWikimediaError(error: unknown, url: string): WikimediaError {
   if (error instanceof WikimediaError) return error;
   return new WikimediaError(`Request to ${url} failed: ${errorMessage(error)}`, {
     url,
-    kind: "network",
+    kind: WIKIMEDIA_ERROR_KINDS.network,
     retryable: true,
     cause: error,
   });
@@ -279,7 +325,7 @@ export async function fetchTopPageviews(
 function unpublishedRanking(url: string, project: string): WikimediaError {
   return new WikimediaError(`No ranking for ${project} is published yet`, {
     url,
-    kind: "missing",
+    kind: WIKIMEDIA_ERROR_KINDS.missing,
     retryable: true,
   });
 }
@@ -386,7 +432,7 @@ export async function fetchTopicTrend(options: {
   project?: string;
   today?: string;
 }): Promise<TopicTrend> {
-  const today = assertIsoDate(options.today ?? isoDate(new Date()), "today");
+  const today = assertIsoDate(options.today ?? trendToday(options.project), "today");
   const daily = await fetchDailyViews({
     title: options.title,
     project: options.project,
@@ -395,6 +441,16 @@ export async function fetchTopicTrend(options: {
   });
 
   return computeTrend(daily);
+}
+
+/** The snapshot date replaces today in fixture mode, so the trend window matches the capture. */
+function trendToday(project: string | undefined): string {
+  try {
+    if (dataMode() === DATA_MODES.live) return isoDate(new Date());
+    return fixtureToday(project);
+  } catch (error) {
+    throw fixtureFailure(error);
+  }
 }
 
 const extractSchema = z.object({
@@ -440,7 +496,7 @@ export async function fetchTopicExtract(options: {
   if (!page || page.missing) {
     throw new WikimediaError(`The article "${options.title}" does not exist in ${project}`, {
       url,
-      kind: "missing",
+      kind: WIKIMEDIA_ERROR_KINDS.missing,
       retryable: false,
     });
   }
@@ -551,7 +607,7 @@ export function assertWikiProject(project: string): string {
   if (!WIKI_PROJECT.test(project)) {
     throw new WikimediaError(`Unsupported wiki project: ${project}`, {
       url: project,
-      kind: "config",
+      kind: WIKIMEDIA_ERROR_KINDS.config,
       retryable: false,
     });
   }
@@ -563,7 +619,7 @@ function assertIsoDate(iso: string, field: string): string {
   if (!ISO_DATE.test(iso)) {
     throw new WikimediaError(`Expected an ISO date in "${field}", received: ${iso}`, {
       url: iso,
-      kind: "config",
+      kind: WIKIMEDIA_ERROR_KINDS.config,
       retryable: false,
     });
   }

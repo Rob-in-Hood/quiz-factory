@@ -1,4 +1,5 @@
 /** Domain types shared by the source layer, the repository and the screens. */
+import type { ErrorKind, RunStage, TopicFitReason } from "./consts";
 
 export type TopArticle = {
   title: string;
@@ -51,9 +52,6 @@ export type TopicMediaItem = {
   isLead: boolean;
 };
 
-/** Why a candidate from the daily ranking is or is not used as a quiz topic. */
-export type TopicFitReason = "service_page" | "short_lead" | "no_media";
-
 export type TopicFitCheck = { fits: true } | { fits: false; reason: TopicFitReason };
 
 /** What the feed checks: the page namespace, the ranking title, the lead extract and whether a usable file exists. */
@@ -67,23 +65,13 @@ export type TopicFitInput = {
   hasUsableMedia: boolean;
 };
 
-/** What went wrong, in terms a screen can act on. */
-export type ErrorKind =
-  | "network"
-  | "timeout"
-  | "notFound"
-  | "storage"
-  | "validation"
-  | "auth"
-  | "conflict"
-  | "unknown";
-
 /** Ready-to-show error: no stacks, no status codes, no raw provider text. */
 export type AppError = {
   kind: ErrorKind;
   title: string;
   message: string;
   retryable: boolean;
+  stage?: RunStage;
 };
 
 /** Server actions never throw at the client: they return either data or a showable error. */

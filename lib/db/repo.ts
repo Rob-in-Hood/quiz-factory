@@ -1,3 +1,4 @@
+import { TOPIC_SOURCE_KINDS, type TopicSourceKind } from "../consts";
 import type { DailyViews, TopicMediaItem } from "../types";
 import { getDb } from "./client";
 
@@ -151,8 +152,6 @@ export function saveFeed(project: string, topics: TopicInput[]): Topic[] {
     return saved;
   });
 }
-
-export type TopicSourceKind = "article" | "commons";
 
 /** One place a fact or a question may point at: the article itself or the Commons page of a file. */
 export type TopicSourceInput = {
@@ -354,7 +353,7 @@ function requireRow(row: unknown, message: string): Record<string, unknown> {
 
 function mapSource(row: Record<string, unknown>): TopicSource {
   const kind = asText(row.kind);
-  if (kind !== "article" && kind !== "commons") {
+  if (kind !== TOPIC_SOURCE_KINDS.article && kind !== TOPIC_SOURCE_KINDS.commons) {
     throw new TypeError(`Unknown source kind: ${kind}`);
   }
 

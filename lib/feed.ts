@@ -1,4 +1,4 @@
-import { DEFAULT_WIKI_PROJECT, MEDIA, TOPIC_FEED } from "./consts";
+import { DEFAULT_WIKI_PROJECT, MEDIA, TOPIC_FEED, type TopicFitReason } from "./consts";
 import {
   getSetting,
   listTopics,
@@ -16,13 +16,7 @@ import {
   fetchTopicTrend,
   fetchTopPageviews,
 } from "./sources/wikimedia";
-import type {
-  DailyViews,
-  PageviewsTop,
-  TopicFitInput,
-  TopicFitReason,
-  TopicMediaItem,
-} from "./types";
+import type { DailyViews, PageviewsTop, TopicFitInput, TopicMediaItem } from "./types";
 
 /** One ranking entry worth a request: the free title rules already said yes. */
 export type FeedCandidate = {
@@ -64,7 +58,7 @@ export type FeedView = {
 };
 
 /** Keys the feed keeps in `settings`, per project, so a project switch does not borrow another feed's age. */
-export const FEED_SETTINGS = {
+const FEED_SETTINGS = {
   rankingDate: (project: string) => `feed_ranking_date:${project}`,
   refreshedAt: (project: string) => `feed_refreshed_at:${project}`,
 } as const;

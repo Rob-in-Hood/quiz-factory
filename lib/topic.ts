@@ -1,4 +1,4 @@
-import { TOPIC_PAGE } from "./consts";
+import { TOPIC_PAGE, TOPIC_SOURCE_KINDS } from "./consts";
 import {
   getTopic,
   listTopicMedia,
@@ -23,8 +23,8 @@ export type TopicView = {
 };
 
 /** Commons is one source for every file of the gallery: the files themselves live on the file pages. */
-export const COMMONS_SOURCE = {
-  kind: "commons",
+const COMMONS_SOURCE = {
+  kind: TOPIC_SOURCE_KINDS.commons,
   title: "Викисклад",
   url: "https://commons.wikimedia.org",
 } as const;
@@ -78,7 +78,7 @@ async function refreshMaterials(topic: Topic): Promise<void> {
   const fetchedAt = new Date().toISOString();
   const sources: TopicSourceInput[] = [
     {
-      kind: "article",
+      kind: TOPIC_SOURCE_KINDS.article,
       title: extract.title,
       url: extract.url,
       // The lead is the quote a question cites, so it comes from the extract rather than the feed.
@@ -93,7 +93,7 @@ async function refreshMaterials(topic: Topic): Promise<void> {
 
   transaction(() => {
     const saved = saveTopicSources(topic.id, sources, fetchedAt);
-    const commons = saved.find((source) => source.kind === "commons");
+    const commons = saved.find((source) => source.kind === TOPIC_SOURCE_KINDS.commons);
     saveTopicMedia(
       topic.id,
       media.map((file, position) => ({

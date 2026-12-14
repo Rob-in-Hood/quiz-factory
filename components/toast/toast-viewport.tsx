@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { TOAST_TONES } from "../../lib/consts";
 import { durationFor, type Toast } from "./toast-store";
 
 type Props = {
@@ -46,9 +47,9 @@ function ToastCard({ toast, onDismiss, onRun }: { toast: Toast } & Pick<Props, "
 
   return (
     <div
-      role={toast.tone === "error" ? "alert" : "status"}
+      role={toast.tone === TOAST_TONES.error ? "alert" : "status"}
       className={`pointer-events-auto rounded-ticket border bg-surface px-4 py-3 shadow-lg ${
-        toast.tone === "error" ? "border-line border-l-4 border-l-accent" : "border-line"
+        toast.tone === TOAST_TONES.error ? "border-line border-l-4 border-l-accent" : "border-line"
       }`}
     >
       <div className="flex items-start gap-3">

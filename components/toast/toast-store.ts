@@ -1,7 +1,5 @@
-import { TOAST } from "../../lib/consts";
+import { ERROR_KINDS, TOAST, TOAST_TONES, type ToastTone } from "../../lib/consts";
 import type { ActionResult, AppError } from "../../lib/types";
-
-export type ToastTone = "error" | "success" | "info";
 
 /** A retry button runs a server action and shows its failure instead of swallowing it. */
 export type ToastAction = {
@@ -20,7 +18,7 @@ export type ToastInput = {
 export type Toast = ToastInput & { id: number; createdAt: number };
 
 export const RETRY_FAILED: AppError = {
-  kind: "unknown",
+  kind: ERROR_KINDS.unknown,
   title: "Повторить не удалось",
   message: "Попробуйте ещё раз чуть позже.",
   retryable: false,
@@ -29,8 +27,8 @@ export const RETRY_FAILED: AppError = {
 /** Errors stay until dismissed, the rest fade out. */
 export function durationFor(toast: ToastInput): number | null {
   if (toast.durationMs !== undefined) return toast.durationMs;
-  if (toast.tone === "error") return null;
-  return toast.tone === "success" ? TOAST.successMs : TOAST.infoMs;
+  if (toast.tone === TOAST_TONES.error) return null;
+  return toast.tone === TOAST_TONES.success ? TOAST.successMs : TOAST.infoMs;
 }
 
 /** The same message within the dedupe window does not stack, and the stack has a cap. */

@@ -1,6 +1,7 @@
 /** Paths are relative to the repository root: the app and the scripts run from there. */
 export const DATA_DIR = "data";
 export const CACHE_DIR = `${DATA_DIR}/cache`;
+export const FIXTURES_DIR = `${DATA_DIR}/fixtures`;
 
 /** Wikimedia requires an identifying User-Agent with a contact address; this one carries no personal data. */
 export const USER_AGENT =
@@ -69,6 +70,23 @@ export const TOPIC_FIT = {
   excludedTitles: ["main page", "заглавная страница"] as readonly string[],
 } as const;
 
+export const TOPIC_FIT_REASONS = {
+  service_page: "service_page",
+  short_lead: "short_lead",
+  no_media: "no_media",
+} as const;
+
+export type TopicFitReason =
+  (typeof TOPIC_FIT_REASONS)[keyof typeof TOPIC_FIT_REASONS];
+
+export const TOPIC_SOURCE_KINDS = {
+  article: "article",
+  commons: "commons",
+} as const;
+
+export type TopicSourceKind =
+  (typeof TOPIC_SOURCE_KINDS)[keyof typeof TOPIC_SOURCE_KINDS];
+
 /** What the feed shows and how many requests it may spend to collect it. */
 export const TOPIC_FEED = {
   /** Cards on the feed and rows in the snapshot. */
@@ -87,9 +105,71 @@ export const TOPIC_PAGE = {
   materialsTtlMs: CACHE_TTL_MS.extract,
 } as const;
 
+export const DATA_MODES = {
+  live: "live",
+  fixtures: "fixtures",
+} as const;
+
+export type DataMode = (typeof DATA_MODES)[keyof typeof DATA_MODES];
+
+export const FIXTURE_ERROR_REASONS = {
+  config: "config",
+  missing: "missing",
+  file: "file",
+  schema: "schema",
+} as const;
+
+export type FixtureErrorReason =
+  (typeof FIXTURE_ERROR_REASONS)[keyof typeof FIXTURE_ERROR_REASONS];
+
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";
-export const DEFAULT_DATA_MODE = "live";
+export const DEFAULT_DATA_MODE = DATA_MODES.live;
 export const DEFAULT_LLM_PROVIDER = "pollinations";
+
+/** Run stages: shared names for stored stages and for the failed stage on screen. */
+export const RUN_STAGES = {
+  sources: "sources",
+  facts: "facts",
+  questions: "questions",
+  media: "media",
+} as const;
+
+export type RunStage = (typeof RUN_STAGES)[keyof typeof RUN_STAGES];
+
+export const ERROR_KINDS = {
+  config: "config",
+  network: "network",
+  timeout: "timeout",
+  notFound: "notFound",
+  storage: "storage",
+  validation: "validation",
+  auth: "auth",
+  conflict: "conflict",
+  unknown: "unknown",
+} as const;
+
+export type ErrorKind = (typeof ERROR_KINDS)[keyof typeof ERROR_KINDS];
+
+export const WIKIMEDIA_ERROR_KINDS = {
+  timeout: "timeout",
+  network: "network",
+  http: "http",
+  schema: "schema",
+  cache: "cache",
+  missing: "missing",
+  config: "config",
+} as const;
+
+export type WikimediaErrorKind =
+  (typeof WIKIMEDIA_ERROR_KINDS)[keyof typeof WIKIMEDIA_ERROR_KINDS];
+
+export const TOAST_TONES = {
+  error: "error",
+  success: "success",
+  info: "info",
+} as const;
+
+export type ToastTone = (typeof TOAST_TONES)[keyof typeof TOAST_TONES];
 
 /** Toast policy: errors stay until dismissed, the rest fade out on their own. */
 export const TOAST = {

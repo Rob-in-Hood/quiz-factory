@@ -651,4 +651,118 @@ Three leftovers from the review of §20, agreed with the owner:
 | Console | 0 errors; a fresh load has no warnings (one LCP warning appeared after a viewport resize in the same session) |
 | 360 px | `scrollWidth = innerWidth = 360`, nothing crosses the viewport |
 
+## 25. Offline fixtures and the error panel (2026-12-14)
+
+The last M1 subtask: offline fixtures and an error screen with a Retry button. Agreed with the
+owner: fixtures are switched on explicitly by `DATA_MODE=fixtures` — `live` does not fall back on
+its own and shows the error panel instead; images stay Wikimedia CDN URLs; page failures use the
+existing `runAction` / `toAppError` path rather than an ad-hoc catch with its own console line.
+
+What was added:
+
+- `data/fixtures/ru.wikipedia.json` — the tracked snapshot built from `data/cache/` after a live
+  refresh on 2026-12-14: ranking for 2026-12-13, capture day 2026-12-14, 1000 ranked articles,
+  56 extracts, 12 trend series, 42 image lists, 176 imageinfo pages (706 KB). Topic pages were
+  visited during the live run, so the snapshot covers their galleries too.
+- `lib/sources/fixtures.ts`: `dataMode()` (`live | fixtures`, default `live`, an unsupported value
+  is a non-retryable config error), `readFixtureSnapshot`, `resolveFixture`, `fixtureBody`,
+  `fixtureToday`. Responses are matched by URL and parameters, not by the current date; extracts
+  and image lists are indexed by both the ranking title and the canonical page title; imageinfo
+  answers only the Commons titles a chunk asks for. The snapshot is parsed once per path.
+- `lib/sources/wikimedia.ts`: `requestJson` takes the fixture for a URL before the disk cache and
+  never calls `fetch` or writes `data/cache/`; `parseResponse` validates both fixture and network
+  bodies with the same schema; `trendToday` replaces today with the snapshot's capture day, so the
+  trend window and sparkline match the capture. Fixture failures map to `kind: "config"` with
+  `retryable: false`; `lib/errors.ts` now names `DATA_MODE` and `pnpm fixtures` in that message.
+- `scripts/seed-fixtures.mjs` and `pnpm fixtures`: rebuild the snapshot from `data/cache/`. The
+  newest trend range picks the capture day and the ranking day, the newest stored copy of each
+  response wins, and keys and pages are sorted for stable diffs. The script stops with a clear
+  message when the cache has no ranking or trends for the project.
+- `components/ui/error-panel.tsx` and `components/ui/retry-button.tsx`; `TopicList` in
+  `app/page.tsx` and `TopicMaterials` call `runAction` and render the panel with the failed stage
+  «источники» while the header stays in place. `app/error.tsx` renders the same panel with the
+  `reset` callback; `RetryButton` refreshes the segment otherwise. «Повторить» appears only when
+  `retryable` is true.
+- Tests: `lib/sources/fixtures.test.ts` (13 tests: mode validation, URL resolution, snapshot files,
+  a clean in-memory database built from the committed snapshot with `fetch` stubbed to fail,
+  config errors without network) and a `DATA_MODE` message check in `lib/errors.test.ts`.
+
+| Check | Result |
+|---|---|
+| Live refresh that fed the snapshot | `[feed] 12 stored, 5 rejected in 18081 ms { service_page: 1, no_media: 3, short_lead: 1 }`; 12 topic pages answered `200` with 1–6 files each |
+| `pnpm test` | 189 tests in 13 files green; `lib/sources/fixtures.test.ts` 13, `lib/errors.test.ts` 14 |
+| `tsc --noEmit` | exit 0 (including `scripts/seed-fixtures.mjs` under `checkJs`) |
+| `pnpm build` | exit 0 in an isolated copy; `/` and `/topics/[id]` server-rendered on demand, First Load JS 111 kB |
+| Clean copy, `DATA_MODE=fixtures` | 12 stored, 5 rejected in 102 ms; no `data/cache/` created; `/topics/1` `200` with 6 files; ranks 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 16, 19 |
+| Production `next start` from fixtures | 12 stored in 72 ms; `/topics/1` `200` with 6 files |
+| Fixture screens in the browser | 12 cards; 6 figures each with author, licence and «страница файла»; 0 console errors and warnings; `scrollWidth = innerWidth = 360` at 360 px |
+| Error screen, forced network failure | «Источник не ответил», «Этап: источники», «Повторить»; the click logged another `[action] load feed`; an unknown project (`404`) rendered the panel without «Повторить» |
+| Fixture failure | missing snapshot or unknown URL → `kind: "config"`, `retryable: false`, `fetch` not called |
+
+M1 acceptance checked: the feed shows 12 real topics with views and trend, every file shows
+licence, author and file page, and the fixture path works with no network. M1 is closed in
+`docs/plan.md` §8; the next stage is M2.
+
+## 26. Review fixes for fixtures and the error panel (2026-12-14)
+
+Review of §25 found ten issues; all were fixed, including a shared plain-JS module for the
+duplicated title/path helpers (the owner chose the module over leaving the duplication).
+
+- `lib/sources/source-keys.mjs`: `wikiTitleKey`, `fileTitleKey`, `perArticleTitle` shared by
+  `media.ts` (`fileTitleKey` re-exported), `fixtures.ts` and `scripts/seed-fixtures.mjs`.
+  `pnpm fixtures` then deduplicated snapshot keys: 43 extracts, 37 image lists, 176 imageinfo pages,
+  666 266 bytes (was 56 / 42 / 176 in 706 KB).
+- `lib/consts.ts`: `RUN_STAGES = { sources: "sources", ... } as const` and `RunStage` derived from
+  its values; `AppError.stage?: RunStage`. `lib/errors.ts` uses `RUN_STAGES.sources` for source
+  failures only; config, SQLite and unknown failures carry no stage. The SQLite message is neutral
+  for reads and writes («Проблема с базой данных»).
+- `toAppError` maps `FixtureError` directly and through `WikimediaError.cause`; messages follow
+  `reason` (`config`, `file`, `missing`, `schema`), so a broken snapshot blames the local file while
+  `WIKI_PROJECT` keeps its own text. `ErrorKind` gained `config`.
+- `fixtureFailure` turns a schema mismatch into `FixtureError("schema")`; malformed URLs go through
+  one `parseFixtureUrl` in `resolveFixture` and `fixtureBody` and raise `FixtureError`; unused
+  `isFixtureMode` removed; `trendToday` no longer puts «fixtures» into the console text.
+- `ErrorPanel`: `showHomeLink` hides the home link on `/`, `titleAs` accepts `h3` for the feed and
+  keeps the original `h1` sizes in `app/error.tsx`; stage and label come from `error.stage` and
+  `RUN_STAGES`. `TopicList` and `TopicMaterials` pass no stage; the `runAction` comment was updated.
+- Tests: frozen trend window with fake time set to 2026-12-20 (daily is 10 days ending
+  `capturedOn − 1`), broken snapshot body → non-retryable config error with no `fetch` and a
+  `toAppError` message about the snapshot, malformed URL, fixture reasons and stage assertions.
+  The «Retry hidden when retryable is false» branch has no component test stack and is checked
+  manually.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 195 tests in 13 files green (`fixtures.test.ts` 16, `errors.test.ts` 17) |
+| `tsc --noEmit` | exit 0 |
+| `pnpm fixtures` | 43 extracts, 37 image lists, 176 imageinfo pages, 666 266 bytes |
+| `pnpm build` | exit 0 in an isolated copy; First Load JS 111 kB |
+| Production fixture start | 12 stored, 5 rejected in 63 ms; `/topics/1` `200` with 6 files; no `data/cache/` |
+| Home error, forced network failure | `h3 «Источник не ответил»`, «Этап: источники», only «Повторить», no «На главную» |
+| Config error (`DATA_MODE=offline`) | «Ошибка в настройках», message names `DATA_MODE`, no stage and no panel buttons |
+
+## 27. String sets as constant objects (2026-12-15)
+
+Every application enum uses a constant object so its values have one definition:
+
+- `lib/consts.ts`: `ERROR_KINDS`, `WIKIMEDIA_ERROR_KINDS`, `FIXTURE_ERROR_REASONS`,
+  `TOPIC_FIT_REASONS`, `TOPIC_SOURCE_KINDS`, `DATA_MODES`, `TOAST_TONES`, alongside `RUN_STAGES`;
+  each type (`ErrorKind`, `WikimediaErrorKind`, `FixtureErrorReason`, `TopicFitReason`,
+  `TopicSourceKind`, `DataMode`, `ToastTone`) is derived from its object, and
+  `DEFAULT_DATA_MODE = DATA_MODES.live`.
+- `FEED_SETTINGS` in `lib/feed.ts` and `COMMONS_SOURCE` in `lib/topic.ts` lost their unused
+  `export`.
+- Production code uses `RUN_STAGES.sources`, `ERROR_KINDS.config`, `DATA_MODES.fixtures`,
+  `TOPIC_SOURCE_KINDS.article`, `WIKIMEDIA_ERROR_KINDS.schema` and the other object values instead
+  of string literals. `lib/sources/fitness.ts` excludes `no_media` from `TopicLeadCheck` through
+  `typeof TOPIC_FIT_REASONS.no_media`. Tests keep literal expectations as contract checks.
+- `PanelElement` in `components/ui/panel.tsx` stays a tag union: it selects HTML elements, not a
+  domain value shared between layers.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | 195 tests in 13 files green |
+| `tsc --noEmit` | exit 0 |
+| `pnpm build` | exit 0 in an isolated copy; First Load JS 111 kB |
+
 
