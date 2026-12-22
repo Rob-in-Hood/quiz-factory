@@ -363,13 +363,15 @@ describe("generateWithPollinations", () => {
   });
 
   it("maps a true-or-myth quiz with the fixed labels", async () => {
+    const mythStatement =
+      "В 1998—1963 годах — руководитель дирекции детских и развлекательных программ на телеканале «ОРТ».";
     const answer = {
       questions: [
         { factId: 1, mediaId: null, prompt: LEAD_BIRTH, answer: "Верно", distractors: [] },
         {
           factId: 2,
           mediaId: null,
-          prompt: `Верно или миф: ${LEAD_PROGRAMS}`,
+          prompt: `Верно или миф: ${mythStatement}`,
           answer: "миф",
           distractors: [],
         },
@@ -392,7 +394,7 @@ describe("generateWithPollinations", () => {
       { text: "Верно", mediaId: null, isCorrect: true },
       { text: "Миф", mediaId: null, isCorrect: false },
     ]);
-    expect(myth.prompt).toBe(`Верно или миф: ${LEAD_PROGRAMS}`);
+    expect(myth.prompt).toBe(`Верно или миф: ${mythStatement}`);
     expect(myth.prompt.match(/Верно или миф:/g)).toHaveLength(1);
     expect(myth.options).toEqual([
       { text: "Верно", mediaId: null, isCorrect: false },
@@ -400,6 +402,62 @@ describe("generateWithPollinations", () => {
     ]);
     expect(myth.explanation).toBe(LEAD_PROGRAMS);
     expect(myth.sourceId).toBe(5);
+  });
+
+  it("falls back to rules when the quote cannot prove any question", async () => {
+    const answer = {
+      questions: [
+        {
+          factId: 1,
+          mediaId: null,
+          prompt: "Родился 28 января 1963 года в городе Москве.",
+          answer: "Верно",
+          distractors: [],
+        },
+      ],
+    };
+    stubFetch(() => completion(JSON.stringify(answer)));
+
+    const generation = await generateWithPollinations(
+      input(),
+      request(QUESTION_MECHANICS.trueOrMyth),
+    );
+
+    expect(generation.provider).toBe(LLM_PROVIDERS.rules);
+    expect(generation.questions.length).toBeGreaterThan(0);
+    for (const question of generation.questions) {
+      expect(question.provider).toBe(LLM_PROVIDERS.rules);
+    }
+    expect(generation.fallback).toEqual({
+      reason: AI_FALLBACK_REASONS.inaccurate,
+      retryAfterMs: 0,
+    });
+  });
+
+  it("keeps the questions the quote proves and drops the rest of the reply", async () => {
+    const answer = {
+      questions: [
+        ...clozeAnswer().questions,
+        {
+          factId: 1,
+          mediaId: null,
+          prompt: "Родился 28 января … года в селе Абрамцево Московской области.",
+          answer: "1958",
+          distractors: ["1963", "1971", "1965"],
+        },
+      ],
+    };
+    stubFetch(() => completion(JSON.stringify(answer)));
+
+    const generation = await generateWithPollinations(input(), request());
+
+    expect(generation.provider).toBe(LLM_PROVIDERS.pollinations);
+    expect(generation.fallback).toBeNull();
+    expect(generation.questions).toHaveLength(2);
+    expect(generation.questions.map((question) => question.explanation)).toEqual([
+      LEAD_BIRTH,
+      LEAD_PROGRAMS,
+    ]);
   });
 
   it("asks guess-by-image with a stored file and names that do not repeat the topic", async () => {
@@ -532,7 +590,18 @@ describe("generateWithPollinations", () => {
         factType: "date",
       }),
     );
-    const calls = stubFetch(() => completion(JSON.stringify(clozeAnswer())));
+    const answer = {
+      questions: [
+        {
+          factId: 1,
+          mediaId: null,
+          prompt: "Факт номер … про событие длиною в предложение.",
+          answer: "1",
+          distractors: ["2", "3", "4"],
+        },
+      ],
+    };
+    const calls = stubFetch(() => completion(JSON.stringify(answer)));
 
     const generation = await generateWithPollinations(
       input({ facts: many }),

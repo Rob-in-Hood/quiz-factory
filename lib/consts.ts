@@ -189,11 +189,28 @@ export const AI_FALLBACK_REASONS = {
   network: "network",
   http: "http",
   invalid: "invalid",
+  inaccurate: "inaccurate",
   noMaterial: "no_material",
 } as const;
 
 export type AiFallbackReason =
   (typeof AI_FALLBACK_REASONS)[keyof typeof AI_FALLBACK_REASONS];
+
+/** Why the accuracy gate dropped a question: the source quote could not prove it. */
+export const ACCURACY_REJECTION_REASONS = {
+  no_single_answer: "no_single_answer",
+  unknown_truth_label: "unknown_truth_label",
+  answer_not_in_quote: "answer_not_in_quote",
+  number_not_in_quote: "number_not_in_quote",
+  statement_not_in_quote: "statement_not_in_quote",
+  myth_matches_quote: "myth_matches_quote",
+  number_not_in_material: "number_not_in_material",
+  answer_not_topic: "answer_not_topic",
+  media_not_in_gallery: "media_not_in_gallery",
+} as const;
+
+export type AccuracyRejectionReason =
+  (typeof ACCURACY_REJECTION_REASONS)[keyof typeof ACCURACY_REJECTION_REASONS];
 
 /** What a cloze blank cuts out of a quote: a year, a count, a quoted title or a proper name. */
 export const CLOZE_KINDS = {
