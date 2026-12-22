@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { QUESTION_MECHANICS, RULES, type QuestionMechanic } from "../../consts";
+import { LLM_PROVIDERS, QUESTION_MECHANICS, RULES, type QuestionMechanic } from "../../consts";
 import type { Fact, TopicMedia } from "../../db/repo";
 import { readFixtureSnapshot } from "../../sources/fixtures";
 import { extractFacts } from "../facts";
@@ -103,6 +103,7 @@ describe("cloze questions from the snapshot", () => {
 
       expect(question.mechanic).toBe(QUESTION_MECHANICS.multipleChoice);
       expect(question.difficulty).toBe(2);
+      expect(question.provider).toBe(LLM_PROVIDERS.rules);
       expect(question.sourceId).toBe(SOURCE_ID);
       expect(question.mediaId).toBeNull();
       expect(question.options).toHaveLength(RULES.distractors + 1);
@@ -200,6 +201,7 @@ describe("true-or-myth questions from the snapshot", () => {
       const statement = question.prompt.replace("Верно или миф: ", "");
 
       expect(question.mechanic).toBe(QUESTION_MECHANICS.trueOrMyth);
+      expect(question.provider).toBe(LLM_PROVIDERS.rules);
       expect(question.sourceId).toBe(SOURCE_ID);
       expect(question.mediaId).toBeNull();
       expect(question.options.map((option) => option.text)).toEqual(["Верно", "Миф"]);
@@ -239,6 +241,7 @@ describe("guess-by-image questions from the snapshot", () => {
       const correct = candidates(question);
 
       expect(question.mechanic).toBe(QUESTION_MECHANICS.guessByImage);
+      expect(question.provider).toBe(LLM_PROVIDERS.rules);
       expect(question.prompt).toBe("Что это за тема?");
       expect(question.sourceId).toBe(SOURCE_ID);
       expect(question.explanation).toBe(lead?.snippet);

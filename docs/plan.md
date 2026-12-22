@@ -105,7 +105,8 @@ quiz-factory/
 │  ├─ format.ts                          # numbers, dates and source links as text
 │  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,pipeline.ts,
-│  │            providers/{types.ts,rules.ts,pollinations.ts}}
+│  │            providers/{types.ts,shared.ts,rules.ts,
+│  │                       pollinations.ts,pollinations-prompt.ts,pollinations-answer.ts}}
 │  ├─ adapt/{state.ts,signals.ts,select.ts}
 │  └─ scoring.ts
 ├─ scripts/{reset.mjs,seed-fixtures.mjs}
@@ -249,7 +250,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 ### M2 — Generation and editor `◐`
 - [x] `facts.ts`: fact extraction and typing with snippets
 - [x] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
-- [ ] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
+- [x] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
 - [ ] accuracy gate, rejection and fallback to `rules`
 - [ ] `pipeline.ts`: five quizzes, `generation_runs` written per stage
 - [ ] topic screen: generation, progress across the five quizzes, statuses, facts

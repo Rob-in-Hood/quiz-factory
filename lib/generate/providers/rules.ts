@@ -1,4 +1,4 @@
-import { FACT_SECTIONS, QUESTION_MECHANICS, RULES } from "../../consts";
+import { FACT_SECTIONS, LLM_PROVIDERS, QUESTION_MECHANICS, RULES } from "../../consts";
 import type { Fact } from "../../db/repo";
 import {
   blankQuote,
@@ -7,24 +7,8 @@ import {
   findClozeToken,
   replaceToken,
 } from "../distractors";
-import type {
-  GenerationInput,
-  QuestionDraft,
-  QuestionOptionDraft,
-  QuestionRequest,
-} from "./types";
-
-/** Copy of the generated questions: the interface speaks Russian. */
-const PROMPTS = {
-  cloze: "Заполните пропуск: ",
-  trueOrMyth: "Верно или миф: ",
-  guessByImage: "Что это за тема?",
-} as const;
-
-const ANSWERS = {
-  true: "Верно",
-  myth: "Миф",
-} as const;
+import { PROMPTS, arrangeOptions, selectFacts, truthOptions } from "./shared";
+import type { GenerationInput, QuestionDraft, QuestionRequest } from "./types";
 
 /** Rules provider: questions come from the stored facts and files, with no network and no model. */
 export function generateWithRules(
@@ -68,6 +52,7 @@ export function clozeQuestions(input: GenerationInput, request: QuestionRequest)
       sourceId: fact.sourceId,
       mediaId: null,
       difficulty: request.difficulty,
+      provider: LLM_PROVIDERS.rules,
       options: arrangeOptions(token.text, distractors, drafts.length),
     });
   }
@@ -96,6 +81,7 @@ export function trueOrMythQuestions(
       sourceId: fact.sourceId,
       mediaId: null,
       difficulty: request.difficulty,
+      provider: LLM_PROVIDERS.rules,
       options: truthOptions(truth),
     });
   }
@@ -125,19 +111,12 @@ export function guessByImageQuestions(
       sourceId: quote.sourceId,
       mediaId: file.id,
       difficulty: request.difficulty,
+      provider: LLM_PROVIDERS.rules,
       options: arrangeOptions(input.topicTitle, names, drafts.length),
     });
   }
 
   return drafts;
-}
-
-function selectFacts(facts: readonly Fact[], request: QuestionRequest): Fact[] {
-  return facts.filter(
-    (fact) =>
-      (request.section === undefined || fact.section === request.section) &&
-      (request.factTypes === undefined || request.factTypes.includes(fact.factType)),
-  );
 }
 
 /** A myth keeps the sentence and swaps one value for another of the same type from the material. */
@@ -147,30 +126,6 @@ function buildMyth(fact: Fact, material: readonly Fact[]): string | null {
 
   const [replacement] = collectClozeCandidates(material, token.kind, token.text, 1);
   return replacement === undefined ? null : replaceToken(fact.text, token, replacement);
-}
-
-function truthOptions(truth: boolean): QuestionOptionDraft[] {
-  return [
-    { text: ANSWERS.true, mediaId: null, isCorrect: truth },
-    { text: ANSWERS.myth, mediaId: null, isCorrect: !truth },
-  ];
-}
-
-/** The correct option moves from place to place, so the answer never sits in the same slot. */
-function arrangeOptions(
-  correct: string,
-  distractors: readonly string[],
-  index: number,
-): QuestionOptionDraft[] {
-  const position = index % (distractors.length + 1);
-  const texts = [...distractors];
-  texts.splice(position, 0, correct);
-
-  return texts.map((text, place) => ({
-    text,
-    mediaId: null,
-    isCorrect: place === position,
-  }));
 }
 
 /** The lead sentence is the quote that proves the topic; a body fact is the fallback. */

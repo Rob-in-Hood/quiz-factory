@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { hostOf, refused, resetThrottle, windowEndsAt, withSlot } from "./throttle";
+import { hostOf, parseRetryAfter, refused, resetThrottle, windowEndsAt, withSlot } from "./throttle";
 
 afterEach(() => {
   resetThrottle();
@@ -65,5 +65,21 @@ describe("throttle", () => {
     await withSlot("commons.wikimedia.org", 5_000, async () => undefined);
 
     expect(Date.now() - started).toBeLessThan(50);
+  });
+});
+
+describe("parseRetryAfter", () => {
+  it("reads seconds and an HTTP date and ignores unusable values", () => {
+    expect(parseRetryAfter("37")).toBe(37_000);
+    expect(parseRetryAfter("0")).toBe(0);
+    expect(parseRetryAfter(null)).toBeUndefined();
+    expect(parseRetryAfter("")).toBeUndefined();
+    expect(parseRetryAfter("soon")).toBeUndefined();
+    expect(parseRetryAfter("-5")).toBeUndefined();
+
+    const date = new Date(Date.now() + 30_000).toUTCString();
+    const parsed = parseRetryAfter(date);
+    expect(parsed).toBeGreaterThanOrEqual(28_000);
+    expect(parsed).toBeLessThanOrEqual(30_000);
   });
 });

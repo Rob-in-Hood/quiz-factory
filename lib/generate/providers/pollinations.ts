@@ -1,0 +1,236 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import {
+  AI_FALLBACK_REASONS,
+  LLM_PROVIDERS,
+  POLLINATIONS,
+  QUESTION_MECHANICS,
+  USER_AGENT,
+  type AiFallbackReason,
+} from "../../consts";
+import { readCache, writeCache } from "../../sources/cache";
+import { parseRetryAfter, refused, windowEndsAt, withSlot } from "../../sources/throttle";
+import { questionsFromAnswer } from "./pollinations-answer";
+import { buildRequest } from "./pollinations-prompt";
+import { generateWithRules } from "./rules";
+import { selectFacts } from "./shared";
+import type {
+  AiUsage,
+  GenerationInput,
+  QuestionDraft,
+  QuestionGeneration,
+  QuestionRequest,
+} from "./types";
+
+const HOST = new URL(POLLINATIONS.url).host;
+
+/** The OpenAI-compatible envelope; the reply text is a JSON string that still has to validate. */
+const completionSchema = z.object({
+  choices: z
+    .array(
+      z.object({
+        message: z.object({ content: z.string() }),
+        finish_reason: z.string().nullish(),
+      }),
+    )
+    .min(1),
+  usage: z
+    .object({
+      prompt_tokens: z.number(),
+      completion_tokens: z.number(),
+      total_tokens: z.number(),
+    })
+    .nullish(),
+});
+
+type Completion = z.infer<typeof completionSchema>;
+
+type Attempt =
+  | { ok: true; questions: QuestionDraft[]; usage: AiUsage | null }
+  | { ok: false; reason: AiFallbackReason; retryAfterMs: number };
+
+/**
+ * One quiz from the AI provider, with the rules provider as the instant fallback.
+ * A free limit, a timeout or a broken reply never waits or throws: rules answer at once.
+ */
+export async function generateWithPollinations(
+  input: GenerationInput,
+  request: QuestionRequest,
+): Promise<QuestionGeneration> {
+  const attempt = await requestPollinations(input, request);
+  if (attempt.ok) {
+    return {
+      provider: LLM_PROVIDERS.pollinations,
+      questions: attempt.questions,
+      usage: attempt.usage,
+      fallback: null,
+    };
+  }
+
+  return {
+    provider: LLM_PROVIDERS.rules,
+    questions: generateWithRules(input, request),
+    usage: null,
+    fallback: { reason: attempt.reason, retryAfterMs: attempt.retryAfterMs },
+  };
+}
+
+/** How long the anonymous quota keeps the host closed; zero when a request may go out now. */
+export function pollinationsCooldownMs(now: number = Date.now()): number {
+  return Math.max(0, windowEndsAt(HOST) - now);
+}
+
+async function requestPollinations(
+  input: GenerationInput,
+  request: QuestionRequest,
+): Promise<Attempt> {
+  const facts = selectFacts(input.facts, request).slice(0, POLLINATIONS.factWindow);
+  const guessByImage = request.mechanic === QUESTION_MECHANICS.guessByImage;
+  if (request.count < 1 || facts.length === 0 || (guessByImage && input.media.length === 0)) {
+    return { ok: false, reason: AI_FALLBACK_REASONS.noMaterial, retryAfterMs: 0 };
+  }
+
+  const body = JSON.stringify(buildRequest(input, request, facts));
+  const key = cacheKey(body);
+
+  const cached = readCachedCompletion(key);
+  if (cached) {
+    const questions = questionsFromAnswer(
+      cached.choices[0].message.content,
+      input,
+      request,
+      facts,
+    );
+    if (questions.length > 0) return { ok: true, questions, usage: usageOf(cached) };
+  }
+
+  const cooldown = pollinationsCooldownMs();
+  if (cooldown > 0) {
+    return { ok: false, reason: AI_FALLBACK_REASONS.rateLimited, retryAfterMs: cooldown };
+  }
+
+  const outcome = await send(body);
+  if (!outcome.ok) return outcome;
+
+  const questions = questionsFromAnswer(
+    outcome.completion.choices[0].message.content,
+    input,
+    request,
+    facts,
+  );
+  if (questions.length === 0) {
+    console.warn("[pollinations] the reply held no usable question");
+    return { ok: false, reason: AI_FALLBACK_REASONS.invalid, retryAfterMs: 0 };
+  }
+
+  writeCachedCompletion(key, outcome.completion);
+  return { ok: true, questions, usage: usageOf(outcome.completion) };
+}
+
+type ResponseOutcome =
+  | { ok: true; completion: Completion }
+  | { ok: false; reason: AiFallbackReason; retryAfterMs: number };
+
+/** One POST through the shared request gate: no retry, because rules can answer instead. */
+async function send(body: string): Promise<ResponseOutcome> {
+  try {
+    return await withSlot(HOST, 0, async () => {
+      const response = await fetch(POLLINATIONS.url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          "user-agent": USER_AGENT,
+        },
+        body,
+        signal: AbortSignal.timeout(POLLINATIONS.timeoutMs),
+        cache: "no-store",
+      });
+      return interpret(response);
+    });
+  } catch (error) {
+    const reason = isTimeout(error) ? AI_FALLBACK_REASONS.timeout : AI_FALLBACK_REASONS.network;
+    console.warn(`[pollinations] request failed: ${message(error)}`);
+    return { ok: false, reason, retryAfterMs: 0 };
+  }
+}
+
+function isTimeout(error: unknown): boolean {
+  return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
+async function interpret(response: Response): Promise<ResponseOutcome> {
+  if (response.status === 402 || response.status === 429) {
+    const wait =
+      parseRetryAfter(response.headers.get("retry-after")) ?? POLLINATIONS.defaultCooldownMs;
+    refused(HOST, wait);
+    return { ok: false, reason: AI_FALLBACK_REASONS.rateLimited, retryAfterMs: wait };
+  }
+
+  if (!response.ok) {
+    console.warn(`[pollinations] HTTP ${response.status}`);
+    return { ok: false, reason: AI_FALLBACK_REASONS.http, retryAfterMs: 0 };
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    console.warn(`[pollinations] the reply is not JSON: ${message(error)}`);
+    return { ok: false, reason: AI_FALLBACK_REASONS.invalid, retryAfterMs: 0 };
+  }
+
+  const parsed = completionSchema.safeParse(body);
+  if (!parsed.success) {
+    console.warn("[pollinations] the reply has an unexpected shape");
+    return { ok: false, reason: AI_FALLBACK_REASONS.invalid, retryAfterMs: 0 };
+  }
+  if (parsed.data.choices[0].finish_reason === "length") {
+    console.warn("[pollinations] the reply was cut off");
+    return { ok: false, reason: AI_FALLBACK_REASONS.invalid, retryAfterMs: 0 };
+  }
+
+  return { ok: true, completion: parsed.data };
+}
+
+function cacheKey(body: string): string {
+  return `pollinations:${createHash("sha256").update(body).digest("hex")}`;
+}
+
+function readCachedCompletion(key: string): Completion | undefined {
+  let body: unknown;
+  try {
+    body = readCache(key, POLLINATIONS.cacheTtlMs);
+  } catch (error) {
+    console.warn(`[pollinations] cache read failed: ${message(error)}`);
+    return undefined;
+  }
+  if (body === undefined) return undefined;
+
+  const parsed = completionSchema.safeParse(body);
+  if (!parsed.success || parsed.data.choices[0].finish_reason === "length") return undefined;
+  return parsed.data;
+}
+
+function writeCachedCompletion(key: string, completion: Completion): void {
+  try {
+    writeCache(key, completion);
+  } catch (error) {
+    console.warn(`[pollinations] cache write failed: ${message(error)}`);
+  }
+}
+
+function usageOf(completion: Completion): AiUsage | null {
+  const usage = completion.usage;
+  if (!usage) return null;
+  return {
+    promptTokens: usage.prompt_tokens,
+    completionTokens: usage.completion_tokens,
+    totalTokens: usage.total_tokens,
+  };
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
