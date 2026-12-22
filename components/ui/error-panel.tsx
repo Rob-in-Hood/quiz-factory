@@ -1,15 +1,8 @@
 import Link from "next/link";
-import { RUN_STAGES, type RunStage } from "../../lib/consts";
 import type { AppError } from "../../lib/types";
 import { Panel } from "./panel";
 import { RetryButton } from "./retry-button";
-
-const STAGE_LABELS: Record<RunStage, string> = {
-  [RUN_STAGES.sources]: "источники",
-  [RUN_STAGES.facts]: "факты",
-  [RUN_STAGES.questions]: "вопросы",
-  [RUN_STAGES.media]: "медиа",
-};
+import { STAGE_LABELS } from "./stage-labels";
 
 type Props = {
   error: AppError;

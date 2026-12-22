@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCount,
   formatDayRange,
+  formatQuestionCount,
   formatRankingDate,
   formatTrendValue,
 } from "./format";
@@ -38,6 +39,24 @@ describe("formatTrendValue", () => {
     expect(formatTrendValue(21.02)).toBe("×22");
     expect(formatTrendValue(28.69)).toBe("×29,7");
     expect(formatTrendValue(1.5)).toBe("×2,5");
+  });
+});
+
+describe("formatQuestionCount", () => {
+  it("takes the plural the count asks for", () => {
+    expect(formatQuestionCount(1)).toBe("1 вопрос");
+    expect(formatQuestionCount(2)).toBe("2 вопроса");
+    expect(formatQuestionCount(4)).toBe("4 вопроса");
+    expect(formatQuestionCount(5)).toBe("5 вопросов");
+    expect(formatQuestionCount(0)).toBe("0 вопросов");
+  });
+
+  it("keeps the teens on the many form", () => {
+    expect(formatQuestionCount(11)).toBe("11 вопросов");
+    expect(formatQuestionCount(12)).toBe("12 вопросов");
+    expect(formatQuestionCount(21)).toBe("21 вопрос");
+    expect(formatQuestionCount(22)).toBe("22 вопроса");
+    expect(formatQuestionCount(111)).toBe("111 вопросов");
   });
 });
 
