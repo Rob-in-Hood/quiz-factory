@@ -105,6 +105,38 @@ export const TOPIC_PAGE = {
   materialsTtlMs: CACHE_TTL_MS.extract,
 } as const;
 
+/** Fact extraction: when a text may feed questions and which sentences it keeps. */
+export const FACTS = {
+  /** An article whose full text is shorter than this is rejected before extraction. */
+  minTextChars: 800,
+  minSentenceChars: 60,
+  maxSentenceChars: 220,
+} as const;
+
+export const FACT_SECTIONS = {
+  lead: "lead",
+  body: "body",
+} as const;
+
+export type FactSection = (typeof FACT_SECTIONS)[keyof typeof FACT_SECTIONS];
+
+export const FACT_TYPES = {
+  date: "date",
+  number: "number",
+  entity: "entity",
+  statement: "statement",
+} as const;
+
+export type FactType = (typeof FACT_TYPES)[keyof typeof FACT_TYPES];
+
+export const FACT_REJECTION_REASONS = {
+  short_text: "short_text",
+  no_facts: "no_facts",
+} as const;
+
+export type FactRejectionReason =
+  (typeof FACT_REJECTION_REASONS)[keyof typeof FACT_REJECTION_REASONS];
+
 export const DATA_MODES = {
   live: "live",
   fixtures: "fixtures",

@@ -1,5 +1,5 @@
 /** Domain types shared by the source layer, the repository and the screens. */
-import type { ErrorKind, RunStage, TopicFitReason } from "./consts";
+import type { ErrorKind, FactSection, FactType, RunStage, TopicFitReason } from "./consts";
 
 export type TopArticle = {
   title: string;
@@ -63,6 +63,18 @@ export type TopicFitInput = {
   lead: string;
   /** A file left after `isUsableMedia`: the feed only learns whether one exists, the gallery lives on the topic page. */
   hasUsableMedia: boolean;
+};
+
+/** A fact as extraction leaves it: the wording of the fact and the exact quote that proves it. */
+export type FactCandidate = {
+  /** Wording a question is built from; extraction keeps the article sentence here. */
+  text: string;
+  /** The sentence exactly as it appears in the article. */
+  snippet: string;
+  section: FactSection;
+  factType: FactType;
+  /** Suggested difficulty 1..3; extraction leaves it open. */
+  difficultyHint: number | null;
 };
 
 /** Ready-to-show error: no stacks, no status codes, no raw provider text. */
