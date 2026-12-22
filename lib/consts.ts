@@ -137,6 +137,43 @@ export const FACT_REJECTION_REASONS = {
 export type FactRejectionReason =
   (typeof FACT_REJECTION_REASONS)[keyof typeof FACT_REJECTION_REASONS];
 
+/** Question mechanics and generation providers: the names the database stores. */
+export const QUESTION_MECHANICS = {
+  multipleChoice: "multiple_choice",
+  guessByImage: "guess_by_image",
+  trueOrMyth: "true_or_myth",
+} as const;
+
+export type QuestionMechanic =
+  (typeof QUESTION_MECHANICS)[keyof typeof QUESTION_MECHANICS];
+
+export const LLM_PROVIDERS = {
+  pollinations: "pollinations",
+  rules: "rules",
+} as const;
+
+export type LlmProvider = (typeof LLM_PROVIDERS)[keyof typeof LLM_PROVIDERS];
+
+/** Rules generation: plain code, no model, works offline in milliseconds. */
+export const RULES = {
+  /** Questions in one quiz; the editor's validation needs at least three. */
+  questionsPerQuiz: 5,
+  /** Options besides the correct one. */
+  distractors: 3,
+  /** Two numbers may stand in for each other within this factor: «same magnitude». */
+  magnitudeRatio: 10,
+} as const;
+
+/** What a cloze blank cuts out of a quote: a year, a count, a quoted title or a proper name. */
+export const CLOZE_KINDS = {
+  year: "year",
+  number: "number",
+  quoted: "quoted",
+  name: "name",
+} as const;
+
+export type ClozeKind = (typeof CLOZE_KINDS)[keyof typeof CLOZE_KINDS];
+
 export const DATA_MODES = {
   live: "live",
   fixtures: "fixtures",
@@ -156,7 +193,7 @@ export type FixtureErrorReason =
 
 export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";
 export const DEFAULT_DATA_MODE = DATA_MODES.live;
-export const DEFAULT_LLM_PROVIDER = "pollinations";
+export const DEFAULT_LLM_PROVIDER = LLM_PROVIDERS.pollinations;
 
 /** Run stages: shared names for stored stages and for the failed stage on screen. */
 export const RUN_STAGES = {

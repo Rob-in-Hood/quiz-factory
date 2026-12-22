@@ -25,7 +25,8 @@ const ABBREVIATIONS = new Set([
   "тыс", "млн", "млрд", "руб", "просп", "рус", "англ", "нем", "фр", "лат", "род",
 ]);
 
-const YEAR = /(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/;
+/** Years are the date token extraction types and a cloze blanks. */
+export const YEAR = /(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/;
 
 const MONTH_NAMES = [
   "января", "февраля", "марта", "апреля", "мая", "июня",
@@ -36,7 +37,8 @@ const MONTH_NAMES = [
 const DAY_MONTH = new RegExp(`\\b\\d{1,2}\\s+(?:${MONTH_NAMES})\\b`, "i");
 const MONTH_DAY = new RegExp(`\\b(?:${MONTH_NAMES})\\s+\\d{1,2}\\b`, "i");
 
-const QUOTED = /«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"/;
+/** A quoted title or name: «…», „…“, “…”, "…". */
+export const QUOTED = /«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"/;
 const CAPITAL = /[А-ЯЁA-Z]/;
 
 /**

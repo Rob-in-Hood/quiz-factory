@@ -248,7 +248,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 ### M2 — Generation and editor `◐`
 - [x] `facts.ts`: fact extraction and typing with snippets
-- [ ] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
+- [x] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
 - [ ] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
 - [ ] accuracy gate, rejection and fallback to `rules`
 - [ ] `pipeline.ts`: five quizzes, `generation_runs` written per stage
