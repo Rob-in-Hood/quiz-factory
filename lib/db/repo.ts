@@ -7,5 +7,7 @@ export * from "./settings";
 export * from "./topics";
 export * from "./materials";
 export * from "./facts";
+export * from "./quiz-sets";
 export * from "./quizzes";
+export * from "./questions";
 export * from "./runs";

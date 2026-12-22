@@ -1,4 +1,9 @@
-import { LLM_PROVIDERS, type LlmProvider } from "../consts";
+import {
+  LLM_PROVIDERS,
+  QUESTION_MECHANICS,
+  type LlmProvider,
+  type QuestionMechanic,
+} from "../consts";
 import { getDb } from "./client";
 
 let transactionDepth = 0;
@@ -67,4 +72,17 @@ export function asProvider(value: unknown): LlmProvider {
     throw new TypeError(`Unknown provider: ${provider}`);
   }
   return provider;
+}
+
+/** The mechanic column and the keys of `mechanic_mix` share one list of values. */
+export function asQuestionMechanic(value: unknown): QuestionMechanic {
+  const mechanic = asText(value);
+  if (
+    mechanic !== QUESTION_MECHANICS.multipleChoice &&
+    mechanic !== QUESTION_MECHANICS.guessByImage &&
+    mechanic !== QUESTION_MECHANICS.trueOrMyth
+  ) {
+    throw new TypeError(`Unknown mechanic: ${mechanic}`);
+  }
+  return mechanic;
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { GENERATION_ERROR_REASONS, RUN_STAGES, type WikimediaErrorKind } from "./consts";
+import {
+  GENERATION_ERROR_REASONS,
+  QUIZ_VALIDATION_ISSUES,
+  RUN_STAGES,
+  type WikimediaErrorKind,
+} from "./consts";
+import { QuizReadinessError } from "./editor";
 import { GenerationError } from "./generate/error";
 import { runAction, toAppError } from "./errors";
 import { FixtureError } from "./sources/fixtures";
@@ -180,6 +186,22 @@ describe("generation failures", () => {
 
     expect(error).toMatchObject({ stage: RUN_STAGES.media });
     expect(error.message).toContain("галерее");
+  });
+});
+
+describe("readiness failures", () => {
+  it("explains why a quiz cannot be marked ready", () => {
+    const error = toAppError(
+      new QuizReadinessError([{ code: QUIZ_VALIDATION_ISSUES.fewQuestions }]),
+    );
+
+    expect(error).toMatchObject({
+      kind: "validation",
+      title: "Викторина пока не готова к публикации",
+      retryable: false,
+    });
+    expect(error.message).toContain("трёх вопросов");
+    expect(error.stage).toBeUndefined();
   });
 });
 

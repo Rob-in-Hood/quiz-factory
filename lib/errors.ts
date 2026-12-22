@@ -6,6 +6,7 @@ import {
   RUN_STAGES,
   WIKIMEDIA_ERROR_KINDS,
 } from "./consts";
+import { QuizReadinessError } from "./editor";
 import { GenerationError } from "./generate/error";
 import { errorMessage } from "./helpers";
 import { FixtureError } from "./sources/fixtures";
@@ -14,6 +15,7 @@ import type { ActionResult, AppError } from "./types";
 
 /** Total mapping: every failure turns into a message a person can read and act on. */
 export function toAppError(error: unknown): AppError {
+  if (error instanceof QuizReadinessError) return fromReadiness();
   if (error instanceof GenerationError) return fromGeneration(error);
   if (error instanceof FixtureError) return fromFixture(error);
   if (error instanceof WikimediaError) return fromWikimedia(error);
@@ -113,6 +115,16 @@ function fromFixture(error: FixtureError): AppError {
         retryable: false,
       };
   }
+}
+
+function fromReadiness(): AppError {
+  return {
+    kind: ERROR_KINDS.validation,
+    title: "Викторина пока не готова к публикации",
+    message:
+      "Проверьте требования: не меньше трёх вопросов, у каждого вопроса есть источник и ровно один верный ответ.",
+    retryable: false,
+  };
 }
 
 function fromGeneration(error: GenerationError): AppError {
