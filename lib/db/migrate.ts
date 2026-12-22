@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { errorMessage } from "../helpers";
 
 const MIGRATIONS_DIR = join("lib", "db", "migrations");
 
@@ -89,8 +90,4 @@ export function migrate(db: DatabaseSync, dir?: string): number[] {
   }
 
   return applied;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

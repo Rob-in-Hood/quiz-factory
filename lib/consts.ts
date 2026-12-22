@@ -164,6 +164,37 @@ export const RULES = {
   magnitudeRatio: 10,
 } as const;
 
+/** Pollinations: public AI without a key; one request builds one quiz. */
+export const POLLINATIONS = {
+  url: "https://text.pollinations.ai/openai",
+  /** The free model the anonymous tier lists on `GET /models`; the plan measured it on 2026-12-08. */
+  model: "openai-fast",
+  /** One attempt, no retry: a slow reply hands the quiz to the rules provider at once. */
+  timeoutMs: 15_000,
+  /** How many facts one request carries: enough for a quiz, small enough for one reply. */
+  factWindow: 12,
+  /** The anonymous tier serves one reply per 45 s; used when a 402 carries no Retry-After. */
+  defaultCooldownMs: 45_000,
+  /** An AI reply is cached for a day, like the article extract. */
+  cacheTtlMs: 24 * 60 * 60 * 1000,
+  /** Bounds of the text the model may return in one field. */
+  maxPromptChars: 400,
+  maxOptionChars: 220,
+} as const;
+
+/** Why the rules provider answered instead of the AI provider. */
+export const AI_FALLBACK_REASONS = {
+  rateLimited: "rate_limited",
+  timeout: "timeout",
+  network: "network",
+  http: "http",
+  invalid: "invalid",
+  noMaterial: "no_material",
+} as const;
+
+export type AiFallbackReason =
+  (typeof AI_FALLBACK_REASONS)[keyof typeof AI_FALLBACK_REASONS];
+
 /** What a cloze blank cuts out of a quote: a year, a count, a quoted title or a proper name. */
 export const CLOZE_KINDS = {
   year: "year",

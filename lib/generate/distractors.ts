@@ -125,6 +125,11 @@ export function collectNames(
   return names;
 }
 
+/** A wrong option has to name another topic: the topic's own words would make a second right answer. */
+export function namesAnotherTopic(name: string, topicTitle: string): boolean {
+  return !sharesTopic(name, topicTitle, topicWords(topicTitle));
+}
+
 function sourceFactType(kind: ClozeKind): FactType {
   switch (kind) {
     case CLOZE_KINDS.year:

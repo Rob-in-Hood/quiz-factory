@@ -32,6 +32,18 @@ export function hostOf(url: string): string {
   }
 }
 
+/** The wait a server named: seconds or an HTTP date; `undefined` when there is no usable value. */
+export function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return seconds >= 0 ? seconds * 1000 : undefined;
+
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return undefined;
+  return Math.max(0, date - Date.now());
+}
+
 /** When the host's window closes; zero when there is none. */
 export function windowEndsAt(host: string): number {
   return nextAllowedAt.get(host) ?? 0;

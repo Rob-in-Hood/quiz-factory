@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ERROR_KINDS, FIXTURE_ERROR_REASONS, RUN_STAGES, WIKIMEDIA_ERROR_KINDS } from "./consts";
+import { errorMessage } from "./helpers";
 import { FixtureError } from "./sources/fixtures";
 import { WikimediaError } from "./sources/wikimedia";
 import type { ActionResult, AppError } from "./types";
@@ -148,7 +149,7 @@ function fromStatus(error: WikimediaError): AppError {
 }
 
 function fromSqlite(error: unknown): AppError {
-  if (message(error).includes("UNIQUE constraint")) {
+  if (errorMessage(error).includes("UNIQUE constraint")) {
     return {
       kind: ERROR_KINDS.conflict,
       title: "Такая запись уже есть",
@@ -214,8 +215,4 @@ function errorCode(error: unknown): string | undefined {
   if (!error || typeof error !== "object" || !("code" in error)) return undefined;
   const code = (error as { code: unknown }).code;
   return typeof code === "string" ? code : undefined;
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
