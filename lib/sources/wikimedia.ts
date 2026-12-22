@@ -13,6 +13,7 @@ import {
   WIKIMEDIA_ERROR_KINDS,
   type WikimediaErrorKind,
 } from "../consts";
+import { errorMessage } from "../helpers";
 import type {
   DailyViews,
   PageviewsTop,
@@ -246,10 +247,6 @@ function isRetryableStatus(status: number): boolean {
 export function retryDelayMs(attempt: number, retryAfterMs: number | undefined): number {
   if (retryAfterMs === undefined) return HTTP.backoffMs * 2 ** attempt;
   return retryAfterMs;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 const notPublished = new Map<string, number>();

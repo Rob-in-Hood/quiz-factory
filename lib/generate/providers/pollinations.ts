@@ -8,6 +8,7 @@ import {
   USER_AGENT,
   type AiFallbackReason,
 } from "../../consts";
+import { errorMessage } from "../../helpers";
 import { readCache, writeCache } from "../../sources/cache";
 import { parseRetryAfter, refused, windowEndsAt, withSlot } from "../../sources/throttle";
 import { questionsFromAnswer } from "./pollinations-answer";
@@ -150,7 +151,7 @@ async function send(body: string): Promise<ResponseOutcome> {
     });
   } catch (error) {
     const reason = isTimeout(error) ? AI_FALLBACK_REASONS.timeout : AI_FALLBACK_REASONS.network;
-    console.warn(`[pollinations] request failed: ${message(error)}`);
+    console.warn(`[pollinations] request failed: ${errorMessage(error)}`);
     return { ok: false, reason, retryAfterMs: 0 };
   }
 }
@@ -176,7 +177,7 @@ async function interpret(response: Response): Promise<ResponseOutcome> {
   try {
     body = await response.json();
   } catch (error) {
-    console.warn(`[pollinations] the reply is not JSON: ${message(error)}`);
+    console.warn(`[pollinations] the reply is not JSON: ${errorMessage(error)}`);
     return { ok: false, reason: AI_FALLBACK_REASONS.invalid, retryAfterMs: 0 };
   }
 
@@ -202,7 +203,7 @@ function readCachedCompletion(key: string): Completion | undefined {
   try {
     body = readCache(key, POLLINATIONS.cacheTtlMs);
   } catch (error) {
-    console.warn(`[pollinations] cache read failed: ${message(error)}`);
+    console.warn(`[pollinations] cache read failed: ${errorMessage(error)}`);
     return undefined;
   }
   if (body === undefined) return undefined;
@@ -216,7 +217,7 @@ function writeCachedCompletion(key: string, completion: Completion): void {
   try {
     writeCache(key, completion);
   } catch (error) {
-    console.warn(`[pollinations] cache write failed: ${message(error)}`);
+    console.warn(`[pollinations] cache write failed: ${errorMessage(error)}`);
   }
 }
 
@@ -228,9 +229,5 @@ function usageOf(completion: Completion): AiUsage | null {
     completionTokens: usage.completion_tokens,
     totalTokens: usage.total_tokens,
   };
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
