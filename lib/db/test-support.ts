@@ -1,9 +1,11 @@
 import { afterEach, beforeEach } from "vitest";
-import { QUESTION_MECHANICS } from "../consts";
+import { LLM_PROVIDERS, QUESTION_MECHANICS, QUIZ_STRATEGIES } from "../consts";
 import type { TopicMediaItem } from "../types";
 import { closeDb, openDatabase, useDatabase } from "./client";
 import { saveTopicSources, type TopicMediaInput, type TopicSourceInput } from "./materials";
-import type { QuestionInput } from "./quizzes";
+import type { QuestionInput } from "./questions";
+import { createQuizSet, type QuizSet } from "./quiz-sets";
+import { saveQuiz, type Quiz } from "./quizzes";
 import { saveFeed, type TopicInput } from "./topics";
 
 export const FETCHED_AT = "2026-12-12T00:00:00.000Z";
@@ -99,4 +101,20 @@ export function questionInput(sourceId: number, overrides: Partial<QuestionInput
     ],
     ...overrides,
   };
+}
+
+/** A topic with its article, a quiz set and one quiz with the given number of questions. */
+export function seedQuiz(questionCount = 1): { set: QuizSet; quiz: Quiz } {
+  const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
+  const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE], FETCHED_AT);
+  const set = createQuizSet(stored.id, LLM_PROVIDERS.rules, FETCHED_AT);
+  const quiz = saveQuiz(set.id, {
+    title: "Разминка",
+    strategy: QUIZ_STRATEGIES.leadFacts,
+    mechanicMix: { multiple_choice: questionCount },
+    difficulty: 1,
+    provider: LLM_PROVIDERS.rules,
+    questions: Array.from({ length: questionCount }, () => questionInput(article.id)),
+  });
+  return { set, quiz };
 }

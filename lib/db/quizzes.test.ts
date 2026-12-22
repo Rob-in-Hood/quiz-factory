@@ -2,25 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   LLM_PROVIDERS,
   QUESTION_MECHANICS,
-  QUIZ_SET_STATUSES,
+  QUIZ_READINESS,
   QUIZ_STRATEGIES,
 } from "../consts";
 import { saveTopicMedia, saveTopicSources } from "./materials";
-import {
-  createQuizSet,
-  countQuestions,
-  listQuestions,
-  listQuizzes,
-  listQuizSets,
-  saveQuiz,
-  setQuizSetStatus,
-} from "./quizzes";
+import { listQuestions } from "./questions";
+import { createQuizSet } from "./quiz-sets";
+import { getQuiz, listQuizzes, saveQuiz, setQuizReadiness } from "./quizzes";
 import {
   ARTICLE_SOURCE,
   COMMONS_SOURCE,
   FETCHED_AT,
   GALLERY_FILE,
   questionInput,
+  seedQuiz,
   topic,
   useTestDatabase,
 } from "./test-support";
@@ -29,26 +24,6 @@ import { saveFeed } from "./topics";
 useTestDatabase();
 
 describe("quiz storage", () => {
-  it("creates a set pending and moves it to ready or failed", () => {
-    const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
-
-    const set = createQuizSet(stored.id, LLM_PROVIDERS.rules, FETCHED_AT);
-
-    expect(set).toMatchObject({
-      topicId: stored.id,
-      provider: "rules",
-      status: "pending",
-      createdAt: FETCHED_AT,
-    });
-    expect(listQuizSets(stored.id)).toEqual([set]);
-
-    setQuizSetStatus(set.id, QUIZ_SET_STATUSES.ready);
-    expect(listQuizSets(stored.id)[0].status).toBe("ready");
-
-    setQuizSetStatus(set.id, QUIZ_SET_STATUSES.failed);
-    expect(listQuizSets(stored.id)[0].status).toBe("failed");
-  });
-
   it("saves a quiz with its questions and options in the order they came in", () => {
     const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
     const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE, COMMONS_SOURCE], FETCHED_AT);
@@ -133,58 +108,19 @@ describe("quiz storage", () => {
     expect(listQuizzes(set.id).map((quiz) => quiz.id)).toEqual([first.id, second.id]);
   });
 
-  it("lists the newest set first and keeps its provider", () => {
-    const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
-    const first = createQuizSet(stored.id, LLM_PROVIDERS.rules, FETCHED_AT);
-    const second = createQuizSet(stored.id, LLM_PROVIDERS.pollinations, FETCHED_AT);
+  it("reads a quiz by id", () => {
+    const { quiz } = seedQuiz();
 
-    expect(listQuizSets(stored.id).map((set) => set.id)).toEqual([second.id, first.id]);
-    expect(listQuizSets(stored.id)[0].provider).toBe(LLM_PROVIDERS.pollinations);
+    expect(getQuiz(quiz.id)).toEqual(quiz);
+    expect(getQuiz(999)).toBeUndefined();
   });
 
-  it("counts the questions of a quiz", () => {
-    const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
-    const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE], FETCHED_AT);
-    const set = createQuizSet(stored.id, LLM_PROVIDERS.rules, FETCHED_AT);
+  it("marks a quiz ready and back to draft", () => {
+    const { quiz } = seedQuiz();
 
-    const empty = saveQuiz(set.id, {
-      title: "Пустая",
-      strategy: QUIZ_STRATEGIES.leadFacts,
-      mechanicMix: {},
-      difficulty: 1,
-      provider: LLM_PROVIDERS.rules,
-      questions: [],
-    });
-    const filled = saveQuiz(set.id, {
-      title: "Разминка",
-      strategy: QUIZ_STRATEGIES.leadFacts,
-      mechanicMix: { multiple_choice: 2 },
-      difficulty: 1,
-      provider: LLM_PROVIDERS.rules,
-      questions: [questionInput(article.id), questionInput(article.id)],
-    });
-
-    expect(countQuestions(empty.id)).toBe(0);
-    expect(countQuestions(filled.id)).toBe(2);
-  });
-
-  it("removes the sets, quizzes and questions with their topic", () => {
-    const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
-    const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE], FETCHED_AT);
-    const set = createQuizSet(stored.id, LLM_PROVIDERS.rules, FETCHED_AT);
-    const quiz = saveQuiz(set.id, {
-      title: "Разминка",
-      strategy: QUIZ_STRATEGIES.leadFacts,
-      mechanicMix: { multiple_choice: 1 },
-      difficulty: 1,
-      provider: LLM_PROVIDERS.rules,
-      questions: [questionInput(article.id)],
-    });
-
-    saveFeed("ru.wikipedia", []);
-
-    expect(listQuizSets(stored.id)).toEqual([]);
-    expect(listQuizzes(set.id)).toEqual([]);
-    expect(listQuestions(quiz.id)).toEqual([]);
+    expect(setQuizReadiness(quiz.id, QUIZ_READINESS.ready).readiness).toBe("ready");
+    expect(getQuiz(quiz.id)?.readiness).toBe("ready");
+    expect(setQuizReadiness(quiz.id, QUIZ_READINESS.draft).readiness).toBe("draft");
+    expect(() => setQuizReadiness(999, QUIZ_READINESS.ready)).toThrowError(/not found/);
   });
 });

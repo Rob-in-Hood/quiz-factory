@@ -1,65 +1,18 @@
 import {
-  QUESTION_MECHANICS,
   QUESTION_ORIGINS,
   QUESTION_STATES,
   QUIZ_GENERATION_STATES,
   QUIZ_READINESS,
-  QUIZ_SET_STATUSES,
   QUIZ_STRATEGIES,
   type LlmProvider,
   type QuestionMechanic,
-  type QuestionOrigin,
-  type QuestionState,
   type QuizGenerationState,
   type QuizReadiness,
-  type QuizSetStatus,
   type QuizStrategy,
 } from "../consts";
 import { getDb } from "./client";
-import {
-  asNullableNumber,
-  asNullableText,
-  asNumber,
-  asProvider,
-  asText,
-  requireRow,
-  transaction,
-} from "./sql";
-
-const QUIZ_SET_COLUMNS = "id, topic_id, provider, status, created_at";
-
-/** One generated set of five quizzes: who wrote it and how its run ended. */
-export type QuizSet = {
-  id: number;
-  topicId: number;
-  provider: LlmProvider;
-  status: QuizSetStatus;
-  createdAt: string;
-};
-
-/** A set starts pending, so a run that is still in flight is visible next to finished ones. */
-export function createQuizSet(topicId: number, provider: LlmProvider, createdAt: string): QuizSet {
-  const row = getDb()
-    .prepare(
-      `INSERT INTO quiz_sets (topic_id, provider, status, created_at)
-       VALUES (?, ?, ?, ?)
-       RETURNING ${QUIZ_SET_COLUMNS}`,
-    )
-    .get(topicId, provider, QUIZ_SET_STATUSES.pending, createdAt);
-  return mapQuizSet(requireRow(row, `Quiz set was not saved for topic ${topicId}`));
-}
-
-export function setQuizSetStatus(id: number, status: QuizSetStatus): void {
-  getDb().prepare("UPDATE quiz_sets SET status = ? WHERE id = ?").run(status, id);
-}
-
-/** Newest set first: the topic page shows the latest run on top. */
-export function listQuizSets(topicId: number): QuizSet[] {
-  return getDb()
-    .prepare(`SELECT ${QUIZ_SET_COLUMNS} FROM quiz_sets WHERE topic_id = ? ORDER BY id DESC`)
-    .all(topicId)
-    .map(mapQuizSet);
-}
+import type { QuestionInput } from "./questions";
+import { asNumber, asProvider, asQuestionMechanic, asText, requireRow, transaction } from "./sql";
 
 const QUIZ_COLUMNS =
   "id, set_id, title, strategy, mechanic_mix, difficulty, generation_state, readiness, provider";
@@ -80,23 +33,6 @@ export type Quiz = {
   provider: LlmProvider;
 };
 
-export type AnswerOptionInput = {
-  text: string;
-  mediaId: number | null;
-  isCorrect: boolean;
-};
-
-/** A question as the generator leaves it: the quote and the source stay attached. */
-export type QuestionInput = {
-  mechanic: QuestionMechanic;
-  prompt: string;
-  explanation: string;
-  sourceId: number;
-  mediaId: number | null;
-  difficulty: number;
-  options: readonly AnswerOptionInput[];
-};
-
 export type QuizInput = {
   title: string;
   strategy: QuizStrategy;
@@ -104,28 +40,6 @@ export type QuizInput = {
   difficulty: number;
   provider: LlmProvider;
   questions: readonly QuestionInput[];
-};
-
-export type AnswerOption = AnswerOptionInput & {
-  id: number;
-  questionId: number;
-  position: number;
-};
-
-/** A stored question with its options: the editor reads and changes the same shape. */
-export type Question = {
-  id: number;
-  quizId: number;
-  mechanic: QuestionMechanic;
-  prompt: string;
-  explanation: string | null;
-  sourceId: number | null;
-  mediaId: number | null;
-  difficulty: number;
-  origin: QuestionOrigin;
-  state: QuestionState;
-  position: number;
-  options: AnswerOption[];
 };
 
 /** Saves one quiz with its questions and options; the order they came in becomes their position. */
@@ -199,56 +113,17 @@ export function listQuizzes(setId: number): Quiz[] {
     .map(mapQuiz);
 }
 
-const QUESTION_COLUMNS =
-  "id, quiz_id, mechanic, prompt, explanation, source_id, media_id, difficulty, origin, state, position";
-
-/** Questions with their options in the order they are asked. */
-export function listQuestions(quizId: number): Question[] {
-  const db = getDb();
-  const questions = db
-    .prepare(`SELECT ${QUESTION_COLUMNS} FROM questions WHERE quiz_id = ? ORDER BY position`)
-    .all(quizId);
-  const options = db
-    .prepare(
-      `SELECT o.id, o.question_id, o.text, o.media_id, o.is_correct, o.position
-         FROM answer_options o
-         JOIN questions q ON q.id = o.question_id
-        WHERE q.quiz_id = ?
-        ORDER BY o.question_id, o.position`,
-    )
-    .all(quizId);
-
-  const byQuestion = new Map<number, AnswerOption[]>();
-  for (const row of options) {
-    const option = mapOption(row);
-    const list = byQuestion.get(option.questionId);
-    if (list) list.push(option);
-    else byQuestion.set(option.questionId, [option]);
-  }
-
-  return questions.map((row) => {
-    const question = mapQuestion(row);
-    return { ...question, options: byQuestion.get(question.id) ?? [] };
-  });
+export function getQuiz(id: number): Quiz | undefined {
+  const row = getDb().prepare(`SELECT ${QUIZ_COLUMNS} FROM quizzes WHERE id = ?`).get(id);
+  return row ? mapQuiz(row) : undefined;
 }
 
-
-/** How many questions a quiz holds: the topic list shows the count and the editor validates it. */
-export function countQuestions(quizId: number): number {
+/** Writes the readiness flag; the action validates the checks before it marks a quiz ready. */
+export function setQuizReadiness(quizId: number, readiness: QuizReadiness): Quiz {
   const row = getDb()
-    .prepare("SELECT COUNT(*) AS total FROM questions WHERE quiz_id = ?")
-    .get(quizId);
-  return asNumber(requireRow(row, `Question count was not read for quiz ${quizId}`).total);
-}
-
-function mapQuizSet(row: Record<string, unknown>): QuizSet {
-  return {
-    id: asNumber(row.id),
-    topicId: asNumber(row.topic_id),
-    provider: asProvider(row.provider),
-    status: asQuizSetStatus(row.status),
-    createdAt: asText(row.created_at),
-  };
+    .prepare(`UPDATE quizzes SET readiness = ? WHERE id = ? RETURNING ${QUIZ_COLUMNS}`)
+    .get(readiness, quizId);
+  return mapQuiz(requireRow(row, `Quiz not found: ${quizId}`));
 }
 
 function mapQuiz(row: Record<string, unknown>): Quiz {
@@ -265,33 +140,6 @@ function mapQuiz(row: Record<string, unknown>): Quiz {
   };
 }
 
-function mapQuestion(row: Record<string, unknown>): Omit<Question, "options"> {
-  return {
-    id: asNumber(row.id),
-    quizId: asNumber(row.quiz_id),
-    mechanic: asQuestionMechanic(row.mechanic),
-    prompt: asText(row.prompt),
-    explanation: asNullableText(row.explanation),
-    sourceId: asNullableNumber(row.source_id),
-    mediaId: asNullableNumber(row.media_id),
-    difficulty: asNumber(row.difficulty),
-    origin: asQuestionOrigin(row.origin),
-    state: asQuestionState(row.state),
-    position: asNumber(row.position),
-  };
-}
-
-function mapOption(row: Record<string, unknown>): AnswerOption {
-  return {
-    id: asNumber(row.id),
-    questionId: asNumber(row.question_id),
-    text: asText(row.text),
-    mediaId: asNullableNumber(row.media_id),
-    isCorrect: asNumber(row.is_correct) === 1,
-    position: asNumber(row.position),
-  };
-}
-
 function asMechanicMix(value: unknown): MechanicMix {
   const parsed: unknown = JSON.parse(asText(value));
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
@@ -303,18 +151,6 @@ function asMechanicMix(value: unknown): MechanicMix {
     mix[asQuestionMechanic(key)] = asNumber(count);
   }
   return mix;
-}
-
-function asQuizSetStatus(value: unknown): QuizSetStatus {
-  const status = asText(value);
-  if (
-    status !== QUIZ_SET_STATUSES.pending &&
-    status !== QUIZ_SET_STATUSES.ready &&
-    status !== QUIZ_SET_STATUSES.failed
-  ) {
-    throw new TypeError(`Unknown quiz set status: ${status}`);
-  }
-  return status;
 }
 
 function asQuizStrategy(value: unknown): QuizStrategy {
@@ -347,31 +183,4 @@ function asQuizReadiness(value: unknown): QuizReadiness {
   return readiness;
 }
 
-function asQuestionMechanic(value: unknown): QuestionMechanic {
-  const mechanic = asText(value);
-  if (
-    mechanic !== QUESTION_MECHANICS.multipleChoice &&
-    mechanic !== QUESTION_MECHANICS.guessByImage &&
-    mechanic !== QUESTION_MECHANICS.trueOrMyth
-  ) {
-    throw new TypeError(`Unknown mechanic: ${mechanic}`);
-  }
-  return mechanic;
-}
-
-function asQuestionOrigin(value: unknown): QuestionOrigin {
-  const origin = asText(value);
-  if (origin !== QUESTION_ORIGINS.generated && origin !== QUESTION_ORIGINS.editor) {
-    throw new TypeError(`Unknown question origin: ${origin}`);
-  }
-  return origin;
-}
-
-function asQuestionState(value: unknown): QuestionState {
-  const state = asText(value);
-  if (state !== QUESTION_STATES.generated && state !== QUESTION_STATES.edited) {
-    throw new TypeError(`Unknown question state: ${state}`);
-  }
-  return state;
-}
 

@@ -206,6 +206,21 @@ export const QUIZ_READINESS = {
 
 export type QuizReadiness = (typeof QUIZ_READINESS)[keyof typeof QUIZ_READINESS];
 
+/** Checks a quiz passes before an editor may mark it «ready to publish». */
+export const QUIZ_READINESS_RULES = {
+  minQuestions: 3,
+} as const;
+
+/** Why a quiz failed a readiness check; the editor lists the checks and names the question. */
+export const QUIZ_VALIDATION_ISSUES = {
+  fewQuestions: "few_questions",
+  unsourcedQuestion: "unsourced_question",
+  answerCount: "answer_count",
+} as const;
+
+export type QuizValidationIssue =
+  (typeof QUIZ_VALIDATION_ISSUES)[keyof typeof QUIZ_VALIDATION_ISSUES];
+
 /** Rules generation: plain code, no model, works offline in milliseconds. */
 export const RULES = {
   /** Questions in one quiz; the editor's validation needs at least three. */

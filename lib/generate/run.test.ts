@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LLM_PROVIDERS, QUIZ_STRATEGIES, RUN_STAGES, RUN_STATUSES } from "../consts";
-import { createQuizSet, saveQuiz } from "../db/quizzes";
+import { createQuizSet } from "../db/quiz-sets";
+import { saveQuiz } from "../db/quizzes";
 import { listGenerationRuns } from "../db/runs";
 import { FETCHED_AT, questionInput, topicWithArticle, useTestDatabase } from "../db/test-support";
 import { recordQuizRun, runStage } from "./run";

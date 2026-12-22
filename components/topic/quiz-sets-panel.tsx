@@ -1,16 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { generateSetAction } from "../../app/topics/actions";
 import {
-  LLM_PROVIDERS,
   QUIZ_GENERATION_STATES,
-  QUIZ_READINESS,
   QUIZ_SET_STATUSES,
   RUN_STAGES,
-  type LlmProvider,
-  type QuizReadiness,
   type QuizSetStatus,
   type RunStage,
 } from "../../lib/consts";
@@ -18,6 +15,7 @@ import { formatQuestionCount, formatRankingDate } from "../../lib/format";
 import type { TopicQuiz, TopicQuizSet } from "../../lib/topic-quizzes";
 import { useToast } from "../toast/toast-provider";
 import { Panel } from "../ui/panel";
+import { DIFFICULTY_LABELS, PROVIDER_LABELS, READINESS_LABELS } from "../ui/quiz-labels";
 import { STAGE_LABELS } from "../ui/stage-labels";
 
 /** Five rows stand for the five quizzes while the single run builds them. */
@@ -34,18 +32,6 @@ const SET_STATUS_CLASSES: Record<QuizSetStatus, string> = {
   [QUIZ_SET_STATUSES.ready]: "bg-accent-soft text-accent",
   [QUIZ_SET_STATUSES.failed]: "bg-accent text-surface",
 };
-
-const PROVIDER_LABELS: Record<LlmProvider, string> = {
-  [LLM_PROVIDERS.pollinations]: "написано ИИ",
-  [LLM_PROVIDERS.rules]: "написано правилами",
-};
-
-const READINESS_LABELS: Record<QuizReadiness, string> = {
-  [QUIZ_READINESS.draft]: "черновик",
-  [QUIZ_READINESS.ready]: "готов к публикации",
-};
-
-const DIFFICULTY_LABELS: Record<number, string> = { 1: "лёгкая", 2: "средняя", 3: "сложная" };
 
 /** Why the run stopped, in words; the stage itself is printed next to the retry button. */
 const STAGE_HINTS: Record<RunStage, string> = {
@@ -199,7 +185,12 @@ function QuizRow({ quiz }: { quiz: TopicQuiz }) {
 
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0">
-      <span className="text-sm font-semibold text-ink">{quiz.title}</span>
+      <Link
+        href={`/editor/${quiz.id}`}
+        className="text-sm font-semibold text-ink underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
+      >
+        {quiz.title}
+      </Link>
       <RowLeader />
       <span className="text-xs leading-relaxed text-muted">
         {DIFFICULTY_LABELS[quiz.difficulty] ?? "сложность не указана"} ·{" "}

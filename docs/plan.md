@@ -3,8 +3,8 @@
 > Living document. The main reference for every task.
 > Rule: update the statuses in §8 after each closed stage.
 
-- **Updated:** 2026-12-22
-- **Current stage:** M2 — generation and editor (in progress)
+- **Updated:** 2026-12-23
+- **Current stage:** M3 — playthrough and result (not started)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -52,6 +52,8 @@
 | Offline mode: `DATA_MODE=fixtures` reads `data/fixtures/{project}.json` instead of the network or `data/cache`; `pnpm fixtures` rebuilds the snapshot from the responses a live run left in `data/cache/`. The snapshot's capture day replaces today for the ranking and the trend window. Images stay Wikimedia CDN URLs: the data path works with no network, while the files need the CDN | the reviewer needs a stable demo with no requests and no quota; freezing the day keeps the trend window and sparkline identical to the capture; rewriting image URLs would duplicate binary files and drift from the Commons sources | `lib/sources/fixtures.test.ts` 16 tests: `fetch` is never called, a clean database builds 12 topics from the snapshot, the topic page returns sources and media with a licence and a file page; a clean copy with `DATA_MODE=fixtures` served 12 topics in 102 ms and created no `data/cache/`; `/topics/1` answered `200` with 6 files; production `next start` served the same 12 topics in 72 ms |
 | Page-load failures go through `runAction(label, work)` and render `ErrorPanel` with the `AppError` title and message; only source failures carry `stage` from `RUN_STAGES` and show «Этап: источники». Retry appears only when `retryable` is true, the home link is hidden on the feed itself, and `app/error.tsx` / `app/global-error.tsx` remain the last resort for render failures. `WIKI_PROJECT` and `DATA_MODE`/snapshot failures have separate config messages; `FixtureError` is mapped by its reason, so a broken snapshot blames the local file, not Wikipedia | the project already maps and logs failures through `runAction` / `toAppError`; one `RUN_STAGES` object removes magic stage strings, a database or config failure is not a source stage, and fixture or setup problems must not offer a retry that cannot help | `lib/errors.test.ts` 17 tests and `lib/sources/fixtures.test.ts` 16 tests (195 total): stages only for source errors, fixture reasons, broken snapshot without `fetch`, frozen trend day; forced network failure on a clean copy: `h3 «Источник не ответил»`, «Этап: источники», only «Повторить», no «На главную»; `DATA_MODE=offline` showed the config message without stage or buttons |
 | Topic screen: one run builds all five quizzes, the wait shows five placeholders, and only the newest set names the failed stage | the pipeline has no per-quiz step to report, so the screen shows the five quizzes it is waiting for and then their statuses from the database; a stage row of `generation_runs` names a topic, not a set, so an older failed set keeps no stage instead of borrowing the newest run's | `lib/topic-quizzes.test.ts` 5 tests, `lib/db/quizzes.test.ts` and `lib/format.test.ts` extended, 316 tests green, `pnpm build` passes; live run on 2026-12-22 in a copy of the repository with `LLM_PROVIDER=rules`: five skeletons and «Собираем пять викторин» while the button waits, then a ready set with five quizzes, counts, provider and readiness, and the facts panel; `scrollWidth = innerWidth = 360` at 360 px |
+| Editor: the source quote and its link stay read-only; an editor changes the question wording, the option texts and which option is correct. A real change stamps `state: edited`, `generation_state: edited` and returns readiness to `draft`; a save that changes nothing leaves both untouched. «Ready to publish» passes three checks — at least 3 questions, every question sourced, exactly one correct option — and the action refuses otherwise with a validation error | the quote is the proof a question cites, so an editable quote would let a question drift from its source; a ready mark describes a checked text, so a changed quiz has to be checked again; a no-op save must not erase the difference between created and edited | `lib/editor.test.ts` 5 tests, `lib/editor-quiz.test.ts` 3, `lib/db/quizzes.test.ts` 5 added, `lib/errors.test.ts` 1 added (330 total); `pnpm build` passes (`/editor/[quizId]` 3.39 kB, 117 kB First Load JS); live check in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: a prompt and option edit was saved, a reload kept it, the database showed `questions.state = edited`, `quizzes.generation_state = edited`, `readiness = draft`; the ready mark with two questions was refused with «Викторина пока не готова к публикации»; with three questions it saved and the reload showed «готов к публикации»; editing a ready quiz returned it to draft; `/editor/1` answered `200`, `/editor/999` and `/editor/abc` answered `404`; `scrollWidth = innerWidth = 360` at 360 px |
+| The editor's «Перегенерировать набор» starts the same topic generation run as the topic screen and returns to the topic page on success; the current quiz stays in its set | a set is the unit the pipeline builds, so the editor reuses the topic generation instead of a second generator; the editor still gives a way to redo a weak quiz | live check in the same copy: the button started a new set for the topic and the failure came back as a toast with «Повторить»; the success path is the same `generateSetAction` verified by the topic screen run on 2026-12-22 |
 
 ## 3. Stack and versions
 
@@ -93,6 +95,7 @@ quiz-factory/
 │  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
 ├─ components/feed/           # topic card, sparkline, skeleton
 ├─ components/topic/          # the three numbers, sources, media gallery
+├─ components/editor/         # question card, readiness checks and regenerate
 ├─ components/ui/             # Panel (card surface), StatList (labelled values), ErrorPanel and RetryButton shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
@@ -100,10 +103,12 @@ quiz-factory/
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
 │  ├─ db/{migrations/,migrate.ts,client.ts,sql.ts,settings.ts,topics.ts,materials.ts,
-│  │       facts.ts,quizzes.ts,runs.ts,repo.ts}   # repo.ts re-exports the modules above
+│  │       facts.ts,quiz-sets.ts,quizzes.ts,questions.ts,runs.ts,repo.ts}   # repo.ts re-exports the modules above
 │  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts,source-keys.mjs}
 │  ├─ feed.ts                            # ranking → rules → snapshot
 │  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
+│  ├─ editor.ts                          # readiness checks and editor types shared by screen and action
+│  ├─ editor-quiz.ts                     # editor page: quiz, topic, sources and gallery in one read
 │  ├─ format.ts                          # numbers, dates and source links as text
 │  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,gate.ts,pipeline.ts,
@@ -250,14 +255,14 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** the feed shows at least 10 real topics with views and trend; every image shows license, author and link; with the network disabled the fixture path works.
 
-### M2 — Generation and editor `◐`
+### M2 — Generation and editor `☑`
 - [x] `facts.ts`: fact extraction and typing with snippets
 - [x] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
 - [x] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
 - [x] accuracy gate, rejection and fallback to `rules`
 - [x] `pipeline.ts`: five quizzes, `generation_runs` written per stage
 - [x] topic screen: generation, progress across the five quizzes, statuses, facts
-- [ ] editor: edit question and options, save, `state: edited`, `readiness: ready`, validation
+- [x] editor: edit question and options, save, `state: edited`, `readiness: ready`, validation
 
 **Acceptance:** five different quizzes are created for a topic; every question shows its source and quote; edits survive a reload; on failure the failed stage is visible with a Retry button.
 
