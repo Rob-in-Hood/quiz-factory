@@ -77,6 +77,13 @@ export type FactCandidate = {
   difficultyHint: number | null;
 };
 
+/** Token counts the AI provider reported for one reply; stored with the generation run. */
+export type AiUsage = {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+};
+
 /** Ready-to-show error: no stacks, no status codes, no raw provider text. */
 export type AppError = {
   kind: ErrorKind;

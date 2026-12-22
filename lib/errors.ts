@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { ERROR_KINDS, FIXTURE_ERROR_REASONS, RUN_STAGES, WIKIMEDIA_ERROR_KINDS } from "./consts";
+import {
+  ERROR_KINDS,
+  FIXTURE_ERROR_REASONS,
+  GENERATION_ERROR_REASONS,
+  RUN_STAGES,
+  WIKIMEDIA_ERROR_KINDS,
+} from "./consts";
+import { GenerationError } from "./generate/error";
 import { errorMessage } from "./helpers";
 import { FixtureError } from "./sources/fixtures";
 import { WikimediaError } from "./sources/wikimedia";
@@ -7,6 +14,7 @@ import type { ActionResult, AppError } from "./types";
 
 /** Total mapping: every failure turns into a message a person can read and act on. */
 export function toAppError(error: unknown): AppError {
+  if (error instanceof GenerationError) return fromGeneration(error);
   if (error instanceof FixtureError) return fromFixture(error);
   if (error instanceof WikimediaError) return fromWikimedia(error);
   if (isSqliteError(error)) return fromSqlite(error);
@@ -103,6 +111,72 @@ function fromFixture(error: FixtureError): AppError {
         message:
           "Файл в data/fixtures не совпадает с ожидаемым форматом. Пересоберите его командой pnpm fixtures.",
         retryable: false,
+      };
+  }
+}
+
+function fromGeneration(error: GenerationError): AppError {
+  const stage = error.stage ?? undefined;
+
+  switch (error.reason) {
+    case GENERATION_ERROR_REASONS.provider:
+      return {
+        kind: ERROR_KINDS.config,
+        title: "Ошибка в настройках",
+        message:
+          "Провайдер генерации не распознан. Проверьте LLM_PROVIDER в .env.local: допустимы pollinations и rules.",
+        retryable: false,
+      };
+    case GENERATION_ERROR_REASONS.topicMissing:
+      return {
+        kind: ERROR_KINDS.notFound,
+        title: "Тема не найдена",
+        message:
+          "Возможно, лента обновилась и тема ушла из списка. Вернитесь к ленте и выберите другую.",
+        retryable: false,
+      };
+    case GENERATION_ERROR_REASONS.noArticle:
+      return {
+        kind: ERROR_KINDS.storage,
+        title: "Нет статьи для вопросов",
+        message: "У темы не сохранилась статья Википедии. Обновите страницу и попробуйте снова.",
+        retryable: true,
+        stage,
+      };
+    case GENERATION_ERROR_REASONS.shortText:
+      return {
+        kind: ERROR_KINDS.validation,
+        title: "Мало материала для вопросов",
+        message:
+          "В статье меньше 800 знаков текста, вопросов из неё не собрать. Выберите другую тему в ленте.",
+        retryable: false,
+        stage,
+      };
+    case GENERATION_ERROR_REASONS.noFacts:
+      return {
+        kind: ERROR_KINDS.validation,
+        title: "Мало материала для вопросов",
+        message:
+          "В статье не нашлось предложений, из которых можно собрать вопросы. Выберите другую тему в ленте.",
+        retryable: false,
+        stage,
+      };
+    case GENERATION_ERROR_REASONS.noQuestions:
+      return {
+        kind: ERROR_KINDS.validation,
+        title: "Не удалось собрать вопросы",
+        message: `${error.subject === null ? "Квиз" : `Квиз «${error.subject}»`} остался пустым: в материале не хватило фактов или файлов. Попробуйте ещё раз или выберите другую тему.`,
+        retryable: true,
+        stage,
+      };
+    case GENERATION_ERROR_REASONS.mediaMissing:
+      return {
+        kind: ERROR_KINDS.validation,
+        title: "У вопроса нет файла из галереи",
+        message:
+          "Вопрос ссылается на файл, которого нет в галерее темы. Обновите страницу и попробуйте снова.",
+        retryable: true,
+        stage,
       };
   }
 }
