@@ -67,6 +67,11 @@ export function blankQuote(quote: string, token: ClozeToken): string {
   return replaceToken(quote, token, BLANK);
 }
 
+/** The counts and years of a text as they are written: `2 702 951`, `1963`, `85`. */
+export function findNumbers(text: string): string[] {
+  return allSpans(text, NUMBER).map((span) => span.text);
+}
+
 /**
  * Distractors come from the same material and the same type: years from date facts, counts from
  * number facts, quoted titles and names from entity facts. Counts also stay within one magnitude,
@@ -207,7 +212,7 @@ function inside(spans: readonly Span[], candidate: Span): boolean {
 }
 
 /** `2 702 951` and `6,707` as numbers; anything else is not compared. */
-function parseNumber(text: string): number | null {
+export function parseNumber(text: string): number | null {
   const value = Number(text.replace(/[ \u00A0]/g, "").replace(",", "."));
   return Number.isFinite(value) ? value : null;
 }

@@ -7,6 +7,7 @@ import {
   findClozeToken,
   replaceToken,
 } from "../distractors";
+import { filterAccurate } from "../gate";
 import { PROMPTS, arrangeOptions, selectFacts, truthOptions } from "./shared";
 import type { GenerationInput, QuestionDraft, QuestionRequest } from "./types";
 
@@ -15,6 +16,14 @@ export function generateWithRules(
   input: GenerationInput,
   request: QuestionRequest,
 ): QuestionDraft[] {
+  const { kept, rejected } = filterAccurate(rulesQuestions(input, request), input);
+  for (const item of rejected) {
+    console.warn(`[rules] question rejected: ${item.reason}`);
+  }
+  return kept;
+}
+
+function rulesQuestions(input: GenerationInput, request: QuestionRequest): QuestionDraft[] {
   switch (request.mechanic) {
     case QUESTION_MECHANICS.multipleChoice:
       return clozeQuestions(input, request);

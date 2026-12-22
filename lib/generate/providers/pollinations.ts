@@ -8,9 +8,11 @@ import {
   USER_AGENT,
   type AiFallbackReason,
 } from "../../consts";
+import type { Fact } from "../../db/repo";
 import { errorMessage } from "../../helpers";
 import { readCache, writeCache } from "../../sources/cache";
 import { parseRetryAfter, refused, windowEndsAt, withSlot } from "../../sources/throttle";
+import { filterAccurate } from "../gate";
 import { questionsFromAnswer } from "./pollinations-answer";
 import { buildRequest } from "./pollinations-prompt";
 import { generateWithRules } from "./rules";
@@ -96,13 +98,15 @@ async function requestPollinations(
 
   const cached = readCachedCompletion(key);
   if (cached) {
-    const questions = questionsFromAnswer(
+    const accepted = acceptedQuestions(
       cached.choices[0].message.content,
       input,
       request,
       facts,
     );
-    if (questions.length > 0) return { ok: true, questions, usage: usageOf(cached) };
+    if (accepted.questions.length > 0) {
+      return { ok: true, questions: accepted.questions, usage: usageOf(cached) };
+    }
   }
 
   const cooldown = pollinationsCooldownMs();
@@ -113,19 +117,39 @@ async function requestPollinations(
   const outcome = await send(body);
   if (!outcome.ok) return outcome;
 
-  const questions = questionsFromAnswer(
+  const accepted = acceptedQuestions(
     outcome.completion.choices[0].message.content,
     input,
     request,
     facts,
   );
-  if (questions.length === 0) {
+  if (accepted.questions.length === 0) {
     console.warn("[pollinations] the reply held no usable question");
-    return { ok: false, reason: AI_FALLBACK_REASONS.invalid, retryAfterMs: 0 };
+    return {
+      ok: false,
+      reason:
+        accepted.mapped === 0 ? AI_FALLBACK_REASONS.invalid : AI_FALLBACK_REASONS.inaccurate,
+      retryAfterMs: 0,
+    };
   }
 
   writeCachedCompletion(key, outcome.completion);
-  return { ok: true, questions, usage: usageOf(outcome.completion) };
+  return { ok: true, questions: accepted.questions, usage: usageOf(outcome.completion) };
+}
+
+/** Maps a reply and turns away every question the source quote cannot prove. */
+function acceptedQuestions(
+  content: string,
+  input: GenerationInput,
+  request: QuestionRequest,
+  facts: readonly Fact[],
+): { mapped: number; questions: QuestionDraft[] } {
+  const drafts = questionsFromAnswer(content, input, request, facts);
+  const { kept, rejected } = filterAccurate(drafts, input);
+  for (const item of rejected) {
+    console.warn(`[pollinations] question rejected: ${item.reason}`);
+  }
+  return { mapped: drafts.length, questions: kept };
 }
 
 type ResponseOutcome =
