@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FactsPanel } from "@/components/topic/facts-panel";
 import { PopularityPanel } from "@/components/topic/popularity-panel";
+import { QuizSetsPanel } from "@/components/topic/quiz-sets-panel";
 import { TopicMaterials } from "@/components/topic/topic-materials";
 import { TopicMaterialsSkeleton } from "@/components/topic/topic-materials-skeleton";
-import { TOPIC_SOURCE_KINDS } from "@/lib/consts";
-import { getTopic, listTopicSources } from "@/lib/db/repo";
+import { RUN_STAGES, TOPIC_SOURCE_KINDS } from "@/lib/consts";
+import { getTopic, listFacts, listTopicSources } from "@/lib/db/repo";
+import { loadTopicQuizzes } from "@/lib/topic-quizzes";
 
 // The page reads the database and may visit the wiki, so it renders on request.
 export const dynamic = "force-dynamic";
@@ -45,6 +48,11 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
   );
   const lead = article?.snippet ?? topic.summary;
 
+  const quizzes = loadTopicQuizzes(topicId);
+  const facts = listFacts(topicId);
+  // An empty facts panel sends the editor to another topic only when the facts stage is what stopped.
+  const factsStageFailed = quizzes[0]?.failedStage === RUN_STAGES.facts;
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-8 sm:py-16">
       <nav className="text-sm">
@@ -66,6 +74,9 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
         ) : null}
       </header>
 
+      {/* The main action stands above the materials: a topic page exists to produce quizzes. */}
+      <QuizSetsPanel topicId={topic.id} sets={quizzes} />
+
       {/* On a narrow screen the explanation comes first; on a wide one it stands beside the materials. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside className="flex flex-col gap-6 lg:order-2">
@@ -76,6 +87,7 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
           <Suspense fallback={<TopicMaterialsSkeleton />}>
             <TopicMaterials topic={topic} />
           </Suspense>
+          <FactsPanel facts={facts} factsStageFailed={factsStageFailed} />
         </div>
       </div>
     </main>

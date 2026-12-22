@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { RUN_STAGES, type WikimediaErrorKind } from "./consts";
+import {
+  GENERATION_ERROR_REASONS,
+  QUIZ_VALIDATION_ISSUES,
+  RUN_STAGES,
+  type WikimediaErrorKind,
+} from "./consts";
+import { QuizReadinessError } from "./editor";
+import { GenerationError } from "./generate/error";
 import { runAction, toAppError } from "./errors";
 import { FixtureError } from "./sources/fixtures";
 import { WikimediaError } from "./sources/wikimedia";
@@ -125,6 +132,76 @@ describe("toAppError", () => {
 
     expect(error.message).not.toContain("client.ts");
     expect(error.title.length).toBeGreaterThan(0);
+  });
+});
+
+describe("generation failures", () => {
+  it("names the facts stage when the article is too short", () => {
+    const error = toAppError(
+      new GenerationError(GENERATION_ERROR_REASONS.shortText, { stage: RUN_STAGES.facts }),
+    );
+
+    expect(error).toMatchObject({
+      title: "Мало материала для вопросов",
+      stage: RUN_STAGES.facts,
+      retryable: false,
+    });
+  });
+
+  it("names the quiz that came out empty and offers a retry", () => {
+    const error = toAppError(
+      new GenerationError(GENERATION_ERROR_REASONS.noQuestions, {
+        stage: RUN_STAGES.questions,
+        subject: "Разминка",
+      }),
+    );
+
+    expect(error).toMatchObject({
+      title: "Не удалось собрать вопросы",
+      stage: RUN_STAGES.questions,
+      retryable: true,
+    });
+    expect(error.message).toContain("«Разминка»");
+  });
+
+  it("explains LLM_PROVIDER as a config error without a stage", () => {
+    const error = toAppError(new GenerationError(GENERATION_ERROR_REASONS.provider, { stage: null }));
+
+    expect(error).toMatchObject({
+      kind: "config",
+      title: "Ошибка в настройках",
+      retryable: false,
+    });
+    expect(error.stage).toBeUndefined();
+    expect(error.message).toContain("LLM_PROVIDER");
+  });
+
+  it("keeps the media stage of a question without a gallery file", () => {
+    const error = toAppError(
+      new GenerationError(GENERATION_ERROR_REASONS.mediaMissing, {
+        stage: RUN_STAGES.media,
+        subject: "Что это за тема?",
+      }),
+    );
+
+    expect(error).toMatchObject({ stage: RUN_STAGES.media });
+    expect(error.message).toContain("галерее");
+  });
+});
+
+describe("readiness failures", () => {
+  it("explains why a quiz cannot be marked ready", () => {
+    const error = toAppError(
+      new QuizReadinessError([{ code: QUIZ_VALIDATION_ISSUES.fewQuestions }]),
+    );
+
+    expect(error).toMatchObject({
+      kind: "validation",
+      title: "Викторина пока не готова к публикации",
+      retryable: false,
+    });
+    expect(error.message).toContain("трёх вопросов");
+    expect(error.stage).toBeUndefined();
   });
 });
 

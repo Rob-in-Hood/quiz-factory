@@ -9,6 +9,7 @@ import {
   type DataMode,
   type FixtureErrorReason,
 } from "../consts";
+import { errorMessage } from "../helpers";
 import { fileTitleKey, perArticleTitle, wikiTitleKey } from "./source-keys.mjs";
 
 const SNAPSHOT_VERSION = 1;
@@ -80,7 +81,7 @@ export function readFixtureSnapshot(project: string, root: string = process.cwd(
     raw = readFileSync(path, "utf8");
   } catch (error) {
     throw new FixtureError(
-      `The fixture snapshot at ${path} is not readable: ${message(error)}`,
+      `The fixture snapshot at ${path} is not readable: ${errorMessage(error)}`,
       FIXTURE_ERROR_REASONS.file,
     );
   }
@@ -90,7 +91,7 @@ export function readFixtureSnapshot(project: string, root: string = process.cwd(
     parsed = JSON.parse(raw);
   } catch (error) {
     throw new FixtureError(
-      `The fixture snapshot at ${path} is not JSON: ${message(error)}`,
+      `The fixture snapshot at ${path} is not JSON: ${errorMessage(error)}`,
       FIXTURE_ERROR_REASONS.schema,
     );
   }
@@ -259,9 +260,5 @@ function projectFromUrl(url: URL): string | undefined {
 function matchProject(pathname: string, pattern: RegExp): string | undefined {
   const match = pattern.exec(pathname);
   return match ? decodeURIComponent(match[1]) : undefined;
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 

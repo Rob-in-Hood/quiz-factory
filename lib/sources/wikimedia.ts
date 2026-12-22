@@ -13,6 +13,7 @@ import {
   WIKIMEDIA_ERROR_KINDS,
   type WikimediaErrorKind,
 } from "../consts";
+import { errorMessage } from "../helpers";
 import type {
   DailyViews,
   PageviewsTop,
@@ -22,7 +23,7 @@ import type {
 } from "../types";
 import { readCache, writeCache } from "./cache";
 import { FixtureError, dataMode, fixtureBody, fixtureToday } from "./fixtures";
-import { hostOf, refused, withSlot } from "./throttle";
+import { hostOf, parseRetryAfter, refused, withSlot } from "./throttle";
 import {
   fileTitleKey,
   imageInfoSchema,
@@ -242,25 +243,10 @@ function isRetryableStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }
 
-function parseRetryAfter(value: string | null): number | undefined {
-  if (!value) return undefined;
-
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
-
-  const date = Date.parse(value);
-  if (!Number.isFinite(date)) return undefined;
-  return Math.max(0, date - Date.now());
-}
-
 /** How long to stay off the host: the server's own number, or an exponential backoff without one. */
 export function retryDelayMs(attempt: number, retryAfterMs: number | undefined): number {
   if (retryAfterMs === undefined) return HTTP.backoffMs * 2 ** attempt;
   return retryAfterMs;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 const notPublished = new Map<string, number>();

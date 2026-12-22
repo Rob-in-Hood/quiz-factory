@@ -90,6 +90,7 @@ components/toast/      toast provider, viewport and store
 lib/consts.ts          paths, User-Agent, endpoints, feed, request, media and toast rules
 lib/types.ts           domain types shared by the layers
 lib/errors.ts          AppError, ActionResult, toAppError, runAction
+lib/helpers.ts         the text of any thrown value, shared by the layers
 lib/db/                migrations/ (numbered .sql steps), migrate.ts, client.ts (connection), repo.ts (queries)
 lib/sources/           Wikipedia and Commons: requests, cache, fixtures, shared title keys, media mapping, topic fitness
 lib/feed.ts            reads the ranking, applies the rules and stores the snapshot in the ranking order
