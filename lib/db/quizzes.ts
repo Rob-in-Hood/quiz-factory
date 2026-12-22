@@ -233,6 +233,14 @@ export function listQuestions(quizId: number): Question[] {
 }
 
 
+/** How many questions a quiz holds: the topic list shows the count and the editor validates it. */
+export function countQuestions(quizId: number): number {
+  const row = getDb()
+    .prepare("SELECT COUNT(*) AS total FROM questions WHERE quiz_id = ?")
+    .get(quizId);
+  return asNumber(requireRow(row, `Question count was not read for quiz ${quizId}`).total);
+}
+
 function mapQuizSet(row: Record<string, unknown>): QuizSet {
   return {
     id: asNumber(row.id),

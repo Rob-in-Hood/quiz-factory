@@ -70,6 +70,16 @@ export function formatDayRange(dates: readonly string[]): string {
   return `${head} — ${last.day} ${MONTHS_SHORT[last.month - 1]}`;
 }
 
+/** Russian plural of «вопрос»: `1 вопрос`, `2 вопроса`, `5 вопросов`. */
+export function formatQuestionCount(count: number): string {
+  const tail = Math.abs(count) % 100;
+  const last = tail % 10;
+  if (tail > 10 && tail < 20) return `${count} вопросов`;
+  if (last === 1) return `${count} вопрос`;
+  if (last >= 2 && last <= 4) return `${count} вопроса`;
+  return `${count} вопросов`;
+}
+
 type IsoDay = { year: number; month: number; day: number };
 
 function parseIsoDay(iso: string): IsoDay | null {

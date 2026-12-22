@@ -8,6 +8,7 @@ import {
 import { saveTopicMedia, saveTopicSources } from "./materials";
 import {
   createQuizSet,
+  countQuestions,
   listQuestions,
   listQuizzes,
   listQuizSets,
@@ -139,6 +140,32 @@ describe("quiz storage", () => {
 
     expect(listQuizSets(stored.id).map((set) => set.id)).toEqual([second.id, first.id]);
     expect(listQuizSets(stored.id)[0].provider).toBe(LLM_PROVIDERS.pollinations);
+  });
+
+  it("counts the questions of a quiz", () => {
+    const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
+    const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE], FETCHED_AT);
+    const set = createQuizSet(stored.id, LLM_PROVIDERS.rules, FETCHED_AT);
+
+    const empty = saveQuiz(set.id, {
+      title: "Пустая",
+      strategy: QUIZ_STRATEGIES.leadFacts,
+      mechanicMix: {},
+      difficulty: 1,
+      provider: LLM_PROVIDERS.rules,
+      questions: [],
+    });
+    const filled = saveQuiz(set.id, {
+      title: "Разминка",
+      strategy: QUIZ_STRATEGIES.leadFacts,
+      mechanicMix: { multiple_choice: 2 },
+      difficulty: 1,
+      provider: LLM_PROVIDERS.rules,
+      questions: [questionInput(article.id), questionInput(article.id)],
+    });
+
+    expect(countQuestions(empty.id)).toBe(0);
+    expect(countQuestions(filled.id)).toBe(2);
   });
 
   it("removes the sets, quizzes and questions with their topic", () => {
