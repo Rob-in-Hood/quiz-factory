@@ -154,6 +154,58 @@ export const LLM_PROVIDERS = {
 
 export type LlmProvider = (typeof LLM_PROVIDERS)[keyof typeof LLM_PROVIDERS];
 
+/** The five quiz strategies: every one of them becomes one quiz of a set. */
+export const QUIZ_STRATEGIES = {
+  guessByImage: "guess_by_image",
+  leadFacts: "lead_facts",
+  clozeNumbers: "cloze_numbers",
+  trueOrMyth: "true_or_myth",
+  mixed: "mixed",
+} as const;
+
+export type QuizStrategy = (typeof QUIZ_STRATEGIES)[keyof typeof QUIZ_STRATEGIES];
+
+/** A set is pending while its run is in flight; failed keeps the stopping stage in generation_runs. */
+export const QUIZ_SET_STATUSES = {
+  pending: "pending",
+  ready: "ready",
+  failed: "failed",
+} as const;
+
+export type QuizSetStatus = (typeof QUIZ_SET_STATUSES)[keyof typeof QUIZ_SET_STATUSES];
+
+/** Who wrote a stored question: the generator or an editor. */
+export const QUESTION_ORIGINS = {
+  generated: "generated",
+  editor: "editor",
+} as const;
+
+export type QuestionOrigin = (typeof QUESTION_ORIGINS)[keyof typeof QUESTION_ORIGINS];
+
+/** Whether an editor has changed a stored question since it was generated. */
+export const QUESTION_STATES = {
+  generated: "generated",
+  edited: "edited",
+} as const;
+
+export type QuestionState = (typeof QUESTION_STATES)[keyof typeof QUESTION_STATES];
+
+/** Whether an editor has changed a quiz; readiness answers whether it may be published. */
+export const QUIZ_GENERATION_STATES = {
+  generated: "generated",
+  edited: "edited",
+} as const;
+
+export type QuizGenerationState =
+  (typeof QUIZ_GENERATION_STATES)[keyof typeof QUIZ_GENERATION_STATES];
+
+export const QUIZ_READINESS = {
+  draft: "draft",
+  ready: "ready",
+} as const;
+
+export type QuizReadiness = (typeof QUIZ_READINESS)[keyof typeof QUIZ_READINESS];
+
 /** Rules generation: plain code, no model, works offline in milliseconds. */
 export const RULES = {
   /** Questions in one quiz; the editor's validation needs at least three. */
@@ -252,6 +304,28 @@ export const RUN_STAGES = {
 } as const;
 
 export type RunStage = (typeof RUN_STAGES)[keyof typeof RUN_STAGES];
+
+/** A stage of a run: `ok` keeps the time it took, a failed stage keeps the reason. */
+export const RUN_STATUSES = {
+  ok: "ok",
+  failed: "failed",
+} as const;
+
+export type RunStatus = (typeof RUN_STATUSES)[keyof typeof RUN_STATUSES];
+
+/** Why a generation run stopped; the screen names the stage and the reason in Russian. */
+export const GENERATION_ERROR_REASONS = {
+  provider: "provider",
+  topicMissing: "topic_missing",
+  noArticle: "no_article",
+  shortText: FACT_REJECTION_REASONS.short_text,
+  noFacts: FACT_REJECTION_REASONS.no_facts,
+  noQuestions: "no_questions",
+  mediaMissing: "media_missing",
+} as const;
+
+export type GenerationErrorReason =
+  (typeof GENERATION_ERROR_REASONS)[keyof typeof GENERATION_ERROR_REASONS];
 
 export const ERROR_KINDS = {
   config: "config",

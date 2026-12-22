@@ -98,13 +98,15 @@ quiz-factory/
 │  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend, media and toast rules
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
-│  ├─ db/{migrations/,migrate.ts,client.ts,repo.ts}
+│  ├─ db/{migrations/,migrate.ts,client.ts,sql.ts,settings.ts,topics.ts,materials.ts,
+│  │       facts.ts,quizzes.ts,runs.ts,repo.ts}   # repo.ts re-exports the modules above
 │  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts,source-keys.mjs}
 │  ├─ feed.ts                            # ranking → rules → snapshot
 │  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
 │  ├─ format.ts                          # numbers, dates and source links as text
 │  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,gate.ts,pipeline.ts,
+│  │            quizzes.ts,run.ts,error.ts,
 │  │            providers/{types.ts,shared.ts,rules.ts,
 │  │                       pollinations.ts,pollinations-prompt.ts,pollinations-answer.ts}}
 │  ├─ adapt/{state.ts,signals.ts,select.ts}
@@ -252,7 +254,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
 - [x] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
 - [x] accuracy gate, rejection and fallback to `rules`
-- [ ] `pipeline.ts`: five quizzes, `generation_runs` written per stage
+- [x] `pipeline.ts`: five quizzes, `generation_runs` written per stage
 - [ ] topic screen: generation, progress across the five quizzes, statuses, facts
 - [ ] editor: edit question and options, save, `state: edited`, `readiness: ready`, validation
 

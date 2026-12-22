@@ -6,6 +6,9 @@ import type {
   QuestionMechanic,
 } from "../../consts";
 import type { Fact, TopicMedia } from "../../db/repo";
+import type { AiUsage } from "../../types";
+
+export type { AiUsage };
 
 /** One answer option: the editor edits the text, the player checks `isCorrect`. */
 export type QuestionOptionDraft = {
@@ -26,13 +29,6 @@ export type QuestionDraft = {
   /** Who wrote the wording: `pollinations` or the instant `rules` fallback. */
   provider: LlmProvider;
   options: QuestionOptionDraft[];
-};
-
-/** Token counts Pollinations reported for one reply; stored with the generation run. */
-export type AiUsage = {
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
 };
 
 /** One quiz and who wrote it: `fallback` names why rules answered when the AI did not. */
