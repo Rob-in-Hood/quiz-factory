@@ -3,8 +3,8 @@
 > Living document. The main reference for every task.
 > Rule: update the statuses in §8 after each closed stage.
 
-- **Updated:** 2026-12-15
-- **Current stage:** M2 — generation and editor (not started)
+- **Updated:** 2026-12-22
+- **Current stage:** M2 — generation and editor (in progress)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -246,8 +246,8 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** the feed shows at least 10 real topics with views and trend; every image shows license, author and link; with the network disabled the fixture path works.
 
-### M2 — Generation and editor `☐`
-- [ ] `facts.ts`: fact extraction and typing with snippets
+### M2 — Generation and editor `◐`
+- [x] `facts.ts`: fact extraction and typing with snippets
 - [ ] `providers/rules.ts`: cloze, true-or-myth, guess-by-image; distractors
 - [ ] `providers/pollinations.ts`: request, zod schema, `402` + `Retry-After` handling, cache, instant fallback to `rules`, provider mark on the question
 - [ ] accuracy gate, rejection and fallback to `rules`
