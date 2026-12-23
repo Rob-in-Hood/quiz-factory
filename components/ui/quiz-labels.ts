@@ -2,9 +2,11 @@ import {
   LLM_PROVIDERS,
   QUESTION_MECHANICS,
   QUIZ_READINESS,
+  QUIZ_STRATEGIES,
   type LlmProvider,
   type QuestionMechanic,
   type QuizReadiness,
+  type QuizStrategy,
 } from "../../lib/consts";
 
 /** Labels shared by the topic screen and the editor, so one quiz reads the same on both. */
@@ -25,3 +27,14 @@ export const READINESS_LABELS: Record<QuizReadiness, string> = {
 };
 
 export const DIFFICULTY_LABELS: Record<number, string> = { 1: "лёгкая", 2: "средняя", 3: "сложная" };
+
+const FLAT_SCORING_RULE = "1 балл за каждый верный ответ.";
+
+/** The scoring rule of each quiz strategy as the result screen prints it. */
+export const SCORING_RULE_LABELS: Record<QuizStrategy, string> = {
+  [QUIZ_STRATEGIES.guessByImage]: FLAT_SCORING_RULE,
+  [QUIZ_STRATEGIES.leadFacts]: FLAT_SCORING_RULE,
+  [QUIZ_STRATEGIES.clozeNumbers]: FLAT_SCORING_RULE,
+  [QUIZ_STRATEGIES.trueOrMyth]: FLAT_SCORING_RULE,
+  [QUIZ_STRATEGIES.mixed]: "1 балл за верный ответ и ещё 0,5, если вопрос сложнее текущей цели.",
+};

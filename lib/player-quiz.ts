@@ -63,7 +63,7 @@ export function loadPlayerQuiz(quizId: number): PlayerQuiz | null {
   });
 
   return {
-    quiz: { id: quiz.id, title: quiz.title, difficulty: quiz.difficulty },
+    quiz: { id: quiz.id, title: quiz.title, difficulty: quiz.difficulty, strategy: quiz.strategy },
     topic: { id: topic.id, title: topic.title },
     adaptation: readAdaptationParams(),
     questions,
