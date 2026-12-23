@@ -221,6 +221,14 @@ export const QUIZ_VALIDATION_ISSUES = {
 export type QuizValidationIssue =
   (typeof QUIZ_VALIDATION_ISSUES)[keyof typeof QUIZ_VALIDATION_ISSUES];
 
+/** Scoring: a correct answer is worth one point; the mixed quiz adds a half-point above the target difficulty. */
+export const SCORING = {
+  basePoints: 1,
+  aboveDifficultyBonus: 0.5,
+  /** An attempt is shown as a share of the maximum it could earn. */
+  percentScale: 100,
+} as const;
+
 /** Rules generation: plain code, no model, works offline in milliseconds. */
 export const RULES = {
   /** Questions in one quiz; the editor's validation needs at least three. */
