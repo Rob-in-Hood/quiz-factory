@@ -57,6 +57,24 @@ export function formatRankingDate(iso: string): string {
   return day === null ? iso : `${day.day} ${MONTHS[day.month - 1]} ${day.year}`;
 }
 
+/** `2026-12-23T10:05:00.000Z` → `23 декабря 2026, 10:05 UTC`: the stored timestamp is UTC. */
+export function formatTimestamp(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (!match) return iso;
+
+  const month = Number(match[2]);
+  if (month < 1 || month > MONTHS.length) return iso;
+
+  return `${Number(match[3])} ${MONTHS[month - 1]} ${match[1]}, ${match[4]}:${match[5]} UTC`;
+}
+
+/** `1` → `+1`, a negative value gets a real minus sign, `0` stays bare. */
+export function formatSigned(value: number): string {
+  const text = formatPoints(value);
+  if (value > 0) return `+${text}`;
+  return text.replace("-", "−");
+}
+
 /** `1–7 дек`: the days a sparkline covers, so the line and the numbers cannot disagree. */
 export function formatDayRange(dates: readonly string[]): string {
   const first = dates.length > 0 ? parseIsoDay(dates[0]) : null;

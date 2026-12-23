@@ -64,6 +64,12 @@ export function QuizResultView({ quizId, strategy, questions }: Props) {
         >
           Сыграть ещё раз
         </Link>
+        <Link
+          href="/adaptation"
+          className="self-start rounded-ticket border border-line px-4 py-2 text-sm font-semibold text-ink transition ease-snappy hover:border-accent"
+        >
+          Адаптация →
+        </Link>
       </Panel>
 
       <section className="flex flex-col gap-4">

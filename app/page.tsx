@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { FeedSkeleton } from "@/components/feed/feed-skeleton";
 import { TopicCard } from "@/components/feed/topic-card";
@@ -31,8 +32,14 @@ export default function TopicFeedPage() {
         </Suspense>
       </section>
 
-      <footer className="mt-auto border-t border-line pt-4 text-xs text-muted">
-        Источники: Википедия · Викисклад
+      <footer className="mt-auto flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-4 text-xs text-muted">
+        <span>Источники: Википедия · Викисклад</span>
+        <Link
+          href="/adaptation"
+          className="underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
+        >
+          Адаптация →
+        </Link>
       </footer>
     </main>
   );
