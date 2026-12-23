@@ -279,6 +279,11 @@ export const ADAPTATION_REASONS = {
 
 export type AdaptationReason = (typeof ADAPTATION_REASONS)[keyof typeof ADAPTATION_REASONS];
 
+/** How many newest entries of the adaptation log the `/adaptation` screen shows. */
+export const ADAPTATION_EVENTS = {
+  limit: 50,
+} as const;
+
 /** Rules generation: plain code, no model, works offline in milliseconds. */
 export const RULES = {
   /** Questions in one quiz; the editor's validation needs at least three. */
