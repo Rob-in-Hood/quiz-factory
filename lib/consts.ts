@@ -244,9 +244,13 @@ export const ADAPTATION = {
   difficultyBias: 0,
   difficultyBiasMin: -1,
   difficultyBiasMax: 1,
+  /** The editor loop moves the weight of every mechanic and source section from this value. */
+  weightStart: 1,
+  weightMin: 0.3,
+  weightMax: 2,
 } as const;
 
-/** The scopes of `adaptation_state`: the player loop reads the global parameters. */
+/** The scopes of `adaptation_state`: global holds the player loop, mechanic and source the weights. */
 export const ADAPTATION_SCOPES = {
   global: "global",
   mechanic: "mechanic",
