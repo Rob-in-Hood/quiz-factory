@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-23
-- **Current stage:** M3 — playthrough and result (in progress)
+- **Current stage:** M4 — adaptation (not started)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -58,6 +58,7 @@
 | Player types live in `lib/player.ts` without Node imports, the loader in `lib/player-quiz.ts`; the quiz row on the topic page carries an «Играть →» link next to the editor title link | the client component reads the types, and a Node import in a module the client touches broke the bundle before (`node:path` in `consts.ts`); a screen that lists quizzes has to lead to the player, as it leads to the editor since M2 | `pnpm build` compiled `/play/[quizId]`; the topic page run showed the «Играть →» link on the saved quiz (`/play/1`) |
 | Player adaptation loop: the next question is the unused one nearest to the target difficulty. An attempt starts at `ability_start`; two correct answers in a row raise the ability by `step_up` and a mistake lowers it by `step_down`, both restarting the streak; `difficulty_bias` moves the target. The parameters are read from the global scope of `adaptation_state` and a missing row keeps the §6.4 default; the ability, the target and the stored `difficulty_bias` are clamped to their bounds. A generated quiz stores one difficulty for all of its questions, so the order changes only when the questions differ | the player loop is the difficulty target, and the screen runs it from the one read it already has; the streak restarts after a step, so one answer cannot drift the target; the editor weights and the writing of `adaptation_state` stay in M4 | `lib/adapt/select.test.ts` 12 tests and `lib/adapt/state.test.ts` 5 tests, `lib/player-quiz.test.ts` 5 (361 total), `pnpm build` passes (`/play/[quizId]` 3.77 kB, 115 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules` and the five questions of «Хардкор» given difficulties 1, 2, 3, 3, 2: the run asked them in the order 2 → 2 → 3 → 1 → 3 with «Сложность:» medium, medium, hard, easy, hard; a wrong answer on the hard question sent the next one to easy; «Сыграть ещё раз» restarted from the medium question; `/play/1` with equal difficulties kept the stored order; `scrollWidth = innerWidth = 360` at 360 px; the generated quizzes in `data/quiz-factory.db` hold five questions of one difficulty each |
 | The result screen at `/play/[quizId]/result` reads the run the player kept in `sessionStorage`: «Завершить» stores `{quizId, answers}` — each answer's option, the target difficulty it was asked at and the time spent — and opens the page; the page scores the run with `summarizeAttempt` and reviews every question with the chosen and the correct option, the per-answer points, the quote, the source link and the picture credit; a page without a stored run of that quiz shows «Результат не найден» and offers the playthrough; the stored entry is checked by a small guard in `lib/player-run.ts`, not by zod; the picture credit moved to `components/player/media-credit.tsx` for the player and the review | the screen has to print the score by the mechanic rule and review the answers the player actually gave, while the `attempts` tables belong to the next subtask, so the browser keeps the run for the session; zod put 25 kB into the player bundle (140 kB against 117 kB First Load JS) | `lib/result.test.ts` 6 tests and `lib/player-run.test.ts` 6 tests, `lib/format.test.ts` 3 added, `lib/player-quiz.test.ts` carries the strategy (376 tests green), `pnpm build` passes (`/play/[quizId]` 3.56 kB, `/play/[quizId]/result` 2.94 kB, 117 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: «Разминка» answered right, wrong, right, right, wrong showed «60%», «3 из 5 баллов · верных ответов: 3 из 5», «Правило начисления: 1 балл за каждый верный ответ.», five cards with «Верно»/«Неверно», «+1 балл»/«0 баллов», the quote and the source link; a reload kept the result; «Сыграть ещё раз» returned to «Вопрос 1 из 5»; «Хардкор» with four right answers and one mistake showed «86%», «6 из 7 баллов», the mixed rule and «+1,5 балла» on the correct cards, and the picture question showed its file with the credit; `/play/1/result` with the run of quiz 5 showed «Результат не найден»; `/play/999/result` and `/play/abc/result` answered `404`; `scrollWidth = innerWidth = 360` at 360 px and 1280 px |
+| A finished playthrough becomes an attempt when the player presses «Завершить»: the browser sends the quiz, the chosen question and option, the time spent and the start and finish times to `finishAttemptAction`, and the server recomputes the correctness, the target difficulty of every answer, the score, the accuracy and `final_difficulty` from the stored quiz and the global `adaptation_state`, then writes one `attempts` row and its `attempt_answers` rows in the order the answers were given; a question or option outside the quiz, an empty run and a finish before the start are refused. The result screen still reads the browser run, so a failed record shows a toast with «Повторить» and the result opens anyway | the browser cannot be trusted with correctness or difficulty, and the target comes from the same player loop the screen runs; only a finished run is stored, so an abandoned attempt needs no row; the result screen already has the run at hand, and the player accuracy signal reads `attempts` in M4 | `lib/db/attempts.test.ts` 3 tests, `lib/attempt.test.ts` 5 tests (384 total), `pnpm build` passes (`/play/[quizId]` 3.62 kB, 118 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules` and the five-question «Разминка» of «Зимнее солнцестояние»: answers wrong, right, right, right, wrong showed «60%» and «3 из 5 баллов · верных ответов: 3 из 5», and the database held one attempt with `score = 3, total = 5, accuracy = 0.6, final_difficulty = 1` and five answers with `is_correct` 0, 1, 1, 1, 0 and `difficulty_at` 2, 1, 1, 2, 2; an edit of question 1 appeared in the next playthrough («[правка]») and its attempt held `score = 2, accuracy = 0.4` with `difficulty_at` 2, 2, 1, 1, 1; `scrollWidth = innerWidth = 360` at 360 px |
 
 ## 3. Stack and versions
 
@@ -108,7 +109,7 @@ quiz-factory/
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
 │  ├─ db/{migrations/,migrate.ts,client.ts,sql.ts,settings.ts,topics.ts,materials.ts,
-│  │       facts.ts,quiz-sets.ts,quizzes.ts,questions.ts,runs.ts,repo.ts}   # repo.ts re-exports the modules above
+│  │       facts.ts,quiz-sets.ts,quizzes.ts,questions.ts,attempts.ts,runs.ts,repo.ts}   # repo.ts re-exports the modules above
 │  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts,source-keys.mjs}
 │  ├─ feed.ts                            # ranking → rules → snapshot
 │  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
@@ -118,6 +119,7 @@ quiz-factory/
 │  ├─ player-quiz.ts                     # player page: quiz, questions, source links and file credits
 │  ├─ player-run.ts                      # the finished run the browser keeps for the result screen
 │  ├─ result.ts                          # score by the quiz strategy and the review of every answer
+│  ├─ attempt.ts                         # records a finished run as an attempt with its score and answers
 │  ├─ format.ts                          # numbers, dates and source links as text
 │  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,gate.ts,pipeline.ts,
@@ -275,12 +277,12 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** five different quizzes are created for a topic; every question shows its source and quote; edits survive a reload; on failure the failed stage is visible with a Retry button.
 
-### M3 — Playthrough and result `◐`
+### M3 — Playthrough and result `☑`
 - [x] `scoring.ts` + tests
 - [x] player: one question at a time, media, difficulty indicator, feedback
 - [x] adaptive selection of the next question from `adaptation_state`
 - [x] result screen: score, mechanic rule, review, source links
-- [ ] `attempts` / `attempt_answers` recording
+- [x] `attempts` / `attempt_answers` recording
 
 **Acceptance:** a quiz can be played to the end; the score matches the mechanic rule; an edited question appears in the next playthrough.
 
