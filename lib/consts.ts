@@ -229,6 +229,41 @@ export const SCORING = {
   percentScale: 100,
 } as const;
 
+/** Adaptation: the player loop moves the target difficulty; the editor loop moves the weights. */
+export const ADAPTATION = {
+  /** Start of every attempt; the ability and the target difficulty stay on the 1..3 scale of question difficulty. */
+  abilityStart: 2,
+  levelMin: 1,
+  levelMax: 3,
+  /** Two correct answers in a row raise the ability by this step. */
+  stepUp: 1,
+  correctStreakForStepUp: 2,
+  /** One mistake lowers the ability by this signed step. */
+  stepDown: -1,
+  /** The accuracy across finished attempts moves the target by this bias. */
+  difficultyBias: 0,
+  difficultyBiasMin: -1,
+  difficultyBiasMax: 1,
+} as const;
+
+/** The scopes of `adaptation_state`: the player loop reads the global parameters. */
+export const ADAPTATION_SCOPES = {
+  global: "global",
+  mechanic: "mechanic",
+  source: "source",
+  quiz: "quiz",
+} as const;
+
+export type AdaptationScope = (typeof ADAPTATION_SCOPES)[keyof typeof ADAPTATION_SCOPES];
+
+/** The `adaptation_state` keys of the parameters the player reads. */
+export const ADAPTATION_KEYS = {
+  abilityStart: "ability_start",
+  stepUp: "step_up",
+  stepDown: "step_down",
+  difficultyBias: "difficulty_bias",
+} as const;
+
 /** Rules generation: plain code, no model, works offline in milliseconds. */
 export const RULES = {
   /** Questions in one quiz; the editor's validation needs at least three. */

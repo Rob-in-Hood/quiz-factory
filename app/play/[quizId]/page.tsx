@@ -51,7 +51,7 @@ export default async function PlayPage({ params }: { params: Promise<{ quizId: s
   const view = result.data;
   if (view === null) notFound();
 
-  const { quiz, topic, questions } = view;
+  const { quiz, topic, adaptation, questions } = view;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-8 sm:py-16">
@@ -85,7 +85,7 @@ export default async function PlayPage({ params }: { params: Promise<{ quizId: s
           </p>
         </Panel>
       ) : (
-        <QuizPlayer questions={questions} />
+        <QuizPlayer questions={questions} adaptation={adaptation} />
       )}
     </main>
   );

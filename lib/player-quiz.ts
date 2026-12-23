@@ -1,3 +1,4 @@
+import { readAdaptationParams } from "./adapt/state";
 import {
   getQuiz,
   getQuizSet,
@@ -14,7 +15,7 @@ import type {
   PlayerSource,
 } from "./player";
 
-/** Reads the quiz with its topic, questions, source links and file credits: all the player renders. */
+/** Reads the quiz with its topic, questions, sources, file credits and adaptation parameters. */
 export function loadPlayerQuiz(quizId: number): PlayerQuiz | null {
   const quiz = getQuiz(quizId);
   if (!quiz) return null;
@@ -64,6 +65,7 @@ export function loadPlayerQuiz(quizId: number): PlayerQuiz | null {
   return {
     quiz: { id: quiz.id, title: quiz.title, difficulty: quiz.difficulty },
     topic: { id: topic.id, title: topic.title },
+    adaptation: readAdaptationParams(),
     questions,
   };
 }
