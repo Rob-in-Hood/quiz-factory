@@ -198,6 +198,12 @@ function QuizRow({ quiz }: { quiz: TopicQuiz }) {
         {READINESS_LABELS[quiz.readiness]}
         {edited ? " · изменён" : ""}
       </span>
+      <Link
+        href={`/play/${quiz.id}`}
+        className="text-xs font-semibold text-accent underline-offset-4 transition-colors ease-snappy hover:underline"
+      >
+        Играть →
+      </Link>
     </li>
   );
 }

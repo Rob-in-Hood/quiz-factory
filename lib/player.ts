@@ -1,0 +1,42 @@
+/** The player view: one quiz with its questions and the proof each feedback cites. No Node imports: the player screen reads these types too. */
+
+/** An answer option as the player offers it. */
+export type PlayerOption = {
+  id: number;
+  text: string;
+  isCorrect: boolean;
+};
+
+/** The source a feedback panel links to. */
+export type PlayerSource = {
+  title: string;
+  url: string;
+};
+
+/** A gallery file a question shows: the credit waits for the answer, so the player keeps it here. */
+export type PlayerMedia = {
+  filePageUrl: string;
+  thumbUrl: string;
+  caption: string | null;
+  author: string | null;
+  license: string | null;
+};
+
+/** One question of the player: the prompt, the options and the quote the feedback shows. */
+export type PlayerQuestion = {
+  id: number;
+  prompt: string;
+  /** The article sentence that proves the answer; null when the question lost its quote. */
+  quote: string | null;
+  difficulty: number;
+  source: PlayerSource | null;
+  media: PlayerMedia | null;
+  options: PlayerOption[];
+};
+
+/** The player page: the quiz, its topic and every question in the order it is asked. */
+export type PlayerQuiz = {
+  quiz: { id: number; title: string; difficulty: number };
+  topic: { id: number; title: string };
+  questions: PlayerQuestion[];
+};
