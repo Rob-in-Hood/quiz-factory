@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-23
-- **Current stage:** M3 — playthrough and result (not started)
+- **Current stage:** M3 — playthrough and result (in progress)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -266,8 +266,8 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** five different quizzes are created for a topic; every question shows its source and quote; edits survive a reload; on failure the failed stage is visible with a Retry button.
 
-### M3 — Playthrough and result `☐`
-- [ ] `scoring.ts` + tests
+### M3 — Playthrough and result `◐`
+- [x] `scoring.ts` + tests
 - [ ] player: one question at a time, media, difficulty indicator, feedback
 - [ ] adaptive selection of the next question from `adaptation_state`
 - [ ] result screen: score, mechanic rule, review, source links
