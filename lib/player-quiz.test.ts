@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LLM_PROVIDERS, QUESTION_MECHANICS, QUIZ_STRATEGIES } from "./consts";
+import { ADAPTATION_SCOPES, LLM_PROVIDERS, QUESTION_MECHANICS, QUIZ_STRATEGIES } from "./consts";
+import { getDb } from "./db/client";
 import {
   createQuizSet,
   saveFeed,
@@ -57,6 +58,12 @@ describe("loadPlayerQuiz", () => {
     expect(view).not.toBeNull();
     expect(view?.quiz).toEqual({ id: quiz.id, title: "Хардкор", difficulty: 3 });
     expect(view?.topic).toEqual({ id: topicId, title: "Тема" });
+    expect(view?.adaptation).toEqual({
+      abilityStart: 2,
+      stepUp: 1,
+      stepDown: -1,
+      difficultyBias: 0,
+    });
     expect(view?.questions.map((question) => question.prompt)).toEqual([
       "Вопрос 1",
       "Вопрос 2",
@@ -102,6 +109,20 @@ describe("loadPlayerQuiz", () => {
     saveTopicMedia(topicId, [], null);
 
     expect(loadPlayerQuiz(quiz.id)?.questions[0]?.media).toBeNull();
+  });
+
+  it("carries the player-loop parameters stored in adaptation_state", () => {
+    const { quiz } = seedQuiz(1);
+    getDb()
+      .prepare("INSERT INTO adaptation_state (key, scope, value_json, updated_at) VALUES (?, ?, ?, ?)")
+      .run("difficulty_bias", ADAPTATION_SCOPES.global, "-1", FETCHED_AT);
+
+    expect(loadPlayerQuiz(quiz.id)?.adaptation).toEqual({
+      abilityStart: 2,
+      stepUp: 1,
+      stepDown: -1,
+      difficultyBias: -1,
+    });
   });
 
   it("returns null for a quiz that does not exist", () => {

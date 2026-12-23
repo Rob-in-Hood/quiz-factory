@@ -1,4 +1,5 @@
 /** The player view: one quiz with its questions and the proof each feedback cites. No Node imports: the player screen reads these types too. */
+import type { AdaptationParams } from "./adapt/select";
 
 /** An answer option as the player offers it. */
 export type PlayerOption = {
@@ -34,9 +35,11 @@ export type PlayerQuestion = {
   options: PlayerOption[];
 };
 
-/** The player page: the quiz, its topic and every question in the order it is asked. */
+/** The player page: the quiz, its topic, the player-loop parameters and every question the player may ask. */
 export type PlayerQuiz = {
   quiz: { id: number; title: string; difficulty: number };
   topic: { id: number; title: string };
+  /** Read from `adaptation_state`; the screen picks the next question by these values. */
+  adaptation: AdaptationParams;
   questions: PlayerQuestion[];
 };

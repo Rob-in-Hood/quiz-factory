@@ -2,6 +2,14 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import {
+  initialProgress,
+  pickNextQuestion,
+  recordAnswer,
+  targetDifficulty,
+  type AdaptationParams,
+  type PlayerProgress,
+} from "../../lib/adapt/select";
 import type { PlayerMedia, PlayerOption, PlayerQuestion } from "../../lib/player";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
@@ -10,37 +18,58 @@ const DIFFICULTY_LEVELS = [1, 2, 3];
 
 type Props = {
   questions: readonly PlayerQuestion[];
+  adaptation: AdaptationParams;
 };
 
 /** One question at a time: options, immediate feedback with its source, and the way to the next one. */
-export function QuizPlayer({ questions }: Props) {
-  const [index, setIndex] = useState(0);
+export function QuizPlayer({ questions, adaptation }: Props) {
+  // The next question is the unused one nearest to the target difficulty of the player loop.
+  const [progress, setProgress] = useState<PlayerProgress>(() => initialProgress(adaptation));
+  const [askedIds, setAskedIds] = useState<readonly number[]>([]);
+  const [current, setCurrent] = useState<PlayerQuestion | null>(() =>
+    pickNextQuestion(questions, targetDifficulty(initialProgress(adaptation), adaptation)),
+  );
   const [chosenId, setChosenId] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
 
   function choose(optionId: number): void {
+    const chosen = current?.options.find((option) => option.id === optionId);
+    if (chosen === undefined) return;
+
     setChosenId(optionId);
+    setProgress(recordAnswer(progress, chosen.isCorrect, adaptation));
   }
 
   function next(): void {
-    if (index + 1 >= questions.length) {
+    if (current === null) return;
+
+    const asked = [...askedIds, current.id];
+    const remaining = questions.filter((question) => !asked.includes(question.id));
+    const following = pickNextQuestion(remaining, targetDifficulty(progress, adaptation));
+
+    setAskedIds(asked);
+    setChosenId(null);
+
+    if (following === null) {
+      setCurrent(null);
       setFinished(true);
       return;
     }
 
-    setIndex(index + 1);
-    setChosenId(null);
+    setCurrent(following);
   }
 
   function restart(): void {
-    setIndex(0);
+    const start = initialProgress(adaptation);
+
+    setProgress(start);
+    setAskedIds([]);
     setChosenId(null);
     setFinished(false);
+    setCurrent(pickNextQuestion(questions, targetDifficulty(start, adaptation)));
   }
 
-  const question = questions[index];
-
-  if (finished || question === undefined) {
+  if (finished || current === null) {
     return (
       <Panel as="section" className="flex flex-col gap-4 p-5 sm:p-6">
         <p className="text-xs font-medium uppercase tracking-widest text-accent">Готово</p>
@@ -61,10 +90,12 @@ export function QuizPlayer({ questions }: Props) {
     );
   }
 
+  const question = current;
   const chosen = question.options.find((option) => option.id === chosenId) ?? null;
   const correct = question.options.find((option) => option.isCorrect) ?? null;
   const answered = chosen !== null;
   const isCorrect = chosen?.isCorrect === true;
+  const index = askedIds.length;
   const last = index + 1 >= questions.length;
 
   return (
