@@ -1,6 +1,6 @@
 # Quiz Factory
 
-Prototype of a quiz factory: popular topics from real sources, five generated quizzes per topic, three question mechanics, and adaptation driven by editor and player actions.
+Prototype of a quiz factory: popular topics from real sources, five generated quizzes per topic, three question mechanics, and adaptation driven by the player's answers.
 
 Current stage: **M2 — generation and editor** (not started). M1 — sources and popularity is closed; the stages, decisions and acceptance criteria live in [`docs/plan.md`](docs/plan.md).
 

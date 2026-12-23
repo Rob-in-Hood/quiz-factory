@@ -1,14 +1,5 @@
 /** Reads and writes adaptation parameters in `adaptation_state`; a missing row keeps its default. */
-import {
-  ADAPTATION,
-  ADAPTATION_KEYS,
-  ADAPTATION_SCOPES,
-  FACT_SECTIONS,
-  QUESTION_MECHANICS,
-  type AdaptationScope,
-  type FactSection,
-  type QuestionMechanic,
-} from "../consts";
+import { ADAPTATION, ADAPTATION_KEYS, ADAPTATION_SCOPES, type AdaptationScope } from "../consts";
 import { getDb } from "../db/client";
 import { asText } from "../db/sql";
 import type { AdaptationParams } from "./select";
@@ -22,7 +13,7 @@ type ParamSpec = {
   max?: number;
 };
 
-/** The player loop keeps global parameters; the editor loop keeps mechanic and source weights. */
+/** The player loop keeps every adaptation parameter. */
 const PARAMS: readonly ParamSpec[] = [
   {
     scope: ADAPTATION_SCOPES.global,
@@ -48,20 +39,7 @@ const PARAMS: readonly ParamSpec[] = [
     min: ADAPTATION.difficultyBiasMin,
     max: ADAPTATION.difficultyBiasMax,
   },
-  ...Object.values(QUESTION_MECHANICS).map((mechanic) =>
-    weightSpec(ADAPTATION_SCOPES.mechanic, mechanic),
-  ),
-  ...Object.values(FACT_SECTIONS).map((section) =>
-    weightSpec(ADAPTATION_SCOPES.source, section),
-  ),
 ];
-
-/** The player-loop parameters and the weights of the editor loop. */
-export type AdaptationState = {
-  params: AdaptationParams;
-  mechanicWeights: Record<QuestionMechanic, number>;
-  sourceWeights: Record<FactSection, number>;
-};
 
 /** A written parameter with the values before and after. */
 export type AdaptationChange = {
@@ -80,42 +58,15 @@ export type AdaptationWrite = {
   updatedAt?: string;
 };
 
-export function readAdaptationParams(): AdaptationParams {
-  return readAdaptationState().params;
-}
-
 /** Reads every parameter; a row that is not a known parameter is left alone. */
-export function readAdaptationState(): AdaptationState {
+export function readAdaptationParams(): AdaptationParams {
   const stored = readStoredValues();
 
   return {
-    params: {
-      abilityStart: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.abilityStart),
-      stepUp: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepUp),
-      stepDown: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepDown),
-      difficultyBias: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.difficultyBias),
-    },
-    mechanicWeights: {
-      [QUESTION_MECHANICS.multipleChoice]: readValue(
-        stored,
-        ADAPTATION_SCOPES.mechanic,
-        QUESTION_MECHANICS.multipleChoice,
-      ),
-      [QUESTION_MECHANICS.guessByImage]: readValue(
-        stored,
-        ADAPTATION_SCOPES.mechanic,
-        QUESTION_MECHANICS.guessByImage,
-      ),
-      [QUESTION_MECHANICS.trueOrMyth]: readValue(
-        stored,
-        ADAPTATION_SCOPES.mechanic,
-        QUESTION_MECHANICS.trueOrMyth,
-      ),
-    },
-    sourceWeights: {
-      [FACT_SECTIONS.lead]: readValue(stored, ADAPTATION_SCOPES.source, FACT_SECTIONS.lead),
-      [FACT_SECTIONS.body]: readValue(stored, ADAPTATION_SCOPES.source, FACT_SECTIONS.body),
-    },
+    abilityStart: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.abilityStart),
+    stepUp: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepUp),
+    stepDown: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepDown),
+    difficultyBias: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.difficultyBias),
   };
 }
 
@@ -170,16 +121,6 @@ function readValue(stored: readonly StoredValue[], scope: AdaptationScope, key: 
   const spec = specOf(scope, key);
   const found = stored.find((entry) => entry.scope === scope && entry.key === key);
   return clamp(spec, found?.value ?? spec.defaultValue);
-}
-
-function weightSpec(scope: AdaptationScope, key: string): ParamSpec {
-  return {
-    scope,
-    key,
-    defaultValue: ADAPTATION.weightStart,
-    min: ADAPTATION.weightMin,
-    max: ADAPTATION.weightMax,
-  };
 }
 
 function findSpec(scope: string, key: string): ParamSpec | undefined {
