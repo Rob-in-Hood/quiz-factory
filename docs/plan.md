@@ -54,6 +54,8 @@
 | Topic screen: one run builds all five quizzes, the wait shows five placeholders, and only the newest set names the failed stage | the pipeline has no per-quiz step to report, so the screen shows the five quizzes it is waiting for and then their statuses from the database; a stage row of `generation_runs` names a topic, not a set, so an older failed set keeps no stage instead of borrowing the newest run's | `lib/topic-quizzes.test.ts` 5 tests, `lib/db/quizzes.test.ts` and `lib/format.test.ts` extended, 316 tests green, `pnpm build` passes; live run on 2026-12-22 in a copy of the repository with `LLM_PROVIDER=rules`: five skeletons and «Собираем пять викторин» while the button waits, then a ready set with five quizzes, counts, provider and readiness, and the facts panel; `scrollWidth = innerWidth = 360` at 360 px |
 | Editor: the source quote and its link stay read-only; an editor changes the question wording, the option texts and which option is correct. A real change stamps `state: edited`, `generation_state: edited` and returns readiness to `draft`; a save that changes nothing leaves both untouched. «Ready to publish» passes three checks — at least 3 questions, every question sourced, exactly one correct option — and the action refuses otherwise with a validation error | the quote is the proof a question cites, so an editable quote would let a question drift from its source; a ready mark describes a checked text, so a changed quiz has to be checked again; a no-op save must not erase the difference between created and edited | `lib/editor.test.ts` 5 tests, `lib/editor-quiz.test.ts` 3, `lib/db/quizzes.test.ts` 5 added, `lib/errors.test.ts` 1 added (330 total); `pnpm build` passes (`/editor/[quizId]` 3.39 kB, 117 kB First Load JS); live check in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: a prompt and option edit was saved, a reload kept it, the database showed `questions.state = edited`, `quizzes.generation_state = edited`, `readiness = draft`; the ready mark with two questions was refused with «Викторина пока не готова к публикации»; with three questions it saved and the reload showed «готов к публикации»; editing a ready quiz returned it to draft; `/editor/1` answered `200`, `/editor/999` and `/editor/abc` answered `404`; `scrollWidth = innerWidth = 360` at 360 px |
 | The editor's «Перегенерировать набор» starts the same topic generation run as the topic screen and returns to the topic page on success; the current quiz stays in its set | a set is the unit the pipeline builds, so the editor reuses the topic generation instead of a second generator; the editor still gives a way to redo a weak quiz | live check in the same copy: the button started a new set for the topic and the failure came back as a toast with «Повторить»; the success path is the same `generateSetAction` verified by the topic screen run on 2026-12-22 |
+| The player shows one question at a time from one read of the quiz: the answer is evaluated in the browser, and the feedback shows the verdict, the correct option, the quote, the source link and the picture credit; the credit of the question picture appears only after the answer; questions keep the stored order and the last «Завершить» shows «Викторина пройдена» with «Сыграть ещё раз» | immediate feedback needs the correct option, the quote and the source at hand, so one read serves the whole run; a caption or a file page of the question picture names the topic, so the credit waits for the answer; the order and the ending stay simple until the adaptive selection and the result screen take those over | `lib/player-quiz.test.ts` 4 tests (order, source link, media credit, null without a file or a quiz), 343 tests green, `pnpm build` passes (`/play/[quizId]` 3.35 kB, 115 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: «Играть →» on the topic page led to `/play/1`; «Вопрос 1 из 2» and «Сложность: лёгкая» showed; a wrong option showed «Неверно», «Правильный ответ: …», the quote, the source link, the file credit and «Следующий вопрос»; a correct option showed «Верно»; «Завершить» showed «Викторина пройдена» and «Сыграть ещё раз» returned to question 1; a text quiz and «Верно или миф» rendered without a figure; an empty quiz showed «В викторине нет вопросов»; `/play/999` and `/play/abc` answered `404`; `scrollWidth = innerWidth = 360` at 360 px |
+| Player types live in `lib/player.ts` without Node imports, the loader in `lib/player-quiz.ts`; the quiz row on the topic page carries an «Играть →» link next to the editor title link | the client component reads the types, and a Node import in a module the client touches broke the bundle before (`node:path` in `consts.ts`); a screen that lists quizzes has to lead to the player, as it leads to the editor since M2 | `pnpm build` compiled `/play/[quizId]`; the topic page run showed the «Играть →» link on the saved quiz (`/play/1`) |
 
 ## 3. Stack and versions
 
@@ -96,6 +98,7 @@ quiz-factory/
 ├─ components/feed/           # topic card, sparkline, skeleton
 ├─ components/topic/          # the three numbers, sources, media gallery
 ├─ components/editor/         # question card, readiness checks and regenerate
+├─ components/player/         # question, difficulty meter and feedback
 ├─ components/ui/             # Panel (card surface), StatList (labelled values), ErrorPanel and RetryButton shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
@@ -109,6 +112,8 @@ quiz-factory/
 │  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
 │  ├─ editor.ts                          # readiness checks and editor types shared by screen and action
 │  ├─ editor-quiz.ts                     # editor page: quiz, topic, sources and gallery in one read
+│  ├─ player.ts                          # player types shared by the screen, without Node imports
+│  ├─ player-quiz.ts                     # player page: quiz, questions, source links and file credits
 │  ├─ format.ts                          # numbers, dates and source links as text
 │  ├─ sparkline.ts                       # geometry of the 7-day line
 │  ├─ generate/{facts.ts,templates.ts,distractors.ts,gate.ts,pipeline.ts,
@@ -268,7 +273,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 ### M3 — Playthrough and result `◐`
 - [x] `scoring.ts` + tests
-- [ ] player: one question at a time, media, difficulty indicator, feedback
+- [x] player: one question at a time, media, difficulty indicator, feedback
 - [ ] adaptive selection of the next question from `adaptation_state`
 - [ ] result screen: score, mechanic rule, review, source links
 - [ ] `attempts` / `attempt_answers` recording
