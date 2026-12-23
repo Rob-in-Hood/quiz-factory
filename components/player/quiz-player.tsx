@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { finishAttemptAction } from "../../app/play/actions";
 import {
   initialProgress,
   pickNextQuestion,
@@ -32,6 +33,8 @@ type RunState = {
   /** The target the current question was picked at; the mixed quiz pays extra above it. */
   target: number;
   current: PlayerQuestion | null;
+  /** When the run opened: the recorded attempt starts here. */
+  startedAt: number;
   askedAt: number;
   chosenId: number | null;
   answers: readonly PlayerAnswerRecord[];
@@ -40,13 +43,15 @@ type RunState = {
 function startRun(questions: readonly PlayerQuestion[], adaptation: AdaptationParams): RunState {
   const progress = initialProgress(adaptation);
   const target = targetDifficulty(progress, adaptation);
+  const now = Date.now();
 
   // The next question is the unused one nearest to the target difficulty of the player loop.
   return {
     progress,
     target,
     current: pickNextQuestion(questions, target),
-    askedAt: Date.now(),
+    startedAt: now,
+    askedAt: now,
     chosenId: null,
     answers: [],
   };
@@ -57,6 +62,7 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [state, setState] = useState<RunState>(() => startRun(questions, adaptation));
+  const [finishing, startFinishing] = useTransition();
 
   function choose(optionId: number): void {
     setState((current) => {
@@ -82,8 +88,29 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
     });
   }
 
+  async function finish(answers: readonly PlayerAnswerRecord[], startedAt: number): Promise<void> {
+    const payload = {
+      quizId,
+      startedAt,
+      finishedAt: Date.now(),
+      answers: answers.map((answer) => ({
+        questionId: answer.questionId,
+        optionId: answer.optionId,
+        msSpent: answer.msSpent,
+      })),
+    };
+
+    const result = await finishAttemptAction(payload);
+    if (!result.ok) {
+      toast.reportError(result.error, () => finishAttemptAction(payload));
+    }
+
+    // The result screen reads the browser copy, so a failed record still shows the score.
+    router.push(`/play/${quizId}/result`);
+  }
+
   function next(): void {
-    if (state.current === null || state.chosenId === null) return;
+    if (state.current === null || state.chosenId === null || finishing) return;
 
     const asked = new Set(state.answers.map((answer) => answer.questionId));
     const remaining = questions.filter((question) => !asked.has(question.id));
@@ -96,7 +123,7 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
           "Браузер не дал сохранить ответы. Пройдите викторину ещё раз.",
         );
       }
-      router.push(`/play/${quizId}/result`);
+      startFinishing(() => finish(state.answers, state.startedAt));
       return;
     }
 
@@ -203,10 +230,11 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
           )}
           <button
             type="button"
+            disabled={finishing}
             onClick={next}
-            className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90"
+            className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90 disabled:opacity-60"
           >
-            {last ? "Завершить" : "Следующий вопрос"}
+            {last ? (finishing ? "Сохраняем результат…" : "Завершить") : "Следующий вопрос"}
           </button>
         </div>
       ) : null}

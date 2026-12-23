@@ -80,12 +80,7 @@ export default async function EditorPage({ params }: { params: Promise<{ quizId:
         </p>
       </header>
 
-      <EditorControls
-        quizId={quiz.id}
-        topicId={topic.id}
-        readiness={quiz.readiness}
-        issues={issues}
-      />
+      <EditorControls quizId={quiz.id} readiness={quiz.readiness} issues={issues} />
 
       <section className="flex flex-col gap-4">
         <h2 className="font-secondary text-2xl leading-tight font-medium text-ink">Вопросы</h2>
@@ -96,7 +91,7 @@ export default async function EditorPage({ params }: { params: Promise<{ quizId:
               В викторине нет вопросов
             </h3>
             <p className="max-w-xl text-sm leading-relaxed text-muted">
-              Перегенерируйте набор для темы: новые вопросы появятся в новой викторине.
+              Сгенерируйте новый набор на странице темы: новые вопросы появятся в новой викторине.
             </p>
           </Panel>
         ) : (
