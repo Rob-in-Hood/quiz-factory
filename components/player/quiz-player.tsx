@@ -232,7 +232,7 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
             type="button"
             disabled={finishing}
             onClick={next}
-            className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90 disabled:opacity-60"
+            className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
           >
             {last ? (finishing ? "Сохраняем результат…" : "Завершить") : "Следующий вопрос"}
           </button>
@@ -275,5 +275,5 @@ function optionClasses(option: PlayerOption, chosenId: number | null): string {
   if (option.id === chosenId) {
     return `${base} border-accent bg-accent text-surface`;
   }
-  return `${base} border-line bg-surface text-muted opacity-70`;
+  return `${base} border-line bg-surface text-muted`;
 }

@@ -104,7 +104,7 @@ data/                  database, cache, fixtures (created on first run)
 docs/                  plan.md and the AI work history
 ```
 
-Visual language: a warm neutral canvas, white cards kept apart by a soft shadow rather than a border, one sans (Mulish) for text and one serif (Playfair Display) for headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-canvas`, `bg-surface`, `text-accent`, `rounded-card`, `shadow-card`, `font-secondary`, `ease-snappy`). The base layer sets the canvas background, ink text and the body font once, so screens do not repeat them on the body element. Contrast was measured, not guessed: ink 17.7:1, muted 5.4:1 and accent 6.0:1 on a card; the card itself differs from the canvas by 1.13:1, which is why it carries a shadow.
+Visual language: a warm neutral canvas, white cards kept apart by a soft shadow rather than a border, one sans (Mulish) for text and one serif (Playfair Display) for headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-canvas`, `bg-surface`, `text-accent`, `bg-accent-strong`, `rounded-card`, `shadow-card`, `font-secondary`, `ease-snappy`). The base layer sets the canvas background, ink text and the body font once, so screens do not repeat them on the body element. Contrast was measured, not guessed: ink 17.7:1, muted 5.4:1, accent 6.0:1 and accent-strong 7.1:1 on white — the hover fill of an accent action; the card itself differs from the canvas by 1.13:1, which is why it carries a shadow.
 
 ## Known limitations
 

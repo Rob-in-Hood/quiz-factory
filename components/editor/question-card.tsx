@@ -189,7 +189,7 @@ export function QuestionCard({ question, issues }: Props) {
         type="button"
         disabled={pending}
         onClick={run}
-        className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90 disabled:opacity-60"
+        className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
       >
         {pending ? "Сохраняем…" : "Сохранить вопрос"}
       </button>

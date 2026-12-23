@@ -74,7 +74,7 @@ export function EditorControls({ quizId, readiness, issues }: Props) {
           type="button"
           disabled={savingReadiness}
           onClick={runReadiness}
-          className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90 disabled:opacity-60"
+          className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
         >
           {savingReadiness ? "Сохраняем…" : readinessActionLabel}
         </button>

@@ -47,7 +47,7 @@ export function ResetControl() {
         type="button"
         disabled={resetting}
         onClick={runReset}
-        className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90 disabled:opacity-60"
+        className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
       >
         {resetting ? "Сбрасываем…" : "Сбросить адаптацию"}
       </button>
