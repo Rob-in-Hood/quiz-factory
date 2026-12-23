@@ -60,6 +60,27 @@ describe("listAdaptationEvents", () => {
     });
   });
 
+  it("returns a manual reset event with an empty payload", () => {
+    save({
+      before: -1,
+      after: 0,
+      reason: ADAPTATION_REASONS.manualReset,
+      trigger: ADAPTATION_TRIGGERS.reset,
+      payload: {},
+    });
+
+    const [event] = listAdaptationEvents();
+
+    expect(event).toMatchObject({
+      key: ADAPTATION_KEYS.difficultyBias,
+      before: -1,
+      after: 0,
+      reason: ADAPTATION_REASONS.manualReset,
+      trigger: ADAPTATION_TRIGGERS.reset,
+      payload: {},
+    });
+  });
+
   it("keeps the later row on top when two moves share a moment", () => {
     save({ before: 0, after: -1 });
     save({ before: -1, after: 0 });

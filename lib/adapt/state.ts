@@ -5,7 +5,7 @@ import { asText } from "../db/sql";
 import type { AdaptationParams } from "./select";
 
 /** Where a parameter lives, its default and the bounds it keeps. */
-type ParamSpec = {
+export type AdaptationParamSpec = {
   scope: AdaptationScope;
   key: string;
   defaultValue: number;
@@ -14,7 +14,7 @@ type ParamSpec = {
 };
 
 /** The player loop keeps every adaptation parameter. */
-const PARAMS: readonly ParamSpec[] = [
+export const ADAPTATION_PARAMS: readonly AdaptationParamSpec[] = [
   {
     scope: ADAPTATION_SCOPES.global,
     key: ADAPTATION_KEYS.abilityStart,
@@ -60,14 +60,23 @@ export type AdaptationWrite = {
 
 /** Reads every parameter; a row that is not a known parameter is left alone. */
 export function readAdaptationParams(): AdaptationParams {
-  const stored = readStoredValues();
-
   return {
-    abilityStart: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.abilityStart),
-    stepUp: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepUp),
-    stepDown: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepDown),
-    difficultyBias: readValue(stored, ADAPTATION_SCOPES.global, ADAPTATION_KEYS.difficultyBias),
+    abilityStart: readAdaptationValue(ADAPTATION_SCOPES.global, ADAPTATION_KEYS.abilityStart),
+    stepUp: readAdaptationValue(ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepUp),
+    stepDown: readAdaptationValue(ADAPTATION_SCOPES.global, ADAPTATION_KEYS.stepDown),
+    difficultyBias: readAdaptationValue(ADAPTATION_SCOPES.global, ADAPTATION_KEYS.difficultyBias),
   };
+}
+
+/** One parameter's effective value: the stored one clamped to its bounds, or its initial value. */
+export function readAdaptationValue(scope: AdaptationScope, key: string): number {
+  const spec = specOf(scope, key);
+  const row = getDb()
+    .prepare("SELECT value_json FROM adaptation_state WHERE scope = ? AND key = ?")
+    .get(spec.scope, spec.key);
+  if (row === undefined) return spec.defaultValue;
+
+  return clamp(spec, parseValue(asText(row.value_json), displayName(spec.scope, spec.key)));
 }
 
 /** Writes one parameter, clamped to its bounds, and reports the effective values before and after. */
@@ -97,37 +106,11 @@ export function writeAdaptationValue(input: AdaptationWrite): AdaptationChange {
   return { scope: spec.scope, key: spec.key, before, after };
 }
 
-/** One stored value; rows outside the known parameters stay untouched. */
-type StoredValue = { scope: string; key: string; value: number };
-
-function readStoredValues(): StoredValue[] {
-  const rows = getDb().prepare("SELECT scope, key, value_json FROM adaptation_state").all();
-
-  const stored: StoredValue[] = [];
-  for (const row of rows) {
-    const scope = asText(row.scope);
-    const key = asText(row.key);
-    if (findSpec(scope, key) === undefined) continue;
-    stored.push({
-      scope,
-      key,
-      value: parseValue(asText(row.value_json), displayName(scope, key)),
-    });
-  }
-  return stored;
+function findSpec(scope: string, key: string): AdaptationParamSpec | undefined {
+  return ADAPTATION_PARAMS.find((spec) => spec.scope === scope && spec.key === key);
 }
 
-function readValue(stored: readonly StoredValue[], scope: AdaptationScope, key: string): number {
-  const spec = specOf(scope, key);
-  const found = stored.find((entry) => entry.scope === scope && entry.key === key);
-  return clamp(spec, found?.value ?? spec.defaultValue);
-}
-
-function findSpec(scope: string, key: string): ParamSpec | undefined {
-  return PARAMS.find((spec) => spec.scope === scope && spec.key === key);
-}
-
-function specOf(scope: string, key: string): ParamSpec {
+function specOf(scope: string, key: string): AdaptationParamSpec {
   const spec = findSpec(scope, key);
   if (spec === undefined) {
     throw new TypeError(`Unknown adaptation parameter: ${displayName(scope, key)}`);
@@ -139,7 +122,7 @@ function displayName(scope: string, key: string): string {
   return `${scope}/${key}`;
 }
 
-function clamp(spec: ParamSpec, value: number): number {
+function clamp(spec: AdaptationParamSpec, value: number): number {
   if (spec.min !== undefined && value < spec.min) return spec.min;
   if (spec.max !== undefined && value > spec.max) return spec.max;
   return value;

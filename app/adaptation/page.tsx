@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EffectPanel } from "@/components/adaptation/effect-panel";
 import { EventLog } from "@/components/adaptation/event-log";
 import { ParametersPanel } from "@/components/adaptation/parameters-panel";
+import { ResetControl } from "@/components/adaptation/reset-control";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { loadAdaptation } from "@/lib/adaptation";
 import { runAction } from "@/lib/errors";
@@ -51,6 +52,7 @@ export default async function AdaptationPage() {
       <EffectPanel params={params} />
       <ParametersPanel params={params} />
       <EventLog events={events} />
+      <ResetControl />
     </main>
   );
 }
