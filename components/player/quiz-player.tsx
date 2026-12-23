@@ -17,6 +17,7 @@ import { savePlayerRun, type PlayerAnswerRecord } from "../../lib/player-run";
 import { useToast } from "../toast/toast-provider";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
+import { Skeleton } from "../ui/skeleton";
 import { MediaCredit } from "./media-credit";
 
 const DIFFICULTY_LEVELS = [1, 2, 3];
@@ -25,6 +26,7 @@ type Props = {
   quizId: number;
   questions: readonly PlayerQuestion[];
   adaptation: AdaptationParams;
+  loading?: boolean;
 };
 
 /** What one run keeps while it lasts: the player loop, the question in front of the player and the answers. */
@@ -58,7 +60,7 @@ function startRun(questions: readonly PlayerQuestion[], adaptation: AdaptationPa
 }
 
 /** One question at a time: options, immediate feedback with its source, and the way to the result. */
-export function QuizPlayer({ quizId, questions, adaptation }: Props) {
+export function QuizPlayer({ quizId, questions, adaptation, loading = false }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [state, setState] = useState<RunState>(() => startRun(questions, adaptation));
@@ -149,35 +151,47 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
   return (
     <Panel as="section" className="flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">
-          Вопрос {index + 1} из {questions.length}
-        </p>
-        <DifficultyMeter difficulty={question.difficulty} />
+        <Skeleton loading={loading} placeholder={`Вопрос ${index + 1} из ${questions.length}`}>
+          <p className="text-xs font-medium uppercase tracking-widest text-accent">
+            Вопрос {index + 1} из {questions.length}
+          </p>
+        </Skeleton>
+        <Skeleton loading={loading} placeholder="Сложность: лёгкая">
+          <DifficultyMeter difficulty={question.difficulty} />
+        </Skeleton>
       </div>
 
-      {question.media ? (
-        <figure className="flex flex-col gap-2">
-          <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-ticket bg-inset">
-            {/* The wiki serves a sized thumb from its own CDN; the Next proxy turned a slow file into a 504. */}
-            <Image
-              src={question.media.thumbUrl}
-              alt="Изображение к вопросу"
-              fill
-              unoptimized
-              className="object-cover"
-            />
-          </div>
-          {/* The credit waits for the answer: a caption or a file page would give the topic away. */}
-          {answered ? <MediaCredit media={question.media} /> : null}
-        </figure>
+      {loading || question.media ? (
+        <Skeleton loading={loading} shape="control">
+          {question.media ? (
+            <figure className="flex flex-col gap-2">
+              <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-ticket bg-inset">
+                {/* The wiki serves a sized thumb from its own CDN; the Next proxy turned a slow file into a 504. */}
+                <Image
+                  src={question.media.thumbUrl}
+                  alt="Изображение к вопросу"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
+              {/* The credit waits for the answer: a caption or a file page would give the topic away. */}
+              {answered ? <MediaCredit media={question.media} /> : null}
+            </figure>
+          ) : (
+            <div className="aspect-[4/3] w-full max-w-md rounded-ticket" />
+          )}
+        </Skeleton>
       ) : null}
 
-      <h2
-        id={`question-prompt-${question.id}`}
-        className="max-w-2xl font-secondary text-2xl leading-tight font-medium text-ink sm:text-3xl"
-      >
-        {question.prompt}
-      </h2>
+      <Skeleton loading={loading} placeholder="Какой праздник отмечают в день зимнего солнцестояния?">
+        <h2
+          id={`question-prompt-${question.id}`}
+          className="max-w-2xl font-secondary text-2xl leading-tight font-medium text-ink sm:text-3xl"
+        >
+          {question.prompt}
+        </h2>
+      </Skeleton>
 
       <div
         role="group"
@@ -185,15 +199,16 @@ export function QuizPlayer({ quizId, questions, adaptation }: Props) {
         className="flex flex-col gap-2"
       >
         {question.options.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            disabled={answered}
-            onClick={() => choose(option.id)}
-            className={optionClasses(option, state.chosenId)}
-          >
-            {option.text}
-          </button>
+          <Skeleton key={option.id} loading={loading} shape="control">
+            <button
+              type="button"
+              disabled={answered}
+              onClick={() => choose(option.id)}
+              className={optionClasses(option, state.chosenId)}
+            >
+              {option.text}
+            </button>
+          </Skeleton>
         ))}
       </div>
 
