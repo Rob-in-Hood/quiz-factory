@@ -82,6 +82,20 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Tailwind v4 leaves buttons on the default cursor; every clickable control shows a pointer. */
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="radio"],
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   ::selection {
     background-color: var(--color-accent-soft);
     color: var(--color-ink);

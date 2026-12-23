@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { setReadinessAction } from "../../app/editor/actions";
-import { generateSetAction } from "../../app/topics/actions";
 import {
   QUIZ_READINESS,
   QUIZ_READINESS_RULES,
@@ -17,17 +16,15 @@ import { READINESS_LABELS } from "../ui/quiz-labels";
 
 type Props = {
   quizId: number;
-  topicId: number;
   readiness: QuizReadiness;
   issues: readonly QuizIssue[];
 };
 
-/** Readiness checks, the ready mark and the regenerate button: the actions of the editor screen. */
-export function EditorControls({ quizId, topicId, readiness, issues }: Props) {
+/** Readiness checks and the ready mark: the actions of the editor screen. */
+export function EditorControls({ quizId, readiness, issues }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [savingReadiness, startReadiness] = useTransition();
-  const [regenerating, startRegenerate] = useTransition();
 
   const fewQuestions = issues.some((issue) => issue.code === QUIZ_VALIDATION_ISSUES.fewQuestions);
   const unsourced = issues.some((issue) => issue.code === QUIZ_VALIDATION_ISSUES.unsourcedQuestion);
@@ -56,23 +53,8 @@ export function EditorControls({ quizId, topicId, readiness, issues }: Props) {
     router.refresh();
   }
 
-  async function regenerate(): Promise<void> {
-    const result = await generateSetAction({ topicId });
-    if (!result.ok) {
-      toast.reportError(result.error, regenerate);
-      return;
-    }
-
-    toast.success("Пять викторин готовы", "Новый набор появился на странице темы.");
-    router.push(`/topics/${topicId}`);
-  }
-
   function runReadiness(): void {
     startReadiness(() => changeReadiness(next));
-  }
-
-  function runRegenerate(): void {
-    startRegenerate(() => regenerate());
   }
 
   return (
@@ -111,21 +93,6 @@ export function EditorControls({ quizId, topicId, readiness, issues }: Props) {
           </li>
         ))}
       </ul>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="max-w-xl text-sm leading-relaxed text-muted">
-          Перегенерация создаст новый набор из пяти викторин для темы. Эта викторина останется в
-          прежнем наборе.
-        </p>
-        <button
-          type="button"
-          disabled={regenerating}
-          onClick={runRegenerate}
-          className="rounded-ticket border border-line px-4 py-2 text-sm font-semibold text-ink transition ease-snappy hover:border-accent disabled:opacity-60"
-        >
-          {regenerating ? "Генерируем…" : "Перегенерировать набор"}
-        </button>
-      </div>
     </Panel>
   );
 }

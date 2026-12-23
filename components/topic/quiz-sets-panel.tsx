@@ -184,7 +184,7 @@ function QuizRow({ quiz }: { quiz: TopicQuiz }) {
   const edited = quiz.generationState === QUIZ_GENERATION_STATES.edited;
 
   return (
-    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0">
       <Link
         href={`/editor/${quiz.id}`}
         className="text-sm font-semibold text-ink underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
@@ -198,6 +198,12 @@ function QuizRow({ quiz }: { quiz: TopicQuiz }) {
         {READINESS_LABELS[quiz.readiness]}
         {edited ? " · изменён" : ""}
       </span>
+      <Link
+        href={`/play/${quiz.id}`}
+        className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90"
+      >
+        Играть →
+      </Link>
     </li>
   );
 }
