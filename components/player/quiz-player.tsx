@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   initialProgress,
@@ -10,92 +11,112 @@ import {
   type AdaptationParams,
   type PlayerProgress,
 } from "../../lib/adapt/select";
-import type { PlayerMedia, PlayerOption, PlayerQuestion } from "../../lib/player";
+import type { PlayerOption, PlayerQuestion } from "../../lib/player";
+import { savePlayerRun, type PlayerAnswerRecord } from "../../lib/player-run";
+import { useToast } from "../toast/toast-provider";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
+import { MediaCredit } from "./media-credit";
 
 const DIFFICULTY_LEVELS = [1, 2, 3];
 
 type Props = {
+  quizId: number;
   questions: readonly PlayerQuestion[];
   adaptation: AdaptationParams;
 };
 
-/** One question at a time: options, immediate feedback with its source, and the way to the next one. */
-export function QuizPlayer({ questions, adaptation }: Props) {
+/** What one run keeps while it lasts: the player loop, the question in front of the player and the answers. */
+type RunState = {
+  progress: PlayerProgress;
+  /** The target the current question was picked at; the mixed quiz pays extra above it. */
+  target: number;
+  current: PlayerQuestion | null;
+  askedAt: number;
+  chosenId: number | null;
+  answers: readonly PlayerAnswerRecord[];
+};
+
+function startRun(questions: readonly PlayerQuestion[], adaptation: AdaptationParams): RunState {
+  const progress = initialProgress(adaptation);
+  const target = targetDifficulty(progress, adaptation);
+
   // The next question is the unused one nearest to the target difficulty of the player loop.
-  const [progress, setProgress] = useState<PlayerProgress>(() => initialProgress(adaptation));
-  const [askedIds, setAskedIds] = useState<readonly number[]>([]);
-  const [current, setCurrent] = useState<PlayerQuestion | null>(() =>
-    pickNextQuestion(questions, targetDifficulty(initialProgress(adaptation), adaptation)),
-  );
-  const [chosenId, setChosenId] = useState<number | null>(null);
-  const [finished, setFinished] = useState(false);
+  return {
+    progress,
+    target,
+    current: pickNextQuestion(questions, target),
+    askedAt: Date.now(),
+    chosenId: null,
+    answers: [],
+  };
+}
+
+/** One question at a time: options, immediate feedback with its source, and the way to the result. */
+export function QuizPlayer({ quizId, questions, adaptation }: Props) {
+  const router = useRouter();
+  const toast = useToast();
+  const [state, setState] = useState<RunState>(() => startRun(questions, adaptation));
 
   function choose(optionId: number): void {
-    const chosen = current?.options.find((option) => option.id === optionId);
-    if (chosen === undefined) return;
+    setState((current) => {
+      if (current.current === null || current.chosenId !== null) return current;
 
-    setChosenId(optionId);
-    setProgress(recordAnswer(progress, chosen.isCorrect, adaptation));
+      const chosen = current.current.options.find((option) => option.id === optionId);
+      if (chosen === undefined) return current;
+
+      return {
+        ...current,
+        chosenId: optionId,
+        progress: recordAnswer(current.progress, chosen.isCorrect, adaptation),
+        answers: [
+          ...current.answers,
+          {
+            questionId: current.current.id,
+            optionId,
+            targetDifficulty: current.target,
+            msSpent: Date.now() - current.askedAt,
+          },
+        ],
+      };
+    });
   }
 
   function next(): void {
-    if (current === null) return;
+    if (state.current === null || state.chosenId === null) return;
 
-    const asked = [...askedIds, current.id];
-    const remaining = questions.filter((question) => !asked.includes(question.id));
-    const following = pickNextQuestion(remaining, targetDifficulty(progress, adaptation));
-
-    setAskedIds(asked);
-    setChosenId(null);
+    const asked = new Set(state.answers.map((answer) => answer.questionId));
+    const remaining = questions.filter((question) => !asked.has(question.id));
+    const following = pickNextQuestion(remaining, targetDifficulty(state.progress, adaptation));
 
     if (following === null) {
-      setCurrent(null);
-      setFinished(true);
+      if (!savePlayerRun({ quizId, answers: [...state.answers] })) {
+        toast.info(
+          "Результат не сохранился",
+          "Браузер не дал сохранить ответы. Пройдите викторину ещё раз.",
+        );
+      }
+      router.push(`/play/${quizId}/result`);
       return;
     }
 
-    setCurrent(following);
+    setState({
+      ...state,
+      current: following,
+      target: targetDifficulty(state.progress, adaptation),
+      askedAt: Date.now(),
+      chosenId: null,
+    });
   }
 
-  function restart(): void {
-    const start = initialProgress(adaptation);
+  const question = state.current;
+  if (question === null) return null;
 
-    setProgress(start);
-    setAskedIds([]);
-    setChosenId(null);
-    setFinished(false);
-    setCurrent(pickNextQuestion(questions, targetDifficulty(start, adaptation)));
-  }
-
-  if (finished || current === null) {
-    return (
-      <Panel as="section" className="flex flex-col gap-4 p-5 sm:p-6">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Готово</p>
-        <h2 className="font-secondary text-2xl leading-tight font-medium text-ink">
-          Викторина пройдена
-        </h2>
-        <p className="max-w-xl text-sm leading-relaxed text-muted">
-          Вы ответили на все вопросы. Можно пройти викторину ещё раз.
-        </p>
-        <button
-          type="button"
-          onClick={restart}
-          className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:opacity-90"
-        >
-          Сыграть ещё раз
-        </button>
-      </Panel>
-    );
-  }
-
-  const question = current;
-  const chosen = question.options.find((option) => option.id === chosenId) ?? null;
+  const chosen = question.options.find((option) => option.id === state.chosenId) ?? null;
   const correct = question.options.find((option) => option.isCorrect) ?? null;
   const answered = chosen !== null;
   const isCorrect = chosen?.isCorrect === true;
-  const index = askedIds.length;
+  const index = state.answers.length - (state.chosenId === null ? 0 : 1);
   const last = index + 1 >= questions.length;
 
   return (
@@ -142,7 +163,7 @@ export function QuizPlayer({ questions, adaptation }: Props) {
             type="button"
             disabled={answered}
             onClick={() => choose(option.id)}
-            className={optionClasses(option, chosenId)}
+            className={optionClasses(option, state.chosenId)}
           >
             {option.text}
           </button>
@@ -210,32 +231,6 @@ function DifficultyMeter({ difficulty }: { difficulty: number }) {
         ))}
       </span>
     </p>
-  );
-}
-
-/** Author, licence and the file page, shown once the answer is in: the hidden file name cannot leak it. */
-function MediaCredit({ media }: { media: PlayerMedia }) {
-  return (
-    <figcaption className="flex max-w-md flex-col gap-1 text-xs leading-snug text-muted">
-      {media.caption ? <p className="text-sm leading-snug text-ink">{media.caption}</p> : null}
-      <div>
-        {/* A Commons author field is sometimes a whole note; the file page keeps the full text. */}
-        <span className="line-clamp-2" title={media.author ?? undefined}>
-          {media.author ?? "автор не указан"}
-        </span>
-        <span className="block">
-          {media.license ?? "лицензия не указана"} ·{" "}
-          <a
-            href={media.filePageUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
-          >
-            страница файла
-          </a>
-        </span>
-      </div>
-    </figcaption>
   );
 }
 

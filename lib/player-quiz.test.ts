@@ -56,7 +56,12 @@ describe("loadPlayerQuiz", () => {
     const view = loadPlayerQuiz(quiz.id);
 
     expect(view).not.toBeNull();
-    expect(view?.quiz).toEqual({ id: quiz.id, title: "Хардкор", difficulty: 3 });
+    expect(view?.quiz).toEqual({
+      id: quiz.id,
+      title: "Хардкор",
+      difficulty: 3,
+      strategy: QUIZ_STRATEGIES.mixed,
+    });
     expect(view?.topic).toEqual({ id: topicId, title: "Тема" });
     expect(view?.adaptation).toEqual({
       abilityStart: 2,

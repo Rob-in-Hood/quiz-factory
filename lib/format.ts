@@ -80,6 +80,26 @@ export function formatQuestionCount(count: number): string {
   return `${count} вопросов`;
 }
 
+/** Points with one decimal at most and a decimal comma: `1,5`, `2`. */
+export function formatPoints(value: number): string {
+  return formatFactor(value);
+}
+
+/** Points with the Russian word: `1 балл`, `1,5 балла`, `0 баллов`. */
+export function formatPointCount(value: number): string {
+  if (!Number.isInteger(value)) return `${formatPoints(value)} балла`;
+  return `${formatPoints(value)} ${pointWord(value)}`;
+}
+
+function pointWord(count: number): string {
+  const tail = Math.abs(count) % 100;
+  const last = tail % 10;
+  if (tail > 10 && tail < 20) return "баллов";
+  if (last === 1) return "балл";
+  if (last >= 2 && last <= 4) return "балла";
+  return "баллов";
+}
+
 type IsoDay = { year: number; month: number; day: number };
 
 function parseIsoDay(iso: string): IsoDay | null {

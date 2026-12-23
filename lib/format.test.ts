@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatCount,
   formatDayRange,
+  formatPointCount,
+  formatPoints,
   formatQuestionCount,
   formatRankingDate,
   formatTrendValue,
@@ -57,6 +59,28 @@ describe("formatQuestionCount", () => {
     expect(formatQuestionCount(21)).toBe("21 вопрос");
     expect(formatQuestionCount(22)).toBe("22 вопроса");
     expect(formatQuestionCount(111)).toBe("111 вопросов");
+  });
+});
+
+describe("formatPoints and formatPointCount", () => {
+  it("prints points with a decimal comma and no trailing zero", () => {
+    expect(formatPoints(0)).toBe("0");
+    expect(formatPoints(1)).toBe("1");
+    expect(formatPoints(1.5)).toBe("1,5");
+  });
+
+  it("takes the plural the count asks for", () => {
+    expect(formatPointCount(0)).toBe("0 баллов");
+    expect(formatPointCount(1)).toBe("1 балл");
+    expect(formatPointCount(2)).toBe("2 балла");
+    expect(formatPointCount(5)).toBe("5 баллов");
+    expect(formatPointCount(11)).toBe("11 баллов");
+    expect(formatPointCount(21)).toBe("21 балл");
+  });
+
+  it("keeps a half-point on the genitive singular", () => {
+    expect(formatPointCount(0.5)).toBe("0,5 балла");
+    expect(formatPointCount(1.5)).toBe("1,5 балла");
   });
 });
 

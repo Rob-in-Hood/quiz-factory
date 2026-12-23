@@ -85,7 +85,7 @@ export default async function PlayPage({ params }: { params: Promise<{ quizId: s
           </p>
         </Panel>
       ) : (
-        <QuizPlayer questions={questions} adaptation={adaptation} />
+        <QuizPlayer quizId={quiz.id} questions={questions} adaptation={adaptation} />
       )}
     </main>
   );
