@@ -6,6 +6,8 @@ import {
   formatPoints,
   formatQuestionCount,
   formatRankingDate,
+  formatSigned,
+  formatTimestamp,
   formatTrendValue,
 } from "./format";
 
@@ -92,6 +94,30 @@ describe("formatRankingDate", () => {
   it("prints an unusable value as received", () => {
     expect(formatRankingDate("2026-13-01")).toBe("2026-13-01");
     expect(formatRankingDate("yesterday")).toBe("yesterday");
+  });
+});
+
+describe("formatTimestamp", () => {
+  it("writes the day in Russian and keeps the time in UTC", () => {
+    expect(formatTimestamp("2026-12-23T10:05:00.000Z")).toBe("23 декабря 2026, 10:05 UTC");
+  });
+
+  it("prints an unusable value as received", () => {
+    expect(formatTimestamp("2026-13-01T10:00:00.000Z")).toBe("2026-13-01T10:00:00.000Z");
+    expect(formatTimestamp("yesterday")).toBe("yesterday");
+  });
+});
+
+describe("formatSigned", () => {
+  it("puts a plus before a positive value and a real minus before a negative one", () => {
+    expect(formatSigned(1)).toBe("+1");
+    expect(formatSigned(0.5)).toBe("+0,5");
+    expect(formatSigned(-1)).toBe("−1");
+    expect(formatSigned(-0.5)).toBe("−0,5");
+  });
+
+  it("leaves zero bare", () => {
+    expect(formatSigned(0)).toBe("0");
   });
 });
 
