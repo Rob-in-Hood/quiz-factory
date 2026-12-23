@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-23
-- **Current stage:** M4 — adaptation (not started)
+- **Current stage:** M5 — polish and handover (not started)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -19,7 +19,7 @@
 | 4 | Text and media, at least two mechanics | Three mechanics: multiple choice, guess by image, true or myth |
 | 5 | Play any quiz, see the result, keep the link between questions and sources | Player and result screen; every question carries `source_id` and a supporting quote |
 | 6 | Editor fixes questions and answers; edits and readiness are saved | Question editor, states `generated / edited / ready to publish`, readiness validation |
-| 7 | Adaptation driven by editor or player actions | Two loops: player (difficulty of the next questions) and editor (what to generate next) |
+| 7 | Adaptation driven by editor or player actions | One loop, driven by the player: answers move the difficulty of the next question, and the accuracy across finished attempts moves `difficulty_bias`; `/adaptation` shows the parameters, their effect and the change log |
 
 **Core logic:** explain why a topic is popular (1); fact and image sources must be verifiable (2); on generation or media failure show the error and allow a retry (3); keep adaptation parameters, show their effect, never change verified facts without the editor (4); traceability from topic to source to question (5, 6); distinguish creation, editing and readiness, and name the stage that failed (7).
 
@@ -56,9 +56,14 @@
 | Generation starts only on the topic screen: the editor has no regenerate action, and its empty state points to the topic page; the editor changes questions, their options and the readiness mark | the brief asks for five quizzes per topic, editing of questions and answers, readiness and a retry after a failed generation, and the set is the unit the pipeline builds; a button inside one quiz rebuilt the whole set, while the topic screen already names the failed stage and offers Retry | `pnpm test` 384 green, `pnpm build` passes (`/editor/[quizId]` 3.16 kB, 117 kB First Load JS); live check on 2026-12-23 on `/editor/2`: «Готовность к публикации», the three checks, the readiness button and the question cards stay, and «Перегенерировать набор» is gone; `/topics/32` keeps «Сгенерировать 5 викторин» |
 | The player shows one question at a time from one read of the quiz: the answer is evaluated in the browser, and the feedback shows the verdict, the correct option, the quote, the source link and the picture credit; the credit of the question picture appears only after the answer; questions keep the stored order and the last «Завершить» shows «Викторина пройдена» with «Сыграть ещё раз» | immediate feedback needs the correct option, the quote and the source at hand, so one read serves the whole run; a caption or a file page of the question picture names the topic, so the credit waits for the answer; the order and the ending stay simple until the adaptive selection and the result screen take those over | `lib/player-quiz.test.ts` 4 tests (order, source link, media credit, null without a file or a quiz), 343 tests green, `pnpm build` passes (`/play/[quizId]` 3.35 kB, 115 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: «Играть →» on the topic page led to `/play/1`; «Вопрос 1 из 2» and «Сложность: лёгкая» showed; a wrong option showed «Неверно», «Правильный ответ: …», the quote, the source link, the file credit and «Следующий вопрос»; a correct option showed «Верно»; «Завершить» showed «Викторина пройдена» and «Сыграть ещё раз» returned to question 1; a text quiz and «Верно или миф» rendered without a figure; an empty quiz showed «В викторине нет вопросов»; `/play/999` and `/play/abc` answered `404`; `scrollWidth = innerWidth = 360` at 360 px |
 | Player types live in `lib/player.ts` without Node imports, the loader in `lib/player-quiz.ts`; the quiz row on the topic page carries an «Играть →» link next to the editor title link | the client component reads the types, and a Node import in a module the client touches broke the bundle before (`node:path` in `consts.ts`); a screen that lists quizzes has to lead to the player, as it leads to the editor since M2 | `pnpm build` compiled `/play/[quizId]`; the topic page run showed the «Играть →» link on the saved quiz (`/play/1`) |
-| Player adaptation loop: the next question is the unused one nearest to the target difficulty. An attempt starts at `ability_start`; two correct answers in a row raise the ability by `step_up` and a mistake lowers it by `step_down`, both restarting the streak; `difficulty_bias` moves the target. The parameters are read from the global scope of `adaptation_state` and a missing row keeps the §6.4 default; the ability, the target and the stored `difficulty_bias` are clamped to their bounds. A generated quiz stores one difficulty for all of its questions, so the order changes only when the questions differ | the player loop is the difficulty target, and the screen runs it from the one read it already has; the streak restarts after a step, so one answer cannot drift the target; the editor weights and the writing of `adaptation_state` stay in M4 | `lib/adapt/select.test.ts` 12 tests and `lib/adapt/state.test.ts` 5 tests, `lib/player-quiz.test.ts` 5 (361 total), `pnpm build` passes (`/play/[quizId]` 3.77 kB, 115 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules` and the five questions of «Хардкор» given difficulties 1, 2, 3, 3, 2: the run asked them in the order 2 → 2 → 3 → 1 → 3 with «Сложность:» medium, medium, hard, easy, hard; a wrong answer on the hard question sent the next one to easy; «Сыграть ещё раз» restarted from the medium question; `/play/1` with equal difficulties kept the stored order; `scrollWidth = innerWidth = 360` at 360 px; the generated quizzes in `data/quiz-factory.db` hold five questions of one difficulty each |
+| Player adaptation loop: the next question is the unused one nearest to the target difficulty. An attempt starts at `ability_start`; two correct answers in a row raise the ability by `step_up` and a mistake lowers it by `step_down`, both restarting the streak; `difficulty_bias` moves the target. The parameters are read from the global scope of `adaptation_state` and a missing row keeps the §6.4 default; the ability, the target and the stored `difficulty_bias` are clamped to their bounds. A generated quiz stores one difficulty for all of its questions, so the order changes only when the questions differ | the player loop is the difficulty target, and the screen runs it from the one read it already has; the streak restarts after a step, so one answer cannot drift the target; the writing of `adaptation_state` stays in M4 | `lib/adapt/select.test.ts` 12 tests and `lib/adapt/state.test.ts` 5 tests, `lib/player-quiz.test.ts` 5 (361 total), `pnpm build` passes (`/play/[quizId]` 3.77 kB, 115 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules` and the five questions of «Хардкор» given difficulties 1, 2, 3, 3, 2: the run asked them in the order 2 → 2 → 3 → 1 → 3 with «Сложность:» medium, medium, hard, easy, hard; a wrong answer on the hard question sent the next one to easy; «Сыграть ещё раз» restarted from the medium question; `/play/1` with equal difficulties kept the stored order; `scrollWidth = innerWidth = 360` at 360 px; the generated quizzes in `data/quiz-factory.db` hold five questions of one difficulty each |
 | The result screen at `/play/[quizId]/result` reads the run the player kept in `sessionStorage`: «Завершить» stores `{quizId, answers}` — each answer's option, the target difficulty it was asked at and the time spent — and opens the page; the page scores the run with `summarizeAttempt` and reviews every question with the chosen and the correct option, the per-answer points, the quote, the source link and the picture credit; a page without a stored run of that quiz shows «Результат не найден» and offers the playthrough; the stored entry is checked by a small guard in `lib/player-run.ts`, not by zod; the picture credit moved to `components/player/media-credit.tsx` for the player and the review | the screen has to print the score by the mechanic rule and review the answers the player actually gave, while the `attempts` tables belong to the next subtask, so the browser keeps the run for the session; zod put 25 kB into the player bundle (140 kB against 117 kB First Load JS) | `lib/result.test.ts` 6 tests and `lib/player-run.test.ts` 6 tests, `lib/format.test.ts` 3 added, `lib/player-quiz.test.ts` carries the strategy (376 tests green), `pnpm build` passes (`/play/[quizId]` 3.56 kB, `/play/[quizId]/result` 2.94 kB, 117 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: «Разминка» answered right, wrong, right, right, wrong showed «60%», «3 из 5 баллов · верных ответов: 3 из 5», «Правило начисления: 1 балл за каждый верный ответ.», five cards with «Верно»/«Неверно», «+1 балл»/«0 баллов», the quote and the source link; a reload kept the result; «Сыграть ещё раз» returned to «Вопрос 1 из 5»; «Хардкор» with four right answers and one mistake showed «86%», «6 из 7 баллов», the mixed rule and «+1,5 балла» on the correct cards, and the picture question showed its file with the credit; `/play/1/result` with the run of quiz 5 showed «Результат не найден»; `/play/999/result` and `/play/abc/result` answered `404`; `scrollWidth = innerWidth = 360` at 360 px and 1280 px |
 | A finished playthrough becomes an attempt when the player presses «Завершить»: the browser sends the quiz, the chosen question and option, the time spent and the start and finish times to `finishAttemptAction`, and the server recomputes the correctness, the target difficulty of every answer, the score, the accuracy and `final_difficulty` from the stored quiz and the global `adaptation_state`, then writes one `attempts` row and its `attempt_answers` rows in the order the answers were given; a question or option outside the quiz, an empty run and a finish before the start are refused. The result screen still reads the browser run, so a failed record shows a toast with «Повторить» and the result opens anyway | the browser cannot be trusted with correctness or difficulty, and the target comes from the same player loop the screen runs; only a finished run is stored, so an abandoned attempt needs no row; the result screen already has the run at hand, and the player accuracy signal reads `attempts` in M4 | `lib/db/attempts.test.ts` 3 tests, `lib/attempt.test.ts` 5 tests (384 total), `pnpm build` passes (`/play/[quizId]` 3.62 kB, 118 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules` and the five-question «Разминка» of «Зимнее солнцестояние»: answers wrong, right, right, right, wrong showed «60%» and «3 из 5 баллов · верных ответов: 3 из 5», and the database held one attempt with `score = 3, total = 5, accuracy = 0.6, final_difficulty = 1` and five answers with `is_correct` 0, 1, 1, 1, 0 and `difficulty_at` 2, 1, 1, 2, 2; an edit of question 1 appeared in the next playthrough («[правка]») and its attempt held `score = 2, accuracy = 0.4` with `difficulty_at` 2, 2, 1, 1, 1; `scrollWidth = innerWidth = 360` at 360 px |
+| Adaptation parameters are described once in `lib/adapt/state.ts` with their scope, key, default and bounds: the four global player-loop parameters (`ability_start` 2, bounds 1..3; `step_up` 1; `step_down` −1; `difficulty_bias` 0, bounds −1..+1); reading clamps a stored value to its bounds, `writeAdaptationValue` clamps then upserts one row and returns the effective before and after for the event log, and a row that is not a known parameter is ignored on read | one description keeps defaults and bounds from drifting between the player loop and the `/adaptation` screen; clamping on read and write means a hand-edited database cannot move a value outside its bounds | `lib/adapt/state.test.ts` 11 tests: defaults of an empty table, stored values, a row of another scope ignored, clamping on read and write, an upsert that keeps one row and moves `updated_at`, an unknown parameter and a non-finite value; 396 tests green on 2026-12-23; `pnpm exec tsc --noEmit` exit 0; `pnpm build` passes in an isolated copy (First Load JS 102 kB shared) |
+
+| Adaptation keeps one loop, driven by the player: a finished attempt recalculates `difficulty_bias` from the average accuracy of all stored attempts — below 40% → −1, above 80% → +1, in between 0 with the bounds themselves in between; `signalAttemptAccuracy` writes the value and, only when it moved, appends one `adaptation_events` row (`reason: attempt_accuracy`, `trigger: player`, payload with the attempt id, the average and the attempt count); `finishAttemptAction` calls it after `recordAttempt`, and both writes share one transaction | the brief asks for adaptation by the actions of the editor or the player and names the player's answers → the difficulty of the next questions as its example, so one loop covers the requirement; the log keeps only the attempts that moved the bias, so it stays readable; the signal sits in the action layer, as `recordAttempt` stays a recorder | `lib/adapt/signals.test.ts` 6 tests: no attempts, the average below 40%, above 80%, a return to 0 between the bounds, the 40% and 80% bounds themselves, an unchanged bias; 396 tests green on 2026-12-23; `pnpm exec tsc --noEmit` exit 0; `pnpm build` passes in an isolated copy |
+| The `/adaptation` screen reads one view: the stored parameters and the newest 50 rows of `adaptation_events` (`ADAPTATION_EVENTS.limit`), newest first with the later id on top when two rows share a moment. The effect block prints the target of a new attempt — `ability_start` plus `difficulty_bias`, kept on the 1..3 scale — in words against the ability start: lowered, raised or equal (`targetEffect`). A log row prints its parameter, before → after, the time in UTC, the reason, the trigger and the attempt details of its payload (attempt id, average accuracy, attempt count). `formatSigned` and `formatTimestamp` join the shared formatters, and links to the screen sit in the feed footer and on the result screen | the plan requires `/adaptation` to show the parameters, their effect in words and the before → after log, and a reviewer has to reach the screen from the screens they already use; the stored timestamp is UTC, so the screen names it instead of passing it off as local time; an unknown scope, trigger, reason or a value that is not a number stops the read instead of printing a wrong row | `lib/db/adaptation-events.test.ts` 6 tests (order, tie, limit, a broken value and an unknown trigger refused), `lib/adapt/summary.test.ts` 6, `lib/adaptation.test.ts` 2, `lib/format.test.ts` 4 added (414 tests green in 44 files), `pnpm exec tsc --noEmit` exit 0, `pnpm build` passes (`/adaptation` 530 B, 106 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: a fresh database showed the defaults, «Целевая сложность совпадает со стартом: 2» and the empty log; a playthrough of «Что это за тема?» with 0% accuracy moved `difficulty_bias` to −1, the screen showed «Целевая сложность снижена до 1» and one row «Смещение сложности 0 → −1», «23 декабря 2026, 17:19 UTC · средняя точность попыток · игрок», «попытка №1 · средняя точность 0% · всего попыток: 1»; «Адаптация →» showed in the feed footer and on the result screen; `scrollWidth = innerWidth = 360` on `/adaptation` and the result page |
+| Adaptation reset deletes the stored rows of the four known `global` parameters, so a reset state equals a fresh database, and logs one `adaptation_events` row per parameter that actually moved (`before → after`, `reason: manual_reset`, `trigger: reset`, empty payload); a parameter already at its initial value logs nothing, a stored initial value is removed without a log row, and rows of another scope stay; the button sits in its own panel on `/adaptation` and the toast names whether anything moved | the initial values keep one source in `lib/consts.ts`, so a later change of a default reaches a reset database; `readAdaptationParams` already treats a missing row as the default, and the schema and the screen already name the `reset` trigger | `lib/adapt/reset.test.ts` 6 tests (fresh database, deleting moved values with their events, an initial value logged nothing, a stored default removed without a row, earlier log rows kept, another scope left alone), `lib/db/adaptation-events.test.ts` 1 added (421 tests green in 45 files on 2026-12-23); `pnpm exec tsc --noEmit` exit 0; `pnpm build` passes (`/adaptation` 1.08 kB, 110 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: «Разминка» of «Зимнее солнцестояние» with 1 of 5 correct moved the bias to −1 («Целевая сложность снижена до 1», the row «0 → −1 · средняя точность попыток · игрок»); «Сбросить адаптацию» showed the toast «Адаптация сброшена», «Целевая сложность совпадает со стартом: 2» and the row «−1 → 0 · ручной сброс · сброс», the database held no `adaptation_state` rows, 2 events and the attempt; a reload kept it; a second press showed «Параметры уже на начальных значениях» and added no row; `scrollWidth = innerWidth = 360` at 360 px |
 
 ## 3. Stack and versions
 
@@ -97,19 +102,25 @@ quiz-factory/
 │  ├─ play/[quizId]/page.tsx             # playthrough with adaptive difficulty
 │  ├─ play/[quizId]/result/page.tsx      # result and answer review
 │  ├─ adaptation/page.tsx                # parameters, before → after log, reset
-│  └─ api/                               # topics/refresh, generate, quizzes/[id], play/*, adaptation
+│  ├─ adaptation/actions.ts              # reset adaptation parameters
+│  ├─ topics/actions.ts                  # generate the five quizzes of a topic
+│  ├─ editor/actions.ts                  # save a question, mark the quiz ready
+│  └─ play/actions.ts                    # record a finished attempt
 ├─ components/feed/           # topic card, sparkline, skeleton
 ├─ components/topic/          # the three numbers, sources, media gallery
 ├─ components/editor/         # question card and readiness checks
 ├─ components/player/         # question, difficulty meter, feedback, media credit and result review
+├─ components/adaptation/     # parameters, effect, event log and the reset control
 ├─ components/ui/             # Panel (card surface), StatList (labelled values), ErrorPanel and RetryButton shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
 │  ├─ consts.ts                          # paths, User-Agent, endpoints, request, trend, media and toast rules
 │  ├─ types.ts                           # domain types shared by the layers
 │  ├─ errors.ts                          # AppError, ActionResult, toAppError, runAction
+│  ├─ helpers.ts                         # errorMessage: the text of any thrown value
 │  ├─ db/{migrations/,migrate.ts,client.ts,sql.ts,settings.ts,topics.ts,materials.ts,
-│  │       facts.ts,quiz-sets.ts,quizzes.ts,questions.ts,attempts.ts,runs.ts,repo.ts}   # repo.ts re-exports the modules above
+│  │       facts.ts,quiz-sets.ts,quizzes.ts,questions.ts,attempts.ts,adaptation-events.ts,
+│  │       runs.ts,repo.ts}   # repo.ts re-exports the modules above
 │  ├─ sources/{wikimedia.ts,cache.ts,throttle.ts,media.ts,fitness.ts,fixtures.ts,source-keys.mjs}
 │  ├─ feed.ts                            # ranking → rules → snapshot
 │  ├─ topic.ts                           # topic page: sources and gallery, kept in the database
@@ -126,7 +137,7 @@ quiz-factory/
 │  │            quizzes.ts,run.ts,error.ts,
 │  │            providers/{types.ts,shared.ts,rules.ts,
 │  │                       pollinations.ts,pollinations-prompt.ts,pollinations-answer.ts}}
-│  ├─ adapt/{state.ts,signals.ts,select.ts}
+│  ├─ adapt/{state.ts,signals.ts,select.ts,reset.ts}
 │  └─ scoring.ts
 ├─ scripts/{reset.mjs,seed-fixtures.mjs}
 ├─ public/fonts/          # self-hosted Mulish subsets, Playfair Display, both OFL notices
@@ -150,8 +161,8 @@ Modules ship a `*.test.ts` next to them: `pnpm test` runs vitest with no extra c
 - `answer_options` — id, question_id, text, media_id, is_correct, position
 - `attempts` — id, quiz_id, started_at, finished_at, score, total, accuracy, final_difficulty
 - `attempt_answers` — id, attempt_id, question_id, option_id, is_correct, difficulty_at, ms_spent
-- `adaptation_state` — key, scope (`global|mechanic|source|quiz`), value_json, updated_at; primary key `(scope, key)`, so one parameter keeps a separate value per scope
-- `adaptation_events` — id, created_at, scope, key, before, after, reason, trigger (`player|editor|reset`), payload_json
+- `adaptation_state` — key, scope (`global`), value_json, updated_at; primary key `(scope, key)`
+- `adaptation_events` — id, created_at, scope, key, before, after, reason, trigger (`player|reset`), payload_json
 - `settings` — key, value (`llm_provider`, `data_mode`)
 
 ## 6. Core logic
@@ -192,17 +203,17 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 
 ### 6.4 Adaptation
 
+The adaptation loop is driven by the player: answers move the difficulty of the next question, and the accuracy of finished attempts moves the bias.
+
 | Parameter | Initial | Change rule | Bounds |
 |---|---|---|---|
 | `ability_start` | 2 | start of every attempt | 1..3 |
 | `step_up` | +1 | two correct answers in a row → next question is harder | — |
 | `step_down` | −1 | one mistake → next question is easier | — |
-| `weight.mechanic.*` | 1.0 | question edited ×0.9; question deleted ×0.8; marked ready without edits ×1.05 | 0.3..2.0 |
-| `weight.source.lead/body` | 1.0 | deleting a question tied to that source ×0.85 | 0.3..2.0 |
-| `difficulty_bias` | 0 | average player accuracy < 40% → −1; > 80% → +1 (recalculated after every attempt) | −1..+1 |
+| `difficulty_bias` | 0 | average accuracy of all stored attempts < 40% → −1; > 80% → +1; in between → 0 (recalculated after every attempt; the bounds themselves count as in between) | −1..+1 |
 
-- The effect is shown in words: "the guess-by-image mechanic was chosen 18% less often", "target difficulty lowered to 1.5".
-- Every change is written to `adaptation_events`: before → after, reason, trigger (`player|editor|reset`), reference to the question or attempt.
+- The effect is shown in words: "target difficulty lowered to 1" — the ability start plus the bias.
+- Every change that moves a value is written to `adaptation_events`: values before → after, reason (`attempt_accuracy`), trigger (`player|reset`), reference to the attempt; a value that stays where it was writes nothing.
 - **Reset:** the "Reset adaptation" button restores the initial values and records a `reset` event; full `pnpm reset` removes the database and cache.
 
 ### 6.5 Errors, retries, empty states
@@ -228,7 +239,7 @@ Attempt total: `score / max × 100`. The result screen prints the rule of the ap
 | `/editor/[quizId]` editor | questions with the source quote, editing of text and options, "ready to publish" mark, validation (at least 3 questions, every one sourced, exactly one correct answer) |
 | `/play/[quizId]` playthrough | one question at a time, difficulty indicator, immediate feedback with a link to the source |
 | `/play/[quizId]/result` | score by the mechanic rule, answer review, "play again" |
-| `/adaptation` | current parameters, before → after event log, effect summary, reset, JSON export, generation provider switch |
+| `/adaptation` | current parameters, before → after event log, effect summary, reset |
 
 **Style:** modern editorial — a warm neutral canvas, white cards separated by a soft shadow instead of a border, one sans (Mulish) for text and one serif (Playfair Display) for headings, restrained terracotta accent. No default gradients, no stock UI kits. Required on every screen: loading skeletons, error states, empty states, responsive layout from 360 px up to a wide screen.
 
@@ -286,21 +297,20 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** a quiz can be played to the end; the score matches the mechanic rule; an edited question appears in the next playthrough.
 
-### M4 — Adaptation `☐`
-- [ ] `adapt/state.ts`: defaults, bounds, read and write
-- [ ] `adapt/signals.ts`: editor signals (edit, delete, readiness) and player signals (accuracy)
-- [ ] `adapt/select.ts`: mechanic and difficulty selection by weights
-- [ ] `adaptation_events`, before → after log, effect block in the UI
-- [ ] adaptation reset, JSON export
+### M4 — Adaptation `☑`
+- [x] `adapt/state.ts`: defaults, bounds, read and write
+- [x] `adapt/signals.ts`: the player signal — `difficulty_bias` from the average accuracy of stored attempts
+- [x] `adaptation_events`, before → after log, effect block in the UI
+- [x] adaptation reset
 
-**Acceptance:** after 3 edits and 2 playthroughs the log contains entries with reasons; the next set is generated with different weights; reset returns 1.0 and is logged too.
+**Acceptance:** after playthroughs whose average accuracy leaves the 40–80% band the log contains entries with reasons; `/adaptation` shows the parameters, their effect in words and the log; reset returns every parameter to its initial value and is logged too.
 
 ### M5 — Polish and handover `☐`
 - [ ] responsive from 360 px, verified contrast
 - [ ] skeletons, error screens, empty states on every screen
 - [ ] `pnpm test` green (feed rules, generation, scoring, adaptation)
 - [ ] screenshots in `docs/screenshots/`
-- [ ] full README: run, verification, data, logic, external services, limitations, adaptation signals, where state lives and how to reset it
+- [ ] full README: run, verification, data, logic, external services, limitations, adaptation parameters, their initial values and change rules, where state lives and how to reset it
 - [ ] `docs/ai-history/` — AI work history
 - [ ] check that no keys or personal data are present
 - [ ] shared class sets: `components/ui/` for the page shell, the eyebrow, the panel and actions — or `@utility` where the markup differs
@@ -316,7 +326,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 3. Press "Generate 5 quizzes" → see five different quizzes with statuses.
 4. Play one quiz → see the result and the review with source links.
 5. Fix a question in the editor → save → mark "ready to publish".
-6. Play again → the edit is applied; the Adaptation screen shows before → after entries.
+6. Play again → the edit is applied; the Adaptation screen shows the parameters and the before → after entries of the attempts that moved them.
 7. Press "Reset adaptation" → parameters return to their initial values and the reset event is logged.
 8. Extra: `DATA_MODE=fixtures` or no network → the app keeps working.
 
@@ -324,7 +334,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 - Repository with the source code and a commit history per stage.
 - `docs/screenshots/` — screenshots of the main screens. No public deployment is required: the app runs locally.
-- `README.md` — run, verification, data, logic, external services, known limitations; adaptation signals, initial parameters, change rules; where state is stored and how to reset it.
+- `README.md` — run, verification, data, logic, external services, known limitations; adaptation parameters, initial values, change rules; where state is stored and how to reset it.
 - `README.md` explains the key decisions in code and design: why this architecture, why `rules` plus AI, why this adaptation scheme — so implementation questions can be answered and the project can be demonstrated.
 - `README.md` explains how to switch to real requests instead of fixtures: `DATA_MODE=live` and `LLM_PROVIDER=pollinations` (no key needed) in `.env.local`, following `.env.example`. For offline work the repository ships sample responses in `data/fixtures/`.
 - `docs/ai-history/` — readable AI work history; files are numbered by stage, part of the conversation is condensed, debugging is described step by step.

@@ -229,7 +229,7 @@ export const SCORING = {
   percentScale: 100,
 } as const;
 
-/** Adaptation: the player loop moves the target difficulty; the editor loop moves the weights. */
+/** Adaptation: the player loop moves the target difficulty. */
 export const ADAPTATION = {
   /** Start of every attempt; the ability and the target difficulty stay on the 1..3 scale of question difficulty. */
   abilityStart: 2,
@@ -244,14 +244,14 @@ export const ADAPTATION = {
   difficultyBias: 0,
   difficultyBiasMin: -1,
   difficultyBiasMax: 1,
+  /** The average accuracy below this sets the bias to its low bound, above to its high bound, in between to zero. */
+  lowAccuracy: 0.4,
+  highAccuracy: 0.8,
 } as const;
 
-/** The scopes of `adaptation_state`: the player loop reads the global parameters. */
+/** The scope of `adaptation_state`: every adaptation parameter belongs to the global player loop. */
 export const ADAPTATION_SCOPES = {
   global: "global",
-  mechanic: "mechanic",
-  source: "source",
-  quiz: "quiz",
 } as const;
 
 export type AdaptationScope = (typeof ADAPTATION_SCOPES)[keyof typeof ADAPTATION_SCOPES];
@@ -262,6 +262,28 @@ export const ADAPTATION_KEYS = {
   stepUp: "step_up",
   stepDown: "step_down",
   difficultyBias: "difficulty_bias",
+} as const;
+
+/** Who moved a parameter: a finished playthrough or the reset button. */
+export const ADAPTATION_TRIGGERS = {
+  player: "player",
+  reset: "reset",
+} as const;
+
+export type AdaptationTrigger = (typeof ADAPTATION_TRIGGERS)[keyof typeof ADAPTATION_TRIGGERS];
+
+/** Why a signal or the reset button moved a parameter; `adaptation_events.reason` keeps the value. */
+export const ADAPTATION_REASONS = {
+  attemptAccuracy: "attempt_accuracy",
+  /** The reset button moved the parameter back to its initial value. */
+  manualReset: "manual_reset",
+} as const;
+
+export type AdaptationReason = (typeof ADAPTATION_REASONS)[keyof typeof ADAPTATION_REASONS];
+
+/** How many newest entries of the adaptation log the `/adaptation` screen shows. */
+export const ADAPTATION_EVENTS = {
+  limit: 50,
 } as const;
 
 /** Rules generation: plain code, no model, works offline in milliseconds. */
