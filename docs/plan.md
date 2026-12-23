@@ -312,7 +312,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 ### M5 — Polish and handover `◐`
 - [x] responsive from 360 px, verified contrast
 - [x] skeletons, error screens, empty states on every screen
-- [ ] `pnpm test` green (feed rules, generation, scoring, adaptation)
+- [x] `pnpm test` green (feed rules, generation, scoring, adaptation)
 - [ ] screenshots in `docs/screenshots/`
 - [ ] full README: run, verification, data, logic, external services, limitations, adaptation parameters, their initial values and change rules, where state lives and how to reset it
 - [ ] `docs/ai-history/` — AI work history
