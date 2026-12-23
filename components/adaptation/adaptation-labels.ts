@@ -26,6 +26,7 @@ export const TRIGGER_LABELS: Record<AdaptationTrigger, string> = {
 
 export const REASON_LABELS: Record<AdaptationReason, string> = {
   [ADAPTATION_REASONS.attemptAccuracy]: "средняя точность попыток",
+  [ADAPTATION_REASONS.manualReset]: "ручной сброс",
 };
 
 const EFFECT_PHRASES: Record<EffectDirection, (target: string) => string> = {

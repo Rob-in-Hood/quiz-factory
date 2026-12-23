@@ -92,7 +92,7 @@ function asTrigger(value: unknown): AdaptationTrigger {
 
 function asReason(value: unknown): AdaptationReason {
   const reason = asText(value);
-  if (reason !== ADAPTATION_REASONS.attemptAccuracy) {
+  if (reason !== ADAPTATION_REASONS.attemptAccuracy && reason !== ADAPTATION_REASONS.manualReset) {
     throw new TypeError(`Unknown adaptation reason: ${reason}`);
   }
   return reason;

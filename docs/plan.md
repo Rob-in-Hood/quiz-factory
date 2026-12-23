@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-23
-- **Current stage:** M4 — adaptation (in progress)
+- **Current stage:** M5 — polish and handover (not started)
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -63,6 +63,7 @@
 
 | Adaptation keeps one loop, driven by the player: a finished attempt recalculates `difficulty_bias` from the average accuracy of all stored attempts — below 40% → −1, above 80% → +1, in between 0 with the bounds themselves in between; `signalAttemptAccuracy` writes the value and, only when it moved, appends one `adaptation_events` row (`reason: attempt_accuracy`, `trigger: player`, payload with the attempt id, the average and the attempt count); `finishAttemptAction` calls it after `recordAttempt`, and both writes share one transaction | the brief asks for adaptation by the actions of the editor or the player and names the player's answers → the difficulty of the next questions as its example, so one loop covers the requirement; the log keeps only the attempts that moved the bias, so it stays readable; the signal sits in the action layer, as `recordAttempt` stays a recorder | `lib/adapt/signals.test.ts` 6 tests: no attempts, the average below 40%, above 80%, a return to 0 between the bounds, the 40% and 80% bounds themselves, an unchanged bias; 396 tests green on 2026-12-23; `pnpm exec tsc --noEmit` exit 0; `pnpm build` passes in an isolated copy |
 | The `/adaptation` screen reads one view: the stored parameters and the newest 50 rows of `adaptation_events` (`ADAPTATION_EVENTS.limit`), newest first with the later id on top when two rows share a moment. The effect block prints the target of a new attempt — `ability_start` plus `difficulty_bias`, kept on the 1..3 scale — in words against the ability start: lowered, raised or equal (`targetEffect`). A log row prints its parameter, before → after, the time in UTC, the reason, the trigger and the attempt details of its payload (attempt id, average accuracy, attempt count). `formatSigned` and `formatTimestamp` join the shared formatters, and links to the screen sit in the feed footer and on the result screen | the plan requires `/adaptation` to show the parameters, their effect in words and the before → after log, and a reviewer has to reach the screen from the screens they already use; the stored timestamp is UTC, so the screen names it instead of passing it off as local time; an unknown scope, trigger, reason or a value that is not a number stops the read instead of printing a wrong row | `lib/db/adaptation-events.test.ts` 6 tests (order, tie, limit, a broken value and an unknown trigger refused), `lib/adapt/summary.test.ts` 6, `lib/adaptation.test.ts` 2, `lib/format.test.ts` 4 added (414 tests green in 44 files), `pnpm exec tsc --noEmit` exit 0, `pnpm build` passes (`/adaptation` 530 B, 106 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: a fresh database showed the defaults, «Целевая сложность совпадает со стартом: 2» and the empty log; a playthrough of «Что это за тема?» with 0% accuracy moved `difficulty_bias` to −1, the screen showed «Целевая сложность снижена до 1» and one row «Смещение сложности 0 → −1», «23 декабря 2026, 17:19 UTC · средняя точность попыток · игрок», «попытка №1 · средняя точность 0% · всего попыток: 1»; «Адаптация →» showed in the feed footer and on the result screen; `scrollWidth = innerWidth = 360` on `/adaptation` and the result page |
+| Adaptation reset deletes the stored rows of the four known `global` parameters, so a reset state equals a fresh database, and logs one `adaptation_events` row per parameter that actually moved (`before → after`, `reason: manual_reset`, `trigger: reset`, empty payload); a parameter already at its initial value logs nothing, a stored initial value is removed without a log row, and rows of another scope stay; the button sits in its own panel on `/adaptation` and the toast names whether anything moved | the initial values keep one source in `lib/consts.ts`, so a later change of a default reaches a reset database; `readAdaptationParams` already treats a missing row as the default, and the schema and the screen already name the `reset` trigger | `lib/adapt/reset.test.ts` 6 tests (fresh database, deleting moved values with their events, an initial value logged nothing, a stored default removed without a row, earlier log rows kept, another scope left alone), `lib/db/adaptation-events.test.ts` 1 added (421 tests green in 45 files on 2026-12-23); `pnpm exec tsc --noEmit` exit 0; `pnpm build` passes (`/adaptation` 1.08 kB, 110 kB First Load JS); live check on 2026-12-23 in a copy with `DATA_MODE=fixtures LLM_PROVIDER=rules`: «Разминка» of «Зимнее солнцестояние» with 1 of 5 correct moved the bias to −1 («Целевая сложность снижена до 1», the row «0 → −1 · средняя точность попыток · игрок»); «Сбросить адаптацию» showed the toast «Адаптация сброшена», «Целевая сложность совпадает со стартом: 2» and the row «−1 → 0 · ручной сброс · сброс», the database held no `adaptation_state` rows, 2 events and the attempt; a reload kept it; a second press showed «Параметры уже на начальных значениях» and added no row; `scrollWidth = innerWidth = 360` at 360 px |
 
 ## 3. Stack and versions
 
@@ -101,6 +102,7 @@ quiz-factory/
 │  ├─ play/[quizId]/page.tsx             # playthrough with adaptive difficulty
 │  ├─ play/[quizId]/result/page.tsx      # result and answer review
 │  ├─ adaptation/page.tsx                # parameters, before → after log, reset
+│  ├─ adaptation/actions.ts              # reset adaptation parameters
 │  ├─ topics/actions.ts                  # generate the five quizzes of a topic
 │  ├─ editor/actions.ts                  # save a question, mark the quiz ready
 │  └─ play/actions.ts                    # record a finished attempt
@@ -108,6 +110,7 @@ quiz-factory/
 ├─ components/topic/          # the three numbers, sources, media gallery
 ├─ components/editor/         # question card and readiness checks
 ├─ components/player/         # question, difficulty meter, feedback, media credit and result review
+├─ components/adaptation/     # parameters, effect, event log and the reset control
 ├─ components/ui/             # Panel (card surface), StatList (labelled values), ErrorPanel and RetryButton shared by screens
 ├─ components/toast/         # provider, viewport and store: a failure becomes a toast
 ├─ lib/
@@ -134,7 +137,7 @@ quiz-factory/
 │  │            quizzes.ts,run.ts,error.ts,
 │  │            providers/{types.ts,shared.ts,rules.ts,
 │  │                       pollinations.ts,pollinations-prompt.ts,pollinations-answer.ts}}
-│  ├─ adapt/{state.ts,signals.ts,select.ts}
+│  ├─ adapt/{state.ts,signals.ts,select.ts,reset.ts}
 │  └─ scoring.ts
 ├─ scripts/{reset.mjs,seed-fixtures.mjs}
 ├─ public/fonts/          # self-hosted Mulish subsets, Playfair Display, both OFL notices
@@ -294,11 +297,11 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** a quiz can be played to the end; the score matches the mechanic rule; an edited question appears in the next playthrough.
 
-### M4 — Adaptation `◐`
+### M4 — Adaptation `☑`
 - [x] `adapt/state.ts`: defaults, bounds, read and write
 - [x] `adapt/signals.ts`: the player signal — `difficulty_bias` from the average accuracy of stored attempts
 - [x] `adaptation_events`, before → after log, effect block in the UI
-- [ ] adaptation reset
+- [x] adaptation reset
 
 **Acceptance:** after playthroughs whose average accuracy leaves the 40–80% band the log contains entries with reasons; `/adaptation` shows the parameters, their effect in words and the log; reset returns every parameter to its initial value and is logged too.
 

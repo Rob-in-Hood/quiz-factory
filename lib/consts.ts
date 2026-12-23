@@ -272,9 +272,11 @@ export const ADAPTATION_TRIGGERS = {
 
 export type AdaptationTrigger = (typeof ADAPTATION_TRIGGERS)[keyof typeof ADAPTATION_TRIGGERS];
 
-/** Why a signal moved a parameter; `adaptation_events.reason` keeps the value. */
+/** Why a signal or the reset button moved a parameter; `adaptation_events.reason` keeps the value. */
 export const ADAPTATION_REASONS = {
   attemptAccuracy: "attempt_accuracy",
+  /** The reset button moved the parameter back to its initial value. */
+  manualReset: "manual_reset",
 } as const;
 
 export type AdaptationReason = (typeof ADAPTATION_REASONS)[keyof typeof ADAPTATION_REASONS];
