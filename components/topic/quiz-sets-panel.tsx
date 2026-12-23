@@ -6,14 +6,17 @@ import { useTransition } from "react";
 import { generateSetAction } from "../../app/topics/actions";
 import {
   QUIZ_GENERATION_STATES,
+  QUIZ_READINESS,
   QUIZ_SET_STATUSES,
   RUN_STAGES,
+  type QuizReadiness,
   type QuizSetStatus,
   type RunStage,
 } from "../../lib/consts";
 import { formatQuestionCount, formatRankingDate } from "../../lib/format";
 import type { TopicQuiz, TopicQuizSet } from "../../lib/topic-quizzes";
 import { useToast } from "../toast/toast-provider";
+import { PencilIcon } from "../ui/icons";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS, PROVIDER_LABELS, READINESS_LABELS } from "../ui/quiz-labels";
 import { STAGE_LABELS } from "../ui/stage-labels";
@@ -31,6 +34,11 @@ const SET_STATUS_CLASSES: Record<QuizSetStatus, string> = {
   [QUIZ_SET_STATUSES.pending]: "bg-inset text-muted",
   [QUIZ_SET_STATUSES.ready]: "bg-accent-soft text-accent",
   [QUIZ_SET_STATUSES.failed]: "bg-accent text-surface",
+};
+
+const READINESS_CLASSES: Record<QuizReadiness, string> = {
+  [QUIZ_READINESS.draft]: "bg-inset text-muted",
+  [QUIZ_READINESS.ready]: "bg-accent-soft text-accent",
 };
 
 /** Why the run stopped, in words; the stage itself is printed next to the retry button. */
@@ -96,7 +104,7 @@ export function QuizSetsPanel({ topicId, sets }: Props) {
           всех пяти.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line">
+        <ul className="flex flex-col">
           {sets.map((entry, index) => (
             <QuizSetCard key={entry.id} entry={entry} newest={index === 0} onRetry={run} />
           ))}
@@ -132,11 +140,10 @@ function QuizSetCard({
 }) {
   return (
     <li className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm font-semibold text-ink">
           {newest ? "Последний набор" : "Набор"} от {formatRankingDate(entry.createdAt.slice(0, 10))}
         </p>
-        <RowLeader />
         <span
           className={`rounded-ticket px-2 py-0.5 text-xs font-semibold ${SET_STATUS_CLASSES[entry.status]}`}
         >
@@ -151,7 +158,7 @@ function QuizSetCard({
             : "Викторины ещё собираются."}
         </p>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col divide-y divide-line">
           {entry.quizzes.map((quiz) => (
             <QuizRow key={quiz.id} quiz={quiz} />
           ))}
@@ -184,36 +191,41 @@ function QuizRow({ quiz }: { quiz: TopicQuiz }) {
   const edited = quiz.generationState === QUIZ_GENERATION_STATES.edited;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0">
-      <Link
-        href={`/editor/${quiz.id}`}
-        className="text-sm font-semibold text-ink underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
-      >
-        {quiz.title}
-      </Link>
-      <RowLeader />
-      <span className="text-xs leading-relaxed text-muted">
-        {DIFFICULTY_LABELS[quiz.difficulty] ?? "сложность не указана"} ·{" "}
-        {formatQuestionCount(quiz.questionCount)} · {PROVIDER_LABELS[quiz.provider]} ·{" "}
-        {READINESS_LABELS[quiz.readiness]}
-        {edited ? " · изменён" : ""}
-      </span>
-      <Link
-        href={`/play/${quiz.id}`}
-        className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong"
-      >
-        Играть →
-      </Link>
+    <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="text-sm font-semibold text-ink">{quiz.title}</p>
+          <span
+            className={`rounded-ticket px-2 py-0.5 text-xs font-semibold ${READINESS_CLASSES[quiz.readiness]}`}
+          >
+            {READINESS_LABELS[quiz.readiness]}
+          </span>
+          {edited ? (
+            <span className="rounded-ticket bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
+              изменён
+            </span>
+          ) : null}
+        </div>
+        <p className="text-xs leading-5 text-muted">
+          {DIFFICULTY_LABELS[quiz.difficulty] ?? "сложность не указана"} ·{" "}
+          {formatQuestionCount(quiz.questionCount)} · {PROVIDER_LABELS[quiz.provider]}
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+        <Link
+          href={`/editor/${quiz.id}`}
+          className="inline-flex items-center justify-center gap-1.5 rounded-ticket border border-line px-1 py-2 text-sm font-semibold whitespace-nowrap text-ink transition ease-snappy hover:border-accent sm:w-40 sm:px-3"
+        >
+          <PencilIcon className="text-muted" />
+          Редактировать
+        </Link>
+        <Link
+          href={`/play/${quiz.id}`}
+          className="rounded-ticket border border-transparent bg-accent px-3 py-2 text-center text-sm font-semibold whitespace-nowrap text-surface transition ease-snappy hover:bg-accent-strong sm:w-40"
+        >
+          Играть →
+        </Link>
+      </div>
     </li>
-  );
-}
-
-/** Dot leader; the gradient sets the dot step and the shift centres it on the lowercase letters. */
-function RowLeader() {
-  return (
-    <span
-      aria-hidden="true"
-      className="hidden h-0.5 min-w-6 flex-1 translate-y-[1.25px] self-center bg-[repeating-linear-gradient(to_right,var(--color-muted)_0_2px,transparent_2px_8px)] opacity-60 sm:block"
-    />
   );
 }
