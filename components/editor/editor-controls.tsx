@@ -13,15 +13,17 @@ import type { QuizIssue } from "../../lib/editor";
 import { useToast } from "../toast/toast-provider";
 import { Panel } from "../ui/panel";
 import { READINESS_LABELS } from "../ui/quiz-labels";
+import { Skeleton } from "../ui/skeleton";
 
 type Props = {
   quizId: number;
   readiness: QuizReadiness;
   issues: readonly QuizIssue[];
+  loading?: boolean;
 };
 
 /** Readiness checks and the ready mark: the actions of the editor screen. */
-export function EditorControls({ quizId, readiness, issues }: Props) {
+export function EditorControls({ quizId, readiness, issues, loading = false }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [savingReadiness, startReadiness] = useTransition();
@@ -64,32 +66,43 @@ export function EditorControls({ quizId, readiness, issues }: Props) {
           <h2 className="font-secondary text-2xl leading-tight font-medium text-ink">
             Готовность к публикации
           </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-muted">
-            Статус: {READINESS_LABELS[readiness]}. Отметить викторину готовой можно только после
-            всех проверок.
-          </p>
+          <Skeleton
+            loading={loading}
+            placeholder="Статус: черновик. Отметить викторину готовой можно только после всех проверок."
+          >
+            <p className="max-w-xl text-sm leading-relaxed text-muted">
+              Статус: {READINESS_LABELS[readiness]}. Отметить викторину готовой можно только после
+              всех проверок.
+            </p>
+          </Skeleton>
         </div>
 
-        <button
-          type="button"
-          disabled={savingReadiness}
-          onClick={runReadiness}
-          className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
-        >
-          {savingReadiness ? "Сохраняем…" : readinessActionLabel}
-        </button>
+        <Skeleton loading={loading} shape="control" placeholder="Отметить готовой к публикации">
+          <button
+            type="button"
+            disabled={savingReadiness}
+            onClick={runReadiness}
+            className="rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
+          >
+            {savingReadiness ? "Сохраняем…" : readinessActionLabel}
+          </button>
+        </Skeleton>
       </div>
 
       <ul className="flex flex-col gap-2">
         {checks.map((check) => (
           <li key={check.label} className="flex items-start gap-2 text-sm leading-relaxed">
-            <span
-              aria-hidden="true"
-              className={check.done ? "text-muted" : "font-semibold text-accent"}
-            >
-              {check.done ? "✓" : "!"}
-            </span>
-            <span className={check.done ? "text-muted" : "text-ink"}>{check.label}</span>
+            <Skeleton loading={loading} placeholder={check.label}>
+              <span className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className={check.done ? "text-muted" : "font-semibold text-accent"}
+                >
+                  {check.done ? "✓" : "!"}
+                </span>
+                <span className={check.done ? "text-muted" : "text-ink"}>{check.label}</span>
+              </span>
+            </Skeleton>
           </li>
         ))}
       </ul>

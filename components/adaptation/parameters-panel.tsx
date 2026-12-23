@@ -2,40 +2,52 @@ import type { AdaptationParams } from "../../lib/adapt/select";
 import { ADAPTATION, ADAPTATION_KEYS } from "../../lib/consts";
 import { formatPoints, formatSigned } from "../../lib/format";
 import { Panel } from "../ui/panel";
+import { Skeleton } from "../ui/skeleton";
 import { PARAM_LABELS } from "./adaptation-labels";
 
 type ParamRow = {
   key: string;
   label: string;
   value: string;
+  /** Sample value that holds the line while the real one loads. */
+  placeholder: string;
   rule: string;
 };
 
+type Props = {
+  params?: AdaptationParams;
+  loading?: boolean;
+};
+
 /** The current value of every adaptation parameter with the rule that moves it. */
-export function ParametersPanel({ params }: { params: AdaptationParams }) {
+export function ParametersPanel({ params, loading = false }: Props) {
   const rows: ParamRow[] = [
     {
       key: ADAPTATION_KEYS.abilityStart,
       label: PARAM_LABELS[ADAPTATION_KEYS.abilityStart],
-      value: formatPoints(params.abilityStart),
+      value: params ? formatPoints(params.abilityStart) : "",
+      placeholder: "2",
       rule: `С какой способности начинается каждая попытка. Допустимо от ${ADAPTATION.levelMin} до ${ADAPTATION.levelMax}.`,
     },
     {
       key: ADAPTATION_KEYS.stepUp,
       label: PARAM_LABELS[ADAPTATION_KEYS.stepUp],
-      value: formatSigned(params.stepUp),
+      value: params ? formatSigned(params.stepUp) : "",
+      placeholder: "+1",
       rule: "Два верных ответа подряд поднимают способность на этот шаг.",
     },
     {
       key: ADAPTATION_KEYS.stepDown,
       label: PARAM_LABELS[ADAPTATION_KEYS.stepDown],
-      value: formatSigned(params.stepDown),
+      value: params ? formatSigned(params.stepDown) : "",
+      placeholder: "−1",
       rule: "Одна ошибка опускает способность на этот шаг.",
     },
     {
       key: ADAPTATION_KEYS.difficultyBias,
       label: PARAM_LABELS[ADAPTATION_KEYS.difficultyBias],
-      value: formatSigned(params.difficultyBias),
+      value: params ? formatSigned(params.difficultyBias) : "",
+      placeholder: "0",
       rule: `Средняя точность всех попыток ниже ${ADAPTATION.lowAccuracy * 100}% даёт ${formatSigned(ADAPTATION.difficultyBiasMin)}, выше ${ADAPTATION.highAccuracy * 100}% — ${formatSigned(ADAPTATION.difficultyBiasMax)}, между ними ${formatSigned(ADAPTATION.difficultyBias)}. Переносится на цель каждого нового вопроса.`,
     },
   ];
@@ -58,11 +70,15 @@ export function ParametersPanel({ params }: { params: AdaptationParams }) {
           >
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm leading-snug text-ink">{row.label}</span>
-              <span className="shrink-0 text-lg leading-none font-semibold tabular-nums text-ink">
-                {row.value}
-              </span>
+              <Skeleton loading={loading} placeholder={row.placeholder}>
+                <span className="shrink-0 text-lg leading-none font-semibold tabular-nums text-ink">
+                  {row.value}
+                </span>
+              </Skeleton>
             </div>
-            <p className="text-xs leading-snug text-muted">{row.rule}</p>
+            <Skeleton loading={loading}>
+              <p className="text-xs leading-snug text-muted">{row.rule}</p>
+            </Skeleton>
           </li>
         ))}
       </ul>

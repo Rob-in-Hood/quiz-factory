@@ -85,7 +85,7 @@ Interface copy is Russian (`lang="ru"`); code comments, documentation and commit
 app/                   screens (App Router), global styles, error and not-found panels
 components/feed/       topic card, sparkline, loading skeleton
 components/topic/      the three numbers, sources and media gallery of one topic
-components/ui/         Panel (card surface), StatList (labelled values), ErrorPanel and RetryButton shared by screens
+components/ui/         Panel (card surface), StatList (labelled values), Skeleton (wraps an element with loading and its placeholder under the sweep), ErrorPanel and RetryButton shared by screens
 components/toast/      toast provider, viewport and store
 lib/consts.ts          paths, User-Agent, endpoints, feed, request, media and toast rules
 lib/types.ts           domain types shared by the layers

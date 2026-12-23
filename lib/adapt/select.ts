@@ -12,6 +12,14 @@ export type AdaptationParams = {
   difficultyBias: number;
 };
 
+/** The initial values of the player loop: a screen shows them while its parameters are read. */
+export const DEFAULT_ADAPTATION_PARAMS: AdaptationParams = {
+  abilityStart: ADAPTATION.abilityStart,
+  stepUp: ADAPTATION.stepUp,
+  stepDown: ADAPTATION.stepDown,
+  difficultyBias: ADAPTATION.difficultyBias,
+};
+
 /** What an attempt keeps between answers: the current ability and the correct answers in a row. */
 export type PlayerProgress = {
   ability: number;

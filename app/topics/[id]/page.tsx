@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FactsPanel } from "@/components/topic/facts-panel";
+import { MediaPanel } from "@/components/topic/media-panel";
 import { PopularityPanel } from "@/components/topic/popularity-panel";
 import { QuizSetsPanel } from "@/components/topic/quiz-sets-panel";
+import { SourcesPanel } from "@/components/topic/sources-panel";
 import { TopicMaterials } from "@/components/topic/topic-materials";
-import { TopicMaterialsSkeleton } from "@/components/topic/topic-materials-skeleton";
 import { RUN_STAGES, TOPIC_SOURCE_KINDS } from "@/lib/consts";
 import { getTopic, listFacts, listTopicSources } from "@/lib/db/repo";
 import { loadTopicQuizzes } from "@/lib/topic-quizzes";
@@ -84,7 +85,14 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
         </aside>
 
         <div className="flex flex-col gap-6 lg:order-1">
-          <Suspense fallback={<TopicMaterialsSkeleton />}>
+          <Suspense
+            fallback={
+              <>
+                <SourcesPanel loading />
+                <MediaPanel loading />
+              </>
+            }
+          >
             <TopicMaterials topic={topic} />
           </Suspense>
           <FactsPanel facts={facts} factsStageFailed={factsStageFailed} />

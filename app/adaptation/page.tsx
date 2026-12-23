@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { EffectPanel } from "@/components/adaptation/effect-panel";
 import { EventLog } from "@/components/adaptation/event-log";
 import { ParametersPanel } from "@/components/adaptation/parameters-panel";
@@ -15,18 +16,7 @@ export const metadata: Metadata = {
   title: "Адаптация — Quiz Factory",
 };
 
-export default async function AdaptationPage() {
-  const result = await runAction("load adaptation", async () => loadAdaptation());
-  if (!result.ok) {
-    return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-8 sm:py-16">
-        <ErrorPanel error={result.error} titleAs="h1" />
-      </main>
-    );
-  }
-
-  const { params, events } = result.data;
-
+export default function AdaptationPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-8 sm:py-16">
       <nav className="text-sm">
@@ -49,10 +39,36 @@ export default async function AdaptationPage() {
         </p>
       </header>
 
+      <Suspense
+        fallback={
+          <>
+            <EffectPanel loading />
+            <ParametersPanel loading />
+            <EventLog loading />
+            <ResetControl loading />
+          </>
+        }
+      >
+        <AdaptationContent />
+      </Suspense>
+    </main>
+  );
+}
+
+async function AdaptationContent() {
+  const result = await runAction("load adaptation", async () => loadAdaptation());
+  if (!result.ok) {
+    return <ErrorPanel error={result.error} titleAs="h1" />;
+  }
+
+  const { params, events } = result.data;
+
+  return (
+    <>
       <EffectPanel params={params} />
       <ParametersPanel params={params} />
       <EventLog events={events} />
       <ResetControl />
-    </main>
+    </>
   );
 }

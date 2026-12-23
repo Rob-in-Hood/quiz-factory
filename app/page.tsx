@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { FeedSkeleton } from "@/components/feed/feed-skeleton";
-import { TopicCard } from "@/components/feed/topic-card";
+import { FeedList } from "@/components/feed/feed-list";
 import { ErrorPanel } from "@/components/ui/error-panel";
-import { Panel } from "@/components/ui/panel";
 import { runAction } from "@/lib/errors";
 import { loadFeed } from "@/lib/feed";
-import { formatRankingDate } from "@/lib/format";
 
 // The feed reads live data and writes a snapshot, so the page renders on request.
 export const dynamic = "force-dynamic";
@@ -27,7 +24,7 @@ export default function TopicFeedPage() {
 
       <section className="flex flex-col gap-5">
         <h2 className="font-secondary text-2xl font-medium text-ink">Популярное сейчас</h2>
-        <Suspense fallback={<FeedSkeleton />}>
+        <Suspense fallback={<FeedList loading />}>
           <TopicList />
         </Suspense>
       </section>
@@ -51,39 +48,6 @@ async function TopicList() {
     return <ErrorPanel error={result.error} titleAs="h3" showHomeLink={false} />;
   }
 
-  const feed = result.data;
-  if (feed.topics.length === 0) {
-    return (
-      <Panel className="flex flex-col gap-2 p-6 sm:p-8">
-        <h3 className="font-secondary text-xl font-medium text-ink">Лента пуста</h3>
-        <p className="max-w-xl text-sm leading-relaxed text-muted">
-          В сегодняшнем рейтинге нет темы, из которой получится викторина. Загляните позже: рейтинг
-          обновляется раз в сутки.
-        </p>
-      </Panel>
-    );
-  }
-
-  const date = feed.rankingDate
-    ? `Рейтинг Википедии за ${formatRankingDate(feed.rankingDate)}.`
-    : "Рейтинг Википедии.";
-
-  return (
-    <>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-muted">{date}</p>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted">
-          Порядок — суточный рейтинг Википедии. Рядом с каждой темой её числа: просмотры за неделю,
-          изменение за неделю и место в рейтинге.
-        </p>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {feed.topics.map((topic, index) => (
-          <TopicCard key={topic.id} topic={topic} position={index + 1} />
-        ))}
-      </div>
-    </>
-  );
+  return <FeedList feed={result.data} />;
 }
 
