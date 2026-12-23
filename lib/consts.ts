@@ -229,7 +229,7 @@ export const SCORING = {
   percentScale: 100,
 } as const;
 
-/** Adaptation: the player loop moves the target difficulty; the editor loop moves the weights. */
+/** Adaptation: the player loop moves the target difficulty. */
 export const ADAPTATION = {
   /** Start of every attempt; the ability and the target difficulty stay on the 1..3 scale of question difficulty. */
   abilityStart: 2,
@@ -244,18 +244,14 @@ export const ADAPTATION = {
   difficultyBias: 0,
   difficultyBiasMin: -1,
   difficultyBiasMax: 1,
-  /** The editor loop moves the weight of every mechanic and source section from this value. */
-  weightStart: 1,
-  weightMin: 0.3,
-  weightMax: 2,
+  /** The average accuracy below this sets the bias to its low bound, above to its high bound, in between to zero. */
+  lowAccuracy: 0.4,
+  highAccuracy: 0.8,
 } as const;
 
-/** The scopes of `adaptation_state`: global holds the player loop, mechanic and source the weights. */
+/** The scope of `adaptation_state`: every adaptation parameter belongs to the global player loop. */
 export const ADAPTATION_SCOPES = {
   global: "global",
-  mechanic: "mechanic",
-  source: "source",
-  quiz: "quiz",
 } as const;
 
 export type AdaptationScope = (typeof ADAPTATION_SCOPES)[keyof typeof ADAPTATION_SCOPES];
@@ -267,6 +263,21 @@ export const ADAPTATION_KEYS = {
   stepDown: "step_down",
   difficultyBias: "difficulty_bias",
 } as const;
+
+/** Who moved a parameter: a finished playthrough or the reset button. */
+export const ADAPTATION_TRIGGERS = {
+  player: "player",
+  reset: "reset",
+} as const;
+
+export type AdaptationTrigger = (typeof ADAPTATION_TRIGGERS)[keyof typeof ADAPTATION_TRIGGERS];
+
+/** Why a signal moved a parameter; `adaptation_events.reason` keeps the value. */
+export const ADAPTATION_REASONS = {
+  attemptAccuracy: "attempt_accuracy",
+} as const;
+
+export type AdaptationReason = (typeof ADAPTATION_REASONS)[keyof typeof ADAPTATION_REASONS];
 
 /** Rules generation: plain code, no model, works offline in milliseconds. */
 export const RULES = {

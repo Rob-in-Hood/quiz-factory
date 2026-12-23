@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { signalAttemptAccuracy } from "@/lib/adapt/signals";
 import { recordAttempt } from "@/lib/attempt";
 import { runAction } from "@/lib/errors";
 import type { ActionResult } from "@/lib/types";
@@ -36,6 +37,7 @@ export async function finishAttemptAction(input: {
       { quizId, answers },
       { startedAt: new Date(startedAt), finishedAt: new Date(finishedAt) },
     );
+    signalAttemptAccuracy();
     return { attemptId: attempt.id };
   });
 }

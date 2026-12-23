@@ -134,6 +134,27 @@ export function listAttempts(quizId: number): Attempt[] {
   });
 }
 
+/** The average accuracy of every stored attempt: the player signal recalculates the bias from it. */
+export type AttemptAccuracy = {
+  average: number;
+  total: number;
+  latestId: number;
+};
+
+/** Average accuracy across all attempts, or `null` while no attempt is stored. */
+export function readAttemptAccuracy(): AttemptAccuracy | null {
+  const row = requireRow(
+    getDb()
+      .prepare("SELECT AVG(accuracy) AS average, COUNT(*) AS total, MAX(id) AS latest_id FROM attempts")
+      .get(),
+    "Attempt accuracy was not read",
+  );
+  const total = asNumber(row.total);
+  if (total === 0) return null;
+
+  return { average: asNumber(row.average), total, latestId: asNumber(row.latest_id) };
+}
+
 /** Only finished attempts are stored, so the nullable columns the schema allows are always set. */
 function mapAttempt(row: Record<string, unknown>): Omit<Attempt, "answers"> {
   return {
