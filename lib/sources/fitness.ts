@@ -1,22 +1,22 @@
 import { TOPIC_FIT, TOPIC_FIT_REASONS, type TopicFitReason } from "../consts";
 import type { TopicFitCheck, TopicFitInput } from "../types";
 
-/** A rejected candidate carries the reason next to the candidate itself. */
+/** Отклонённый кандидат несёт причину рядом с самим кандидатом. */
 export type TopicFitRejection<T> = T & { reason: TopicFitReason };
 
-/** What a lead can fail on: the rules that need neither a media request nor a trend call. */
+/** На чём может провалиться лид: правила, которым не нужны ни запрос медиа, ни вызов тренда. */
 export type TopicLeadCheck =
   | { fits: true }
   | { fits: false; reason: Exclude<TopicFitReason, typeof TOPIC_FIT_REASONS.no_media> };
 
-/** The lead rules read no media, so that flag is not part of this check. */
+/** Правила лида не читают медиа, поэтому этого флага в проверке нет. */
 export type TopicLeadInput = Omit<TopicFitInput, "hasUsableMedia">;
 
-/** `8 декабря` and `december 8`: a day of the year, not a subject. */
+/** `8 декабря` и `december 8`: день года, а не предмет статьи. */
 const CALENDAR_PAGE =
   /^(?:\d{1,2} (?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2})$/;
 
-/** A landing page, a list or a calendar page is not a topic. Free: no request needed. */
+/** Заглавная страница, список или страница календаря — не тема. Бесплатно: запрос не нужен. */
 export function isExcludedTitle(title: string): boolean {
   const name = normalizeTitle(title);
 
@@ -27,7 +27,7 @@ export function isExcludedTitle(title: string): boolean {
   );
 }
 
-/** Namespace, then the title, then the lead: one place, so a caller cannot drift from it. */
+/** Пространство имён, затем название, затем лид: одно место, от которого вызывающий не разойдётся. */
 export function checkLead(input: TopicLeadInput): TopicLeadCheck {
   if (input.namespaceId !== 0 || isExcludedTitle(input.title)) {
     return { fits: false, reason: TOPIC_FIT_REASONS.service_page };
@@ -40,7 +40,7 @@ export function checkLead(input: TopicLeadInput): TopicLeadCheck {
   return { fits: true };
 }
 
-/** Namespace first, then the lead, then the files. Fact extraction applies its own text rule. */
+/** Сначала пространство имён, затем лид, затем файлы. Извлечение фактов применяет своё правило о тексте. */
 export function checkTopicFit(input: TopicFitInput): TopicFitCheck {
   const lead = checkLead(input);
   if (!lead.fits) return lead;
@@ -50,7 +50,7 @@ export function checkTopicFit(input: TopicFitInput): TopicFitCheck {
   return { fits: true };
 }
 
-/** Keeps the input order and says why each dropped candidate was dropped. */
+/** Сохраняет входной порядок и говорит, почему отброшен каждый кандидат. */
 export function partitionTopics<T extends TopicFitInput>(
   candidates: readonly T[],
 ): { fitted: T[]; rejected: TopicFitRejection<T>[] } {
@@ -67,7 +67,7 @@ export function partitionTopics<T extends TopicFitInput>(
   return { fitted, rejected };
 }
 
-/** `Сталин,_Иосиф_Виссарионович` and `Main_Page` — one comparable form. */
+/** `Сталин,_Иосиф_Виссарионович` и `Main_Page` — одна сравнимая форма. */
 function normalizeTitle(title: string): string {
   return title.replaceAll("_", " ").replace(/\s+/g, " ").trim().toLowerCase();
 }

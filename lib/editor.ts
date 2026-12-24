@@ -10,20 +10,20 @@ import {
   type QuizStrategy,
 } from "./consts";
 
-/** The parts of a question readiness reads: its source and the answers it offers. */
+/** Части вопроса, которые читает проверка готовности: его источник и предложенные ответы. */
 export type ReadinessQuestion = {
   id: number;
   sourceId: number | null;
   options: readonly { isCorrect: boolean }[];
 };
 
-/** Why a quiz cannot be marked ready: a quiz-level reason or the question that failed a check. */
+/** Почему викторину нельзя пометить готовой: причина уровня викторины или вопрос, не прошедший проверку. */
 export type QuizIssue =
   | { code: typeof QUIZ_VALIDATION_ISSUES.fewQuestions }
   | { code: typeof QUIZ_VALIDATION_ISSUES.unsourcedQuestion; questionId: number }
   | { code: typeof QUIZ_VALIDATION_ISSUES.answerCount; questionId: number };
 
-/** Readiness checks failed: the action refuses to mark the quiz ready and carries the issues. */
+/** Проверки готовности не пройдены: действие отказывается пометить викторину готовой и несёт список нарушений. */
 export class QuizReadinessError extends Error {
   readonly issues: readonly QuizIssue[];
 
@@ -34,14 +34,14 @@ export class QuizReadinessError extends Error {
   }
 }
 
-/** True when the answers offer exactly one correct option; a question is broken otherwise. */
+/** Истина, когда среди ответов ровно один верный вариант; иначе вопрос сломан. */
 export function exactlyOneCorrect(options: readonly { isCorrect: boolean }[]): boolean {
   return options.filter((option) => option.isCorrect).length === 1;
 }
 
 /**
- * The checks «ready to publish» runs: at least three questions, every question sourced,
- * and exactly one correct option per question. An empty list means the quiz may be published.
+ * Проверки «готовности к публикации»: не меньше трёх вопросов, у каждого вопроса есть источник
+ * и ровно один верный вариант. Пустой список значит, что викторину можно публиковать.
  */
 export function validateQuiz(questions: readonly ReadinessQuestion[]): QuizIssue[] {
   const issues: QuizIssue[] = [];
@@ -62,33 +62,33 @@ export function validateQuiz(questions: readonly ReadinessQuestion[]): QuizIssue
   return issues;
 }
 
-/** A source a question cites: the link the editor shows next to the quote. */
+/** Источник, на который ссылается вопрос: ссылка, которую редактор показывает рядом с цитатой. */
 export type EditorSource = {
   id: number;
   title: string;
   url: string;
 };
 
-/** A gallery file a question shows. */
+/** Файл галереи, который показывает вопрос. */
 export type EditorMedia = {
   id: number;
   filePageUrl: string;
   thumbUrl: string;
 };
 
-/** One answer option as the editor edits it. */
+/** Один вариант ответа в том виде, в каком его правит редактор. */
 export type EditorOption = {
   id: number;
   text: string;
   isCorrect: boolean;
 };
 
-/** One question as the editor shows it: editable wording and answers, read-only source quote. */
+/** Один вопрос в том виде, в каком его показывает редактор: правка формулировки и ответов, цитата из источника только для чтения. */
 export type EditorQuestion = ReadinessQuestion & {
   position: number;
   mechanic: QuestionMechanic;
   prompt: string;
-  /** The article sentence that proves the answer; read-only, so a question cannot drift from its source. */
+  /** Предложение статьи, которое подтверждает ответ; только для чтения, чтобы вопрос не разошёлся с источником. */
   quote: string | null;
   source: EditorSource | null;
   media: EditorMedia | null;
@@ -108,7 +108,7 @@ export type EditorQuizHeader = {
   readiness: QuizReadiness;
 };
 
-/** The editor page: the quiz, its topic, its questions and the checks readiness will run. */
+/** Страница редактора: викторина, её тема, её вопросы и проверки готовности. */
 export type EditorQuiz = {
   quiz: EditorQuizHeader;
   topic: { id: number; title: string };

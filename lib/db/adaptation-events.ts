@@ -13,7 +13,7 @@ import { asNumber, asText } from "./sql";
 const EVENT_COLUMNS =
   "id, created_at, scope, key, before, after, reason, trigger, payload_json";
 
-/** One change a signal made: the values before and after, why it happened and what caused it. */
+/** Одно изменение от сигнала: значения до и после, причина и повод. */
 export type AdaptationEventInput = {
   createdAt: string;
   scope: AdaptationScope;
@@ -25,10 +25,10 @@ export type AdaptationEventInput = {
   payload: Record<string, unknown>;
 };
 
-/** One stored change: the parameter, its values before and after, why and what caused it. */
+/** Одно сохранённое изменение: параметр, значения до и после, причина и повод. */
 export type AdaptationEvent = AdaptationEventInput & { id: number };
 
-/** Appends one row to the adaptation log; the screen reads the log newest first. */
+/** Добавляет одну строку в журнал адаптации; экран читает журнал, начиная с новых. */
 export function saveAdaptationEvent(input: AdaptationEventInput): void {
   getDb()
     .prepare(
@@ -48,7 +48,7 @@ export function saveAdaptationEvent(input: AdaptationEventInput): void {
     );
 }
 
-/** The adaptation log newest first; two moves at the same moment keep the later row on top. */
+/** Журнал адаптации, сначала новые; два сдвига в один момент оставляют сверху строку с большим id. */
 export function listAdaptationEvents(limit: number = ADAPTATION_EVENTS.limit): AdaptationEvent[] {
   return getDb()
     .prepare(
@@ -98,7 +98,7 @@ function asReason(value: unknown): AdaptationReason {
   return reason;
 }
 
-/** `before` and `after` are JSON numbers, as `saveAdaptationEvent` wrote them. */
+/** `before` и `after` — числа в JSON, как их записал `saveAdaptationEvent`. */
 function asJsonNumber(value: unknown, column: string): number {
   const parsed: unknown = JSON.parse(asText(value));
   if (typeof parsed !== "number" || !Number.isFinite(parsed)) {

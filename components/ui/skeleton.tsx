@@ -9,23 +9,23 @@ const SHAPES: Record<SkeletonShape, string> = {
   card: "rounded-card",
 };
 
-// The tone, the band and the sweep are built-in utilities; the keyframes of `animate-shimmer` live in @theme.
+// Тон, полоса и пробег — встроенные утилиты; кадры `animate-shimmer` живут в @theme.
 const SWEEP =
   "bg-skeleton bg-linear-to-r from-transparent from-30% via-white/70 via-50% to-transparent to-70% bg-size-[200%_100%] bg-no-repeat animate-shimmer motion-reduce:animate-none motion-reduce:bg-none";
 
 type Props = {
-  /** True while the value is on its way: the element keeps its place unseen. */
+  /** Истина, пока значение в пути: элемент держит своё место невидимым. */
   loading: boolean;
-  /** Sample copy that holds the room the value takes while it is not there. */
+  /** Образец текста, который держит место значения, пока значения нет. */
   placeholder?: string;
   children: ReactNode;
-  /** Layout of the wrapper while it holds the place: alignment, margins, a column width. */
+  /** Раскладка обёртки, пока она держит место: выравнивание, отступы, ширина колонки. */
   className?: string;
-  /** Radius of the sweep: the one the element has. */
+  /** Радиус пробега: тот же, что у элемента. */
   shape?: SkeletonShape;
 };
 
-/** Wraps an ordinary element: while `loading`, the element or its placeholder stays in the layout, unseen. */
+/** Оборачивает обычный элемент: пока идёт `loading`, элемент или его образец остаётся в раскладке невидимым. */
 export function Skeleton({
   loading,
   placeholder,
@@ -45,7 +45,7 @@ export function Skeleton({
   );
 }
 
-/** Puts the placeholder into the wrapped element, so the copy keeps the element's own type. */
+/** Подставляет образец внутрь обёрнутого элемента, чтобы текст сохранил тип самого элемента. */
 function withCopy(children: ReactNode, placeholder: string): ReactNode {
   if (!isValidElement(children)) return placeholder;
 

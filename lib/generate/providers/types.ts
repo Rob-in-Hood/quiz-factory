@@ -10,28 +10,28 @@ import type { AiUsage } from "../../types";
 
 export type { AiUsage };
 
-/** One answer option: the editor edits the text, the player checks `isCorrect`. */
+/** Один вариант ответа: редактор правит текст, плеер проверяет `isCorrect`. */
 export type QuestionOptionDraft = {
   text: string;
   mediaId: number | null;
   isCorrect: boolean;
 };
 
-/** A question as a provider leaves it: the fact it cites and the file it shows stay attached. */
+/** Вопрос в том виде, в каком его оставляет провайдер: факт, на который он ссылается, и показанный файл остаются при нём. */
 export type QuestionDraft = {
   mechanic: QuestionMechanic;
   prompt: string;
-  /** The exact article sentence that proves the answer; screens show it as the source quote. */
+  /** Точное предложение статьи, которое подтверждает ответ; экраны показывают его как цитату из источника. */
   explanation: string;
   sourceId: number;
   mediaId: number | null;
   difficulty: number;
-  /** Who wrote the wording: `pollinations` or the instant `rules` fallback. */
+  /** Кто написал формулировку: `pollinations` или мгновенный запасной `rules`. */
   provider: LlmProvider;
   options: QuestionOptionDraft[];
 };
 
-/** One quiz and who wrote it: `fallback` names why rules answered when the AI did not. */
+/** Одна викторина и её автор: `fallback` называет, почему за ИИ ответили правила. */
 export type QuestionGeneration = {
   provider: LlmProvider;
   questions: QuestionDraft[];
@@ -39,20 +39,20 @@ export type QuestionGeneration = {
   fallback: { reason: AiFallbackReason; retryAfterMs: number } | null;
 };
 
-/** What a provider may use: the topic title, its stored facts and its gallery. */
+/** Что может взять провайдер: название темы, её сохранённые факты и галерею. */
 export type GenerationInput = {
   topicTitle: string;
   facts: readonly Fact[];
   media: readonly TopicMedia[];
 };
 
-/** What one provider call should build: the mechanic, the count and which facts it may read. */
+/** Что должен собрать один вызов провайдера: механику, число вопросов и какие факты можно читать. */
 export type QuestionRequest = {
   mechanic: QuestionMechanic;
   count: number;
   difficulty: number;
-  /** Restrict to lead or body facts; omitted means both. */
+  /** Ограничить фактами из лида или из основной части; без значения — из обеих. */
   section?: FactSection;
-  /** Restrict to these fact types; omitted means every type the mechanic can use. */
+  /** Ограничить этими типами фактов; без значения — всеми типами, которые умеет механика. */
   factTypes?: readonly FactType[];
 };

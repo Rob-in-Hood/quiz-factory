@@ -2,7 +2,7 @@ type IconProps = {
   className?: string;
 };
 
-/** Pencil: the way into the editor, shown where hover is not available. */
+/** Карандаш: вход в редактор, показывается там, где наведения нет. */
 export function PencilIcon({ className = "" }: IconProps) {
   return (
     <svg

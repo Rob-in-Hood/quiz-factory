@@ -18,14 +18,14 @@ import {
 } from "./sources/wikimedia";
 import type { DailyViews, PageviewsTop, TopicFitInput, TopicMediaItem } from "./types";
 
-/** One ranking entry worth a request: the free title rules already said yes. */
+/** Одна позиция рейтинга, ради которой стоит сделать запрос: бесплатные правила по названию её уже пропустили. */
 export type FeedCandidate = {
   title: string;
   viewsDay: number;
   rank: number;
 };
 
-/** A candidate with everything the fitness rules and the score read. */
+/** Кандидат со всем, что читают правила пригодности и оценка. */
 export type LoadedCandidate = TopicFitInput & {
   viewsDay: number;
   rank: number;
@@ -51,24 +51,24 @@ export type FeedRefresh = {
   durationMs: number;
 };
 
-/** What a screen reads: the stored cards and the date of the ranking they came from. */
+/** Что читает экран: сохранённые карточки и дату рейтинга, из которого они пришли. */
 export type FeedView = {
   topics: Topic[];
   rankingDate: string | null;
 };
 
-/** Keys the feed keeps in `settings`, per project, so a project switch does not borrow another feed's age. */
+/** Ключи, которые лента держит в `settings` для каждого проекта, чтобы при смене проекта не достался возраст чужой ленты. */
 const FEED_SETTINGS = {
   rankingDate: (project: string) => `feed_ranking_date:${project}`,
   refreshedAt: (project: string) => `feed_refreshed_at:${project}`,
 } as const;
 
-/** `WIKI_PROJECT` reaches host names, so the value is checked once here. */
+/** `WIKI_PROJECT` попадает в имена хостов, поэтому значение проверяется один раз здесь. */
 export function feedProject(): string {
   return assertWikiProject(process.env.WIKI_PROJECT ?? DEFAULT_WIKI_PROJECT);
 }
 
-/** Service pages, lists and calendar pages are dropped before any request is spent. */
+/** Служебные страницы, списки и страницы календаря отсеиваются до того, как потрачен хоть один запрос. */
 export function selectCandidates(
   top: PageviewsTop,
   limit: number = TOPIC_FEED.candidates,
@@ -79,7 +79,7 @@ export function selectCandidates(
     .map((article) => ({ title: article.title, viewsDay: article.views, rank: article.rank }));
 }
 
-/** The lead is cut at a word boundary: a card shows a sentence, not a fragment. */
+/** Лид обрезается по границе слова: карточка показывает фразу, а не обрывок. */
 export function summarizeLead(lead: string, limit: number = TOPIC_FEED.summaryChars): string | null {
   const text = lead.replace(/\s+/g, " ").trim();
   if (text.length === 0) return null;
@@ -91,7 +91,7 @@ export function summarizeLead(lead: string, limit: number = TOPIC_FEED.summaryCh
   return `${head}…`;
 }
 
-/** Keeps the order the ranking gave: the feed is the wiki's list, not a score of our own. */
+/** Сохраняет порядок рейтинга: лента — это список Википедии, а не наша собственная оценка. */
 export function buildSnapshot(
   candidates: readonly LoadedCandidate[],
   options: { project: string; fetchedAt: string; limit?: number },
@@ -122,7 +122,7 @@ export function buildSnapshot(
   };
 }
 
-/** Reads the ranking once, collects what the rules need and stores the snapshot. */
+/** Читает рейтинг один раз, собирает всё нужное правилам и сохраняет снимок. */
 export async function refreshFeed(
   options: { project?: string; limit?: number } = {},
 ): Promise<FeedRefresh> {
@@ -135,7 +135,7 @@ export async function refreshFeed(
   const fetchedAt = new Date().toISOString();
   const snapshot = buildSnapshot(loaded, { project, fetchedAt, limit });
 
-  // Cards and freshness mark land together: the mark alone would hide a stale snapshot.
+  // Карточки и отметка свежести пишутся вместе: одна отметка скрыла бы устаревший снимок.
   transaction(() => {
     saveFeed(project, snapshot.topics);
     setSetting(FEED_SETTINGS.rankingDate(project), ranking.date);
@@ -162,7 +162,7 @@ export async function refreshFeed(
   };
 }
 
-/** Shows the stored snapshot and rebuilds it only when it is missing or old. */
+/** Показывает сохранённый снимок и пересобирает его, только когда тот пропал или устарел. */
 export async function loadFeed(now: number = Date.now()): Promise<FeedView> {
   const project = feedProject();
   const stored = listTopics().filter((topic) => topic.project === project);
@@ -175,7 +175,7 @@ export async function loadFeed(now: number = Date.now()): Promise<FeedView> {
   try {
     await refreshFeed({ project });
   } catch (error) {
-    // A failed refresh keeps the cards we already have; without any, the error goes up.
+    // Неудачное обновление оставляет уже имеющиеся карточки; если их нет, ошибка идёт наверх.
     if (stored.length === 0) throw error;
     console.warn("[feed] refresh failed, serving the stored snapshot", error);
     return { topics: stored, rankingDate };
@@ -187,7 +187,7 @@ export async function loadFeed(now: number = Date.now()): Promise<FeedView> {
   };
 }
 
-/** Six hours per snapshot; an empty day counts as fresh too, so it is not rebuilt on every request. */
+/** Шесть часов на снимок; пустой день тоже считается свежим, чтобы его не пересобирать на каждом запросе. */
 function isFresh(refreshedAt: string | undefined, now: number): boolean {
   if (refreshedAt === undefined) return false;
 
@@ -195,7 +195,7 @@ function isFresh(refreshedAt: string | undefined, now: number): boolean {
   return Number.isFinite(stored) && now - stored <= TOPIC_FEED.refreshAfterMs;
 }
 
-/** Stops once the feed is full: every extra candidate costs requests. */
+/** Останавливается, когда лента заполнена: каждый лишний кандидат стоит запросов. */
 async function loadCandidates(
   candidates: readonly FeedCandidate[],
   project: string,
@@ -225,7 +225,7 @@ async function loadCandidates(
   return loaded;
 }
 
-/** Extract, media and trend for one candidate; the expensive calls wait for the free rules. */
+/** Выдержка, медиа и тренд для одного кандидата; дорогие вызовы ждут бесплатных правил. */
 async function loadCandidate(
   candidate: FeedCandidate,
   project: string,
@@ -233,7 +233,7 @@ async function loadCandidate(
 ): Promise<LoadedCandidate | null> {
   const extract = await fetchTopicExtract({ title: candidate.title, project });
 
-  // A redirect and its target resolve to one page: the first copy keeps the slot and the budget.
+  // Перенаправление и его цель сводятся к одной странице: первая копия занимает место и бюджет.
   if (seen.has(extract.title)) return null;
   seen.add(extract.title);
 
@@ -248,7 +248,7 @@ async function loadCandidate(
   };
   const empty = { views7d: 0, trendPct: 0, hasBaseline: false, daily: [] as DailyViews[] };
 
-  // A page the free rules reject is not saved, so its media and trend are never requested.
+  // Страница, которую отбрасывают бесплатные правила, не сохраняется, поэтому её медиа и тренд не запрашиваются.
   const lead = checkLead({
     namespaceId: extract.namespaceId,
     title: extract.title,
@@ -256,7 +256,7 @@ async function loadCandidate(
   });
   if (!lead.fits) return { ...base, hasUsableMedia: false, leadMedia: null, ...empty };
 
-  // One file is enough: the card shows it, the gallery belongs to the topic page.
+  // Достаточно одного файла: карточка показывает его, а галерея принадлежит странице темы.
   const media = await fetchTopicMedia({
     title: extract.title,
     project,

@@ -9,14 +9,14 @@ export type TopicInput = {
   viewsDay: number;
   views7d: number;
   trendPct: number;
-  /** `computeTrend`'s flag: without a previous week a percentage would read as no change. */
+  /** Флаг `computeTrend`: без предыдущей недели процент читался бы как «изменений нет». */
   hasBaseline: boolean;
   rank: number | null;
-  /** The series the sparkline draws; a stored percentage cannot be expanded back into days. */
+  /** Ряд, который рисует спарклайн; сохранённый процент обратно в дни не развернуть. */
   daily: DailyViews[];
   summary: string | null;
   leadImageUrl: string | null;
-  /** The file the card shows: a usable Commons file, so its licence and author are known. */
+  /** Файл, который показывает карточка: пригодный файл с Викисклада, поэтому его лицензия и автор известны. */
   leadMedia: TopicMediaItem | null;
   fetchedAt: string;
 };
@@ -26,7 +26,7 @@ export type Topic = TopicInput & { id: number };
 const TOPIC_COLUMNS = `id, title, wiki_title, project, views_day, views_7d, trend_pct, rank,
   summary, lead_image_url, lead_media_json, fetched_at, has_baseline, daily_json`;
 
-/** The feed follows the daily ranking of the wiki; a shared place is ordered by the week's views. */
+/** Лента следует суточному рейтингу вики; общее место упорядочивается по просмотрам за неделю. */
 export function listTopics(): Topic[] {
   return getDb()
     .prepare(
@@ -84,7 +84,7 @@ export function upsertTopic(input: TopicInput): Topic {
   return mapTopic(row);
 }
 
-/** Stores a snapshot; a topic that left the ranking leaves the feed too, and an empty day clears it. */
+/** Сохраняет снимок; тема, ушедшая из рейтинга, уходит и из ленты, а пустой день её очищает. */
 export function saveFeed(project: string, topics: TopicInput[]): Topic[] {
   return transaction(() => {
     const saved = topics.map(upsertTopic);

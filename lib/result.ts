@@ -1,6 +1,6 @@
 /**
- * The result of a finished run: the score by the quiz strategy and the review of every answer.
- * No Node imports: the result screen builds it in the browser from the run it stored.
+ * Результат завершённого прохождения: оценка по стратегии викторины и разбор каждого ответа.
+ * Без импортов Node: экран результата строит его в браузере из сохранённого прохождения.
  */
 import type { QuizStrategy } from "./consts";
 import type { PlayerQuestion } from "./player";
@@ -12,12 +12,12 @@ import {
   type ScoredAnswer,
 } from "./scoring";
 
-/** One answered question as the result screen reviews it. */
+/** Один отвеченный вопрос в том виде, в каком его разбирает экран результата. */
 export type ResultAnswer = {
   question: PlayerQuestion;
-  /** The option the player chose; null when the stored option id is not in the question. */
+  /** Вариант, который выбрал игрок; null, если сохранённого id варианта нет в вопросе. */
   chosenText: string | null;
-  /** The option that proves the answer; null when the question has no single correct option. */
+  /** Вариант, который подтверждает ответ; null, если в вопросе нет единственного верного варианта. */
   correctText: string | null;
   isCorrect: boolean;
   points: number;
@@ -25,13 +25,13 @@ export type ResultAnswer = {
 
 export type QuizResult = {
   summary: AttemptSummary;
-  /** Answers in the order they were given. */
+  /** Ответы в порядке, в котором их дали. */
   answers: ResultAnswer[];
 };
 
 /**
- * Scores the run and builds the review in the order the questions were asked.
- * An answer to a question that is no longer part of the quiz is left out of both.
+ * Оценивает прохождение и строит разбор в порядке, в котором задавались вопросы.
+ * Ответ на вопрос, которого больше нет в викторине, не попадает ни в оценку, ни в разбор.
  */
 export function buildQuizResult(
   strategy: QuizStrategy,

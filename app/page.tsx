@@ -5,7 +5,7 @@ import { ErrorPanel } from "@/components/ui/error-panel";
 import { runAction } from "@/lib/errors";
 import { loadFeed } from "@/lib/feed";
 
-// The feed reads live data and writes a snapshot, so the page renders on request.
+// Лента читает живые данные и пишет снимок, поэтому страница рендерится по запросу.
 export const dynamic = "force-dynamic";
 
 export default function TopicFeedPage() {

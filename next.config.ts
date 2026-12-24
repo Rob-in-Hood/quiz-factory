@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
-    // Media come from Wikimedia through two hosts, so next/image needs both.
+    // Медиа приходят от Викимедиа через два хоста, поэтому next/image нужны оба.
     remotePatterns: [
       { protocol: "https", hostname: "upload.wikimedia.org" },
       { protocol: "https", hostname: "thumb.wikimedia.org" },

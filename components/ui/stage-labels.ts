@@ -1,6 +1,6 @@
 import { RUN_STAGES, type RunStage } from "../../lib/consts";
 
-/** A failed stage speaks with one voice on the error panel and on the topic screen. */
+/** Упавший этап говорит одним голосом и на панели ошибки, и на странице темы. */
 export const STAGE_LABELS: Record<RunStage, string> = {
   [RUN_STAGES.sources]: "источники",
   [RUN_STAGES.facts]: "факты",

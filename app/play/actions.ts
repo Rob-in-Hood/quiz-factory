@@ -15,7 +15,7 @@ const answerRequest = z.object({
 const attemptRequest = z
   .object({
     quizId: z.number().int().positive(),
-    /** Epoch milliseconds of the run start and finish on the player's clock. */
+    /** Миллисекунды эпохи для начала и конца прохождения по часам игрока. */
     startedAt: z.number().int().nonnegative(),
     finishedAt: z.number().int().nonnegative(),
     answers: z.array(answerRequest).min(1),
@@ -24,7 +24,7 @@ const attemptRequest = z
     message: "Викторина завершилась раньше, чем началась",
   });
 
-/** Records a finished playthrough; the server scores it from the stored quiz, never from the browser. */
+/** Записывает завершённое прохождение; сервер оценивает его по сохранённой викторине, а не по данным браузера. */
 export async function finishAttemptAction(input: {
   quizId: number;
   startedAt: number;

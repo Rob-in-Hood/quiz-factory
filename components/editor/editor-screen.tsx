@@ -8,7 +8,7 @@ import { Skeleton } from "../ui/skeleton";
 import { EditorControls } from "./editor-controls";
 import { QuestionCard } from "./question-card";
 
-/** Sample copy that holds the heading while the quiz is read. */
+/** Образец текста, который держит заголовок, пока викторина читается. */
 const SAMPLE = {
   quiz: "Что это за тема?",
   meta: "Лёгкая · 5 вопросов · правила · черновик",
@@ -24,7 +24,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** The editor screen: the same markup while the quiz is read and once it is there. */
+/** Экран редактора: одна и та же разметка, пока викторина читается и когда она уже пришла. */
 export function EditorScreen({
   quiz,
   topic,

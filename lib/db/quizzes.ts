@@ -17,10 +17,10 @@ import { asNumber, asProvider, asQuestionMechanic, asText, requireRow, transacti
 const QUIZ_COLUMNS =
   "id, set_id, title, strategy, mechanic_mix, difficulty, generation_state, readiness, provider";
 
-/** How many questions of each mechanic a quiz asks for; the hard quiz mixes three mechanics. */
+/** Сколько вопросов каждой механики просит викторина; сложная викторина смешивает три механики. */
 export type MechanicMix = Partial<Record<QuestionMechanic, number>>;
 
-/** One quiz of a set: what it asks for and the provider that wrote it. */
+/** Одна викторина набора: что она спрашивает и какой провайдер её написал. */
 export type Quiz = {
   id: number;
   setId: number;
@@ -42,7 +42,7 @@ export type QuizInput = {
   questions: readonly QuestionInput[];
 };
 
-/** Saves one quiz with its questions and options; the order they came in becomes their position. */
+/** Сохраняет одну викторину с её вопросами и вариантами; порядок прихода становится позицией. */
 export function saveQuiz(setId: number, quiz: QuizInput): Quiz {
   return transaction(() => {
     const db = getDb();
@@ -105,7 +105,7 @@ export function saveQuiz(setId: number, quiz: QuizInput): Quiz {
   });
 }
 
-/** The quizzes of a set in the order they were built. */
+/** Викторины набора в порядке их сборки. */
 export function listQuizzes(setId: number): Quiz[] {
   return getDb()
     .prepare(`SELECT ${QUIZ_COLUMNS} FROM quizzes WHERE set_id = ? ORDER BY id`)
@@ -118,7 +118,7 @@ export function getQuiz(id: number): Quiz | undefined {
   return row ? mapQuiz(row) : undefined;
 }
 
-/** Writes the readiness flag; the action validates the checks before it marks a quiz ready. */
+/** Пишет флаг готовности; действие сначала проверяет условия, а потом помечает викторину готовой. */
 export function setQuizReadiness(quizId: number, readiness: QuizReadiness): Quiz {
   const row = getDb()
     .prepare(`UPDATE quizzes SET readiness = ? WHERE id = ? RETURNING ${QUIZ_COLUMNS}`)

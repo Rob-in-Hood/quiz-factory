@@ -1,7 +1,7 @@
 /**
- * Records a finished player run as an attempt. The correctness, the score and the target
- * difficulty of every answer come from the stored quiz and the adaptation parameters, so the
- * browser supplies only what it chose and how long it took.
+ * Записывает завершённое прохождение как попытку. Правильность, баллы и целевая сложность
+ * каждого ответа берутся из сохранённой викторины и параметров адаптации, поэтому браузер
+ * сообщает только выбранный вариант и затраченное время.
  */
 import { initialProgress, recordAnswer, targetDifficulty } from "./adapt/select";
 import { readAdaptationParams } from "./adapt/state";
@@ -9,26 +9,26 @@ import { saveAttempt, type Attempt, type AttemptAnswerInput } from "./db/attempt
 import { getQuiz, listQuestions } from "./db/repo";
 import { summarizeAttempt, type ScoredAnswer } from "./scoring";
 
-/** One answer as the browser sends it: the question, the chosen option and the time spent. */
+/** Один ответ в том виде, в каком его присылает браузер: вопрос, выбранный вариант и затраченное время. */
 export type AttemptAnswerPayload = {
   questionId: number;
   optionId: number;
   msSpent: number;
 };
 
-/** The finished run as the browser sends it. */
+/** Завершённое прохождение в том виде, в каком его присылает браузер. */
 export type AttemptPayload = {
   quizId: number;
   answers: readonly AttemptAnswerPayload[];
 };
 
-/** When the player started and finished the run, as the browser measured it. */
+/** Когда игрок начал и закончил прохождение, как это замерил браузер. */
 export type AttemptTiming = {
   startedAt: Date;
   finishedAt: Date;
 };
 
-/** Saves the run as an attempt; an answer that does not belong to the quiz is refused. */
+/** Сохраняет прохождение как попытку; ответ, не относящийся к викторине, отклоняется. */
 export function recordAttempt(payload: AttemptPayload, timing: AttemptTiming): Attempt {
   const quiz = getQuiz(payload.quizId);
   if (!quiz) throw new Error(`Quiz not found: ${payload.quizId}`);
@@ -56,7 +56,7 @@ export function recordAttempt(payload: AttemptPayload, timing: AttemptTiming): A
       throw new Error(`Option ${answer.optionId} is not part of question ${question.id}`);
     }
 
-    // The target follows the same player loop the screen runs, so a browser cannot raise it.
+    // Цель идёт по тому же циклу игрока, что и на экране, поэтому браузер не может её поднять.
     const target = targetDifficulty(progress, params);
     const correct = option.isCorrect;
     scored.push({ questionDifficulty: question.difficulty, targetDifficulty: target, correct });

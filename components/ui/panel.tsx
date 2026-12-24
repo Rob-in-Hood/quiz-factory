@@ -4,7 +4,7 @@ type PanelElement = "div" | "article" | "section";
 
 const PANEL = "rounded-card bg-surface shadow-card";
 
-/** The one card surface of the app: white on the canvas, separated by a shadow, never by a border. */
+/** Единственная поверхность карточки в приложении: белая на фоне, отделена тенью и никогда рамкой. */
 export function Panel({
   children,
   className = "",

@@ -9,7 +9,7 @@ import { ErrorPanel } from "@/components/ui/error-panel";
 import { loadAdaptation } from "@/lib/adaptation";
 import { runAction } from "@/lib/errors";
 
-// The screen reads the database on every visit: the log grows with every finished attempt.
+// Экран читает базу при каждом заходе: журнал растёт с каждой завершённой попыткой.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {

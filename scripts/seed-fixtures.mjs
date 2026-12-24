@@ -11,7 +11,7 @@ const outFile = join(outDir, `${project}.json`);
 /** @typedef {{ key: string, storedAt?: string, body: any }} CacheEntry */
 /** @typedef {{ start: string, end: string }} TrendRange */
 
-/** Rebuilds the offline snapshot from the responses a live run left in data/cache. */
+/** Пересобирает офлайн-снимок из ответов, которые живой запуск оставил в data/cache. */
 function readEntries() {
   /** @type {string[]} */
   let names;
@@ -29,7 +29,7 @@ function readEntries() {
       const entry = JSON.parse(readFileSync(join(cacheDir, name), "utf8"));
       if (entry && typeof entry.key === "string" && entry.body !== undefined) entries.push(entry);
     } catch {
-      // A corrupt cache entry is a miss for the reader too, so it is skipped here.
+      // Битая запись кэша — промах и для читателя, поэтому здесь она пропускается.
     }
   }
   return entries;

@@ -9,7 +9,7 @@ type ParamRow = {
   key: string;
   label: string;
   value: string;
-  /** Sample value that holds the line while the real one loads. */
+  /** Образец значения, который держит строку, пока грузится настоящее. */
   placeholder: string;
   rule: string;
 };
@@ -19,7 +19,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** The current value of every adaptation parameter with the rule that moves it. */
+/** Текущее значение каждого параметра адаптации вместе с правилом, которое его двигает. */
 export function ParametersPanel({ params, loading = false }: Props) {
   const rows: ParamRow[] = [
     {

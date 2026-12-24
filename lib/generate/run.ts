@@ -9,7 +9,7 @@ import { recordGenerationRun } from "../db/repo";
 import { errorMessage } from "../helpers";
 import type { AiUsage } from "../types";
 
-/** One stage with its run row: a success keeps the time it took, a failure keeps the reason. */
+/** Один этап с его строкой запуска: успех хранит затраченное время, сбой хранит причину. */
 export async function runStage<T>(
   topicId: number,
   stage: RunStage,
@@ -38,7 +38,7 @@ type QuizRun = {
   finishedAt: string;
 };
 
-/** The row of one quiz of the questions stage: the provider, the tokens and the time it took. */
+/** Строка одной викторины на этапе вопросов: провайдер, токены и затраченное время. */
 export function recordQuizRun(run: QuizRun): void {
   recordGenerationRun({ ...run, stage: RUN_STAGES.questions });
 }

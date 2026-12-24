@@ -21,7 +21,7 @@ const STATE_LABELS: Record<QuestionState, string> = {
   [QUESTION_STATES.edited]: "изменён",
 };
 
-/** Sample copy that holds the card's lines while its question is on its way. */
+/** Образец текста, который держит строки карточки, пока вопрос в пути. */
 const SAMPLE = {
   position: 0,
   mechanic: QUESTION_MECHANICS.multipleChoice,
@@ -32,7 +32,7 @@ const SAMPLE = {
   source: "Зимнее солнцестояние",
 };
 
-/** Four answer rows stand in while the question is read: the card always edits four options. */
+/** Четыре строки ответов стоят вместо данных, пока вопрос читается: карточка всегда правит четыре варианта. */
 const SAMPLE_OPTIONS: EditorOption[] = [
   { id: -1, text: "Зимнее солнцестояние", isCorrect: true },
   { id: -2, text: "Летнее солнцестояние", isCorrect: false },
@@ -46,7 +46,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** One question of the quiz: the source quote stays fixed, wording and answers are editable. */
+/** Один вопрос викторины: цитата из источника неизменна, формулировка и ответы правятся. */
 export function QuestionCard({ question, issues, loading = false }: Props) {
   const router = useRouter();
   const toast = useToast();

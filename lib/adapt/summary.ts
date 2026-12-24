@@ -1,10 +1,10 @@
 /**
- * The effect of the current parameters in words: the target difficulty a new attempt starts at.
- * No Node imports: the adaptation screen reads this.
+ * Эффект текущих параметров словами: целевая сложность, с которой начинается новая попытка.
+ * Без импортов Node: его читает экран адаптации.
  */
 import { initialProgress, targetDifficulty, type AdaptationParams } from "./select";
 
-/** How the target difficulty compares with the ability every attempt starts from. */
+/** Как целевая сложность соотносится со способностью, с которой начинается каждая попытка. */
 export const EFFECT_DIRECTIONS = {
   lowered: "lowered",
   raised: "raised",
@@ -14,14 +14,14 @@ export const EFFECT_DIRECTIONS = {
 export type EffectDirection = (typeof EFFECT_DIRECTIONS)[keyof typeof EFFECT_DIRECTIONS];
 
 export type TargetEffect = {
-  /** The difficulty the first question of an attempt aims at. */
+  /** Сложность, на которую целится первый вопрос попытки. */
   target: number;
-  /** `ability_start`: the value the target starts from. */
+  /** `ability_start`: значение, от которого отсчитывается цель. */
   start: number;
   direction: EffectDirection;
 };
 
-/** `ability_start` moved by `difficulty_bias` and kept on the 1..3 scale. */
+/** `ability_start`, сдвинутый на `difficulty_bias` и удержанный на шкале 1..3. */
 export function targetEffect(params: AdaptationParams): TargetEffect {
   const first = initialProgress(params);
   const target = targetDifficulty(first, params);

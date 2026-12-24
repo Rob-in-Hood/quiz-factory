@@ -10,7 +10,7 @@ import {
   replaceToken,
 } from "./distractors";
 
-/** Real sentences of the committed ru.wikipedia snapshot. */
+/** Настоящие предложения из закоммиченного снимка ru.wikipedia. */
 const YEAR_RANGE =
   "В 1998—2001 годах — руководитель дирекции детских и развлекательных программ на телеканале «ОРТ».";
 const BODY_DATE = "Родился 28 января 1963 года в селе Абрамцево Московской области.";

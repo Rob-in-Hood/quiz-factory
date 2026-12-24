@@ -20,7 +20,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** Every source is a link: a fact or a question is only as good as the page it comes from. */
+/** Каждый источник — ссылка: факт или вопрос хорош ровно настолько, насколько хороша страница, откуда он взят. */
 export function SourcesPanel({ sources, loading = false }: Props) {
   const rows: Row[] = loading
     ? SAMPLE_ROWS.map((row, index) => ({ key: `slot-${index}`, ...row, url: null }))

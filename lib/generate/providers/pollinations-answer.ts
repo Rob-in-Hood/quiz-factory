@@ -5,7 +5,7 @@ import { BLANK, namesAnotherTopic } from "../distractors";
 import { ANSWERS, PROMPTS, arrangeOptions, truthOptions } from "./shared";
 import type { GenerationInput, QuestionDraft, QuestionRequest } from "./types";
 
-/** The answer the model must return: a fact id, the wording and the correct and wrong values. */
+/** Ответ, который должна вернуть модель: id факта, формулировка и верные и неверные значения. */
 const modelQuestionSchema = z.strictObject({
   factId: z.number().int().positive(),
   mediaId: z.number().int().positive().nullish(),
@@ -21,8 +21,8 @@ const modelAnswerSchema = z.strictObject({
 type ModelQuestion = z.infer<typeof modelQuestionSchema>;
 
 /**
- * Turns the reply text into drafts whose quotes and sources come from the stored facts.
- * A question that cites a fact or a file outside the request, or breaks its mechanic, is dropped.
+ * Превращает текст ответа в черновики, у которых цитаты и источники берутся из сохранённых фактов.
+ * Вопрос, ссылающийся на факт или файл вне запроса или нарушающий свою механику, отбрасывается.
  */
 export function questionsFromAnswer(
   content: string,
@@ -43,7 +43,7 @@ function parseQuestions(content: string): ModelQuestion[] | null {
   return parsed.success ? parsed.data.questions : null;
 }
 
-/** The model may wrap JSON in a code fence or a sentence; the object itself must still validate. */
+/** Модель может обернуть JSON в блок кода или в фразу; сам объект всё равно должен пройти проверку. */
 function parseJson(content: string): unknown {
   try {
     return JSON.parse(content) as unknown;
@@ -180,7 +180,7 @@ function truthFromAnswer(answer: string): boolean | null {
   return null;
 }
 
-/** Three different wrong options that do not repeat the answer and pass the caller's check. */
+/** Три разных неверных варианта, которые не повторяют ответ и проходят проверку вызывающего. */
 function pickDistractors(
   answer: string,
   distractors: readonly string[],

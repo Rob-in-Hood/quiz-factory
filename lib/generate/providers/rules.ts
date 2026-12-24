@@ -11,7 +11,7 @@ import { filterAccurate } from "../gate";
 import { PROMPTS, arrangeOptions, selectFacts, truthOptions } from "./shared";
 import type { GenerationInput, QuestionDraft, QuestionRequest } from "./types";
 
-/** Rules provider: questions come from the stored facts and files, with no network and no model. */
+/** Провайдер правил: вопросы берутся из сохранённых фактов и файлов, без сети и без модели. */
 export function generateWithRules(
   input: GenerationInput,
   request: QuestionRequest,
@@ -36,7 +36,7 @@ function rulesQuestions(input: GenerationInput, request: QuestionRequest): Quest
   }
 }
 
-/** Cloze: a year, a count, a quoted title or a name is cut out of a fact and becomes the answer. */
+/** Пропуск: год, число, название в кавычках или имя вырезается из факта и становится ответом. */
 export function clozeQuestions(input: GenerationInput, request: QuestionRequest): QuestionDraft[] {
   const drafts: QuestionDraft[] = [];
 
@@ -69,7 +69,7 @@ export function clozeQuestions(input: GenerationInput, request: QuestionRequest)
   return drafts;
 }
 
-/** True or myth: facts alternate, and every second one gets a value from another fact of its type. */
+/** Верно или миф: факты чередуются, и каждый второй получает значение из другого факта того же типа. */
 export function trueOrMythQuestions(
   input: GenerationInput,
   request: QuestionRequest,
@@ -98,7 +98,7 @@ export function trueOrMythQuestions(
   return drafts;
 }
 
-/** Guess by image: a stored file asks for its topic, and the other options are names of the article. */
+/** Угадай по картинке: сохранённый файл спрашивает свою тему, а остальные варианты — имена из статьи. */
 export function guessByImageQuestions(
   input: GenerationInput,
   request: QuestionRequest,
@@ -128,7 +128,7 @@ export function guessByImageQuestions(
   return drafts;
 }
 
-/** A myth keeps the sentence and swaps one value for another of the same type from the material. */
+/** Миф сохраняет предложение и заменяет одно значение другим того же типа из материала. */
 function buildMyth(fact: Fact, material: readonly Fact[]): string | null {
   const token = findClozeToken(fact);
   if (!token) return null;
@@ -137,7 +137,7 @@ function buildMyth(fact: Fact, material: readonly Fact[]): string | null {
   return replacement === undefined ? null : replaceToken(fact.text, token, replacement);
 }
 
-/** The lead sentence is the quote that proves the topic; a body fact is the fallback. */
+/** Предложение лида — цитата, которая подтверждает тему; факт из основной части — запасной вариант. */
 function subjectQuote(facts: readonly Fact[]): Fact | null {
   return facts.find((fact) => fact.section === FACT_SECTIONS.lead) ?? facts[0] ?? null;
 }

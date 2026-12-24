@@ -22,11 +22,11 @@ const SECTION_LABELS: Record<FactSection, string> = {
 
 type Props = {
   facts: readonly Fact[];
-  /** True when the facts stage of the last run stopped the set: the article has too little text. */
+  /** Истина, когда последний запуск остановился на этапе фактов: в статье слишком мало текста. */
   factsStageFailed: boolean;
 };
 
-/** The sentences questions are built from: each one keeps the article's own wording. */
+/** Предложения, из которых строятся вопросы: каждое сохраняет формулировку самой статьи. */
 export function FactsPanel({ facts, factsStageFailed }: Props) {
   return (
     <Panel as="section" className="flex flex-col gap-4 p-5 sm:p-6">

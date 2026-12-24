@@ -7,7 +7,7 @@ import { useToast } from "../toast/toast-provider";
 import { Panel } from "../ui/panel";
 import { Skeleton } from "../ui/skeleton";
 
-/** The reset action of the adaptation screen: the parameters return to their initial values. */
+/** Действие сброса на экране адаптации: параметры возвращаются к начальным значениям. */
 export function ResetControl({ loading = false }: { loading?: boolean }) {
   const router = useRouter();
   const toast = useToast();

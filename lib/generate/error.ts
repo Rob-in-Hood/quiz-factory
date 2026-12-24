@@ -1,10 +1,10 @@
 import type { GenerationErrorReason, RunStage } from "../consts";
 
-/** A failed run: the stage that stopped and why, before the screen turns it into Russian copy. */
+/** Упавший запуск: этап, на котором он остановился, и причина — до того, как экран превратит их в русский текст. */
 export class GenerationError extends Error {
   readonly reason: GenerationErrorReason;
   readonly stage: RunStage | null;
-  /** The quiz the failure is about; `null` when it is not about one quiz. */
+  /** Викторина, к которой относится сбой; `null`, когда сбой не про одну викторину. */
   readonly subject: string | null;
 
   constructor(

@@ -3,13 +3,13 @@ import { Skeleton } from "./skeleton";
 export type Stat = {
   label: string;
   value: string;
-  /** Sample value that holds the line while the real one loads. */
+  /** Образец значения, который держит строку, пока грузится настоящее. */
   placeholder?: string;
-  /** Read by screen readers only, when the value alone is ambiguous («—»). */
+  /** Читается только программами чтения с экрана, когда само значение неоднозначно («—»). */
   hint?: string;
 };
 
-/** Equal columns, so two topics can be compared by eye: the same track, the same right edge. */
+/** Равные колонки, чтобы две темы можно было сравнить глазом: одна сетка, один правый край. */
 export function StatList({
   items,
   className = "",

@@ -11,14 +11,14 @@ import type {
 } from "./providers/types";
 import { mechanicMix, type QuizTemplate } from "./templates";
 
-/** One quiz built by the provider: who wrote it, its questions and the tokens it cost. */
+/** Одна викторина от провайдера: кто её написал, её вопросы и потраченные токены. */
 export type TemplateGeneration = {
   provider: LlmProvider;
   questions: QuestionDraft[];
   usage: AiUsage | null;
 };
 
-/** The parts of one quiz: questions come in the order of the template's parts. */
+/** Части одной викторины: вопросы идут в порядке частей шаблона. */
 export async function generateQuiz(
   input: GenerationInput,
   template: QuizTemplate,
@@ -36,7 +36,7 @@ export async function generateQuiz(
   return { provider: quizProvider(provider, questions), questions, usage };
 }
 
-/** Turns a built quiz into the rows it becomes: the mix comes from the template it followed. */
+/** Превращает собранную викторину в строки, которыми она станет: набор механик берётся из её шаблона. */
 export function toQuizInput(template: QuizTemplate, generation: TemplateGeneration): QuizInput {
   return {
     title: template.title,
@@ -65,7 +65,7 @@ async function generatePart(
   return generateWithPollinations(input, request);
 }
 
-/** A quiz counts as written by rules when any of its questions came from the instant fallback. */
+/** Викторина считается написанной правилами, если хотя бы один её вопрос пришёл из мгновенного запасного пути. */
 function quizProvider(provider: LlmProvider, questions: readonly QuestionDraft[]): LlmProvider {
   if (provider === LLM_PROVIDERS.rules) return LLM_PROVIDERS.rules;
 

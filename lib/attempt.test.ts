@@ -30,7 +30,7 @@ const TIMING = {
   finishedAt: new Date("2026-12-23T10:02:00.000Z"),
 };
 
-/** A quiz of one strategy whose questions all share the given difficulty. */
+/** Викторина одной стратегии, все вопросы которой имеют заданную сложность. */
 function seedStrategyQuiz(
   strategy: QuizStrategy,
   difficulty: number,
@@ -144,7 +144,7 @@ describe("recordAttempt", () => {
       TIMING,
     );
 
-    // ability_start 2 + bias 1 = 3: the hard question is no longer above the target, so no bonus.
+    // ability_start 2 + смещение 1 = 3: сложный вопрос больше не выше цели, поэтому бонуса нет.
     expect(attempt.answers[0].difficultyAt).toBe(3);
     expect(attempt.score).toBe(1);
     expect(attempt.finalDifficulty).toBe(3);

@@ -1,10 +1,10 @@
 /**
- * The player loop of adaptation: the target difficulty, the ability update and the next question.
- * No Node imports: the player screen runs this in the browser.
+ * Цикл адаптации игрока: целевая сложность, обновление способности и следующий вопрос.
+ * Без импортов Node: экран плеера выполняет его в браузере.
  */
 import { ADAPTATION } from "../consts";
 
-/** The player-loop parameters as `adaptation_state` stores them. */
+/** Параметры цикла игрока в том виде, в каком их хранит `adaptation_state`. */
 export type AdaptationParams = {
   abilityStart: number;
   stepUp: number;
@@ -12,7 +12,7 @@ export type AdaptationParams = {
   difficultyBias: number;
 };
 
-/** The initial values of the player loop: a screen shows them while its parameters are read. */
+/** Начальные значения цикла игрока: экран показывает их, пока его параметры читаются. */
 export const DEFAULT_ADAPTATION_PARAMS: AdaptationParams = {
   abilityStart: ADAPTATION.abilityStart,
   stepUp: ADAPTATION.stepUp,
@@ -20,20 +20,20 @@ export const DEFAULT_ADAPTATION_PARAMS: AdaptationParams = {
   difficultyBias: ADAPTATION.difficultyBias,
 };
 
-/** What an attempt keeps between answers: the current ability and the correct answers in a row. */
+/** Что попытка хранит между ответами: текущую способность и число верных ответов подряд. */
 export type PlayerProgress = {
   ability: number;
   correctStreak: number;
 };
 
-/** Every attempt starts at `ability_start` with no streak. */
+/** Каждая попытка начинается со значения `ability_start` и серии из нуля. */
 export function initialProgress(params: AdaptationParams): PlayerProgress {
   return { ability: clampLevel(params.abilityStart), correctStreak: 0 };
 }
 
 /**
- * Applies one answer: two correct answers in a row raise the ability by `step_up`, a mistake lowers
- * it by `step_down`; both restart the streak, so the ability never drifts on a single answer.
+ * Применяет один ответ: два верных ответа подряд поднимают способность на `step_up`, ошибка опускает
+ * её на `step_down`; оба случая сбрасывают серию, поэтому способность не плывёт от одного ответа.
  */
 export function recordAnswer(
   progress: PlayerProgress,
@@ -52,12 +52,12 @@ export function recordAnswer(
   return { ability: clampLevel(progress.ability + params.stepUp), correctStreak: 0 };
 }
 
-/** The difficulty the next question aims at: the ability moved by the bias of finished attempts. */
+/** Сложность, на которую целится следующий вопрос: способность, сдвинутая смещением завершённых попыток. */
 export function targetDifficulty(progress: PlayerProgress, params: AdaptationParams): number {
   return clampLevel(progress.ability + clampBias(params.difficultyBias));
 }
 
-/** The unused question nearest to the target; equal distances keep the order they came in. */
+/** Незаданный вопрос, ближайший к цели; при равном расстоянии сохраняется исходный порядок. */
 export function pickNextQuestion<T extends { difficulty: number }>(
   remaining: readonly T[],
   target: number,

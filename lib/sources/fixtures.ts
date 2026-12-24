@@ -17,11 +17,11 @@ const WIKI_HOST =
   /^([a-z][a-z-]*\.(?:wikipedia|wiktionary|wikisource|wikibooks|wikinews|wikiversity|wikiquote|wikivoyage))\.org$/;
 const PAGEVIEWS_PROJECT = /\/metrics\/pageviews\/(?:top|per-article)\/([^/]+)\//;
 
-/** The offline snapshot: raw API responses captured by `scripts/seed-fixtures.mjs`. */
+/** Офлайн-снимок: сырые ответы API, сохранённые `scripts/seed-fixtures.mjs`. */
 export type FixtureSnapshot = {
   version: number;
   project: string;
-  /** The day the live run treated as today; the trend window is frozen to it. */
+  /** День, который живой запуск считал сегодняшним; к нему приморожено окно тренда. */
   capturedOn: string;
   rankingDate: string;
   ranking: unknown;
@@ -31,7 +31,7 @@ export type FixtureSnapshot = {
   imageinfo: { pages: unknown[] };
 };
 
-/** A fixture failure is a setup problem: the same snapshot will not fix itself on retry. */
+/** Сбой фикстур — проблема настройки: тот же снимок сам не починится при повторе. */
 export class FixtureError extends Error {
   readonly reason: FixtureErrorReason;
 
@@ -128,12 +128,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-/** In fixture mode the snapshot's capture day replaces today, so trend windows stay fixed. */
+/** В режиме фикстур день снимка заменяет сегодняшний, поэтому окна тренда остаются неподвижными. */
 export function fixtureToday(project: string = configuredProject()): string {
   return readFixtureSnapshot(project).capturedOn;
 }
 
-/** Returns the raw body for a source URL, or throws when the snapshot cannot answer it. */
+/** Возвращает сырое тело для адреса источника или бросает ошибку, если снимок не может ответить. */
 export function fixtureBody(url: string): unknown {
   const parsed = parseFixtureUrl(url);
   const project = projectFromUrl(parsed) ?? configuredProject();

@@ -6,7 +6,7 @@ import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
 import { QuizResultView } from "./quiz-result";
 
-/** Sample copy that holds the heading while the quiz is read. */
+/** Образец текста, который держит заголовок, пока викторина читается. */
 const SAMPLE = {
   quiz: "Разминка",
   meta: "Лёгкая · 5 вопросов",
@@ -19,7 +19,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** The result screen: the same markup while the quiz is read and once it is there. */
+/** Экран результата: одна и та же разметка, пока викторина читается и когда она уже пришла. */
 export function ResultScreen({ quiz, topic, questions = [], loading = false }: Props) {
   const topicTitle = topic?.title ?? "";
 

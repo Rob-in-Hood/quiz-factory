@@ -27,7 +27,7 @@ import type {
 
 const HOST = new URL(POLLINATIONS.url).host;
 
-/** The OpenAI-compatible envelope; the reply text is a JSON string that still has to validate. */
+/** Конверт, совместимый с OpenAI; текст ответа — строка JSON, которую ещё нужно проверить. */
 const completionSchema = z.object({
   choices: z
     .array(
@@ -53,8 +53,8 @@ type Attempt =
   | { ok: false; reason: AiFallbackReason; retryAfterMs: number };
 
 /**
- * One quiz from the AI provider, with the rules provider as the instant fallback.
- * A free limit, a timeout or a broken reply never waits or throws: rules answer at once.
+ * Одна викторина от провайдера ИИ с провайдером правил как мгновенным запасным путём.
+ * Бесплатный лимит, тайм-аут или битый ответ не ждут и не бросают ошибку: правила отвечают сразу.
  */
 export async function generateWithPollinations(
   input: GenerationInput,
@@ -78,7 +78,7 @@ export async function generateWithPollinations(
   };
 }
 
-/** How long the anonymous quota keeps the host closed; zero when a request may go out now. */
+/** Сколько анонимная квота держит хост закрытым; ноль, если запрос можно отправить сейчас. */
 export function pollinationsCooldownMs(now: number = Date.now()): number {
   return Math.max(0, windowEndsAt(HOST) - now);
 }
@@ -137,7 +137,7 @@ async function requestPollinations(
   return { ok: true, questions: accepted.questions, usage: usageOf(outcome.completion) };
 }
 
-/** Maps a reply and turns away every question the source quote cannot prove. */
+/** Разбирает ответ и отбрасывает все вопросы, которые не подтверждает цитата из источника. */
 function acceptedQuestions(
   content: string,
   input: GenerationInput,
@@ -156,7 +156,7 @@ type ResponseOutcome =
   | { ok: true; completion: Completion }
   | { ok: false; reason: AiFallbackReason; retryAfterMs: number };
 
-/** One POST through the shared request gate: no retry, because rules can answer instead. */
+/** Один POST через общие ворота запросов: без повторов, потому что вместо этого могут ответить правила. */
 async function send(body: string): Promise<ResponseOutcome> {
   try {
     return await withSlot(HOST, 0, async () => {

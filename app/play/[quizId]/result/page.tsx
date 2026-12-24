@@ -7,15 +7,15 @@ import { getQuiz } from "@/lib/db/repo";
 import { runAction } from "@/lib/errors";
 import { loadPlayerQuiz } from "@/lib/player-quiz";
 
-// The result page reads the quiz from the database, so it renders on request.
+// Страница результата читает викторину из базы, поэтому рендерится по запросу.
 export const dynamic = "force-dynamic";
 
-/** `1e3` and `0x10` are numbers to `Number`, but not ids an editor would share. */
+/** `1e3` и `0x10` — числа для `Number`, но не id, которые редактор стал бы кому-то присылать. */
 function parseQuizId(id: string): number | null {
   return /^[1-9]\d*$/.test(id) ? Number(id) : null;
 }
 
-// Reads the database only: metadata must not spend a wiki request.
+// Читает только базу: метаданные не должны тратить запрос к вики.
 export async function generateMetadata({
   params,
 }: {
@@ -36,7 +36,7 @@ export default async function ResultPage({ params }: { params: Promise<{ quizId:
 
   if (id === null) notFound();
 
-  // The row is checked before anything streams, so a bad id answers 404 and not a streamed page.
+  // Строка проверяется до начала потоковой отдачи, поэтому неверный id отвечает 404, а не потоковой страницей.
   if (!getQuiz(id)) notFound();
 
   return (
@@ -55,7 +55,7 @@ async function ResultContent({ quizId }: { quizId: number }) {
   }
 
   const view = result.data;
-  // A feed refresh can drop the row between the two reads; the not-found screen is still correct.
+  // Обновление ленты может удалить строку между двумя чтениями; экран «не найдено» всё равно верен.
   if (view === null) notFound();
 
   return <ResultScreen quiz={view.quiz} topic={view.topic} questions={view.questions} />;

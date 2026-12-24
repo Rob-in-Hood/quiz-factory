@@ -5,14 +5,14 @@ import { asNullableNumber, asNumber, asText, requireRow, transaction } from "./s
 
 const FACT_COLUMNS = "id, topic_id, source_id, text, snippet, section, fact_type, difficulty_hint";
 
-/** A stored fact: the candidate with the row it was given and the source it cites. */
+/** Сохранённый факт: кандидат вместе с выданной ему строкой и источником, на который он ссылается. */
 export type Fact = FactCandidate & {
   id: number;
   topicId: number;
   sourceId: number;
 };
 
-/** Facts keep the order of the article. */
+/** Факты сохраняют порядок статьи. */
 export function listFacts(topicId: number): Fact[] {
   return getDb()
     .prepare(`SELECT ${FACT_COLUMNS} FROM facts WHERE topic_id = ? ORDER BY id`)
@@ -21,8 +21,8 @@ export function listFacts(topicId: number): Fact[] {
 }
 
 /**
- * Replaces the facts of a topic. A fact has no identity of its own — questions point at the
- * source, not at a fact — so a new extraction writes the whole set fresh.
+ * Заменяет факты темы. У факта нет собственной личности — вопросы указывают на источник,
+ * а не на факт, — поэтому новое извлечение записывает весь набор заново.
  */
 export function saveFacts(
   topicId: number,

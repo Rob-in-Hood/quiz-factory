@@ -24,7 +24,7 @@ const MECHANIC_BRIEF: Record<QuestionMechanic, string> = {
     "factId — факт из вступления, который называет тему.",
 };
 
-/** The request body of one quiz: the model and the two messages that carry the facts. */
+/** Тело запроса одной викторины: модель и два сообщения, которые несут факты. */
 export function buildRequest(
   input: GenerationInput,
   request: QuestionRequest,
@@ -39,7 +39,7 @@ export function buildRequest(
   };
 }
 
-/** The prompt carries the facts, so the quote and the source always come from the database. */
+/** Формулировка несёт факты, поэтому цитата и источник всегда берутся из базы. */
 function userPrompt(
   input: GenerationInput,
   request: QuestionRequest,

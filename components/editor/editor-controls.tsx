@@ -22,7 +22,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** Readiness checks and the ready mark: the actions of the editor screen. */
+/** Проверки готовности и отметка готовности: действия экрана редактора. */
 export function EditorControls({ quizId, readiness, issues, loading = false }: Props) {
   const router = useRouter();
   const toast = useToast();

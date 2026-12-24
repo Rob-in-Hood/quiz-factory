@@ -34,17 +34,17 @@ import { recordQuizRun, runStage } from "./run";
 import { QUIZ_TEMPLATES } from "./templates";
 
 export type GenerationOptions = {
-  /** Overrides `LLM_PROVIDER`, so tests and a provider switch can name the provider. */
+  /** Переопределяет `LLM_PROVIDER`, чтобы тесты и переключение провайдера могли назвать провайдера. */
   provider?: LlmProvider;
 };
 
-/** What a finished run leaves: the set row and the five quizzes that were saved. */
+/** Что оставляет завершённый запуск: строку набора и пять сохранённых викторин. */
 export type GeneratedSet = {
   set: QuizSet;
   quizzes: Quiz[];
 };
 
-/** `LLM_PROVIDER` names the provider; a value outside the list is a config failure. */
+/** `LLM_PROVIDER` называет провайдера; значение вне списка — ошибка настройки. */
 export function resolveProvider(name: string | undefined = process.env.LLM_PROVIDER): LlmProvider {
   const value = name ?? DEFAULT_LLM_PROVIDER;
   if (value !== LLM_PROVIDERS.pollinations && value !== LLM_PROVIDERS.rules) {
@@ -54,9 +54,9 @@ export function resolveProvider(name: string | undefined = process.env.LLM_PROVI
 }
 
 /**
- * Builds the five quizzes of a topic in one run: sources, facts, questions, media.
- * Every stage writes its row to `generation_runs`. A failure marks the set failed and keeps
- * what finished before it, so the screen can name the stage that stopped.
+ * Собирает пять викторин темы за один запуск: источники, факты, вопросы, медиа.
+ * Каждый этап пишет свою строку в `generation_runs`. Сбой помечает набор как failed и сохраняет
+ * то, что успело завершиться, чтобы экран мог назвать остановившийся этап.
  */
 export async function generateQuizSet(
   topicId: number,
@@ -93,7 +93,7 @@ export async function generateQuizSet(
 
 type Materials = { article: TopicSource; media: TopicMedia[] };
 
-/** The stored materials of the topic; the topic page refreshes them when they are older than a day. */
+/** Сохранённые материалы темы; страница темы обновляет их, когда они старше суток. */
 async function loadMaterials(topic: Topic): Promise<Materials> {
   const view = await loadTopicPage(topic.id);
   if (view === null) {
@@ -108,7 +108,7 @@ async function loadMaterials(topic: Topic): Promise<Materials> {
   return { article, media: view.media };
 }
 
-/** Facts are read again on every run, so a question always comes from the text the wiki holds now. */
+/** Факты читаются заново при каждом запуске, поэтому вопрос всегда берётся из текста, который вики хранит сейчас. */
 async function loadFacts(topic: Topic, article: TopicSource): Promise<Fact[]> {
   const extract = await fetchTopicExtract({
     title: article.title,
@@ -135,10 +135,10 @@ function factFailure(reason: FactRejectionReason): GenerationErrorReason {
   }
 }
 
-/** A saved quiz with the drafts it was saved from: the media stage checks the files it shows. */
+/** Сохранённая викторина с черновиками, из которых её сохранили: этап медиа проверяет показанные файлы. */
 type GeneratedQuiz = { quiz: Quiz; questions: readonly QuestionDraft[] };
 
-/** One run row per quiz: the provider, the tokens and the time it took, so a quiz explains itself. */
+/** Одна строка запуска на викторину: провайдер, токены и затраченное время, чтобы викторина объяснялась сама. */
 async function generateQuizzes(
   topicId: number,
   setId: number,
@@ -186,7 +186,7 @@ async function generateQuizzes(
   return generated;
 }
 
-/** Every question that shows a file points at a gallery file of this topic that has a licence. */
+/** Каждый вопрос с файлом указывает на файл галереи этой темы, у которого есть лицензия. */
 function verifyMedia(gallery: readonly TopicMedia[], quizzes: readonly GeneratedQuiz[]): void {
   const media = new Map(gallery.map((file) => [file.id, file]));
 

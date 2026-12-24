@@ -104,7 +104,7 @@ describe("signalAttemptAccuracy", () => {
     });
     saveAccuracy(quiz.id, 0.1, "2026-12-23T10:01:00.000Z");
 
-    // Average of 0.9 and 0.1 is 0.5: between the bounds, so the bias returns to zero.
+    // Среднее от 0,9 и 0,1 — 0,5: между границами, поэтому смещение возвращается к нулю.
     expect(signalAttemptAccuracy()).toMatchObject({ before: -1, after: 0 });
     expect(readAdaptationParams().difficultyBias).toBe(0);
   });
