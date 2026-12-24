@@ -15,7 +15,7 @@ Working rules live in the global `~/.agents/AGENTS.md`: approval before acting, 
 
 ## 2. Documentation
 
-1. All repository text is in English: code comments, documentation, the plan and AI work history.
+1. The README and code comments are in Russian; the plan, the AI work history and this file stay in English.
 2. The plan and stage statuses live in `docs/plan.md`. Update statuses there when a stage is closed.
 3. AI work history lives in `docs/ai-history/`. Files are numbered by stage and named in ASCII: `01-planning.md`, `02-foundation.md`, `03-sources.md`.
 4. Documents record accepted decisions and results only. Do not describe considered or rejected options.
