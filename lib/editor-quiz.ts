@@ -15,7 +15,7 @@ import {
   type EditorSource,
 } from "./editor";
 
-/** Reads the quiz with its topic, sources and gallery, so the editor shows everything a check needs. */
+/** Читает викторину с её темой, источниками и галереей, чтобы редактор показывал всё, что нужно проверкам. */
 export function loadEditorQuiz(quizId: number): EditorQuiz | null {
   const quiz = getQuiz(quizId);
   if (!quiz) return null;

@@ -16,7 +16,7 @@ import {
   type Quiz,
 } from "./db/repo";
 
-/** One quiz of a set as the topic page lists it. */
+/** Одна викторина набора в том виде, в каком её показывает страница темы. */
 export type TopicQuiz = {
   id: number;
   title: string;
@@ -28,7 +28,7 @@ export type TopicQuiz = {
   questionCount: number;
 };
 
-/** A run of the topic with the quizzes it saved and, for the newest one, the stage it stopped at. */
+/** Запуск темы с сохранёнными им викторинами и, для последнего запуска, этапом, на котором он остановился. */
 export type TopicQuizSet = {
   id: number;
   provider: LlmProvider;
@@ -36,13 +36,13 @@ export type TopicQuizSet = {
   createdAt: string;
   quizzes: TopicQuiz[];
   /**
-   * The stage that stopped the newest set. A stage row of `generation_runs` names a topic,
-   * not a set, so an older failed set keeps `null` instead of borrowing another run's stage.
+   * Этап, остановивший последний набор. Строка этапа в `generation_runs` относится к теме,
+   * а не к набору, поэтому старый упавший набор хранит `null`, а не занимает чужой этап.
    */
   failedStage: RunStage | null;
 };
 
-/** The sets of a topic, newest first; every set carries the quizzes and question counts it left. */
+/** Наборы темы, сначала новые; каждый набор несёт свои викторины и число вопросов в них. */
 export function loadTopicQuizzes(topicId: number): TopicQuizSet[] {
   const failedStage = latestFailedStage(topicId);
 
@@ -69,7 +69,7 @@ function toTopicQuiz(quiz: Quiz): TopicQuiz {
   };
 }
 
-/** Runs come newest first, so the first failed row belongs to the last run of the topic. */
+/** Запуски идут сначала новые, поэтому первая упавшая строка относится к последнему запуску темы. */
 function latestFailedStage(topicId: number): RunStage | null {
   const failed = listGenerationRuns(topicId).find((run) => run.status === RUN_STATUSES.failed);
   return failed?.stage ?? null;

@@ -4,7 +4,7 @@ import type { DailyViews } from "../../lib/types";
 const WIDTH = 280;
 const HEIGHT = 40;
 
-/** The 7-day line of a card: a full-width band, so it never hangs alone in a row. */
+/** Семидневная линия карточки: полоса во всю ширину, чтобы она никогда не висела одна в ряду. */
 export function Sparkline({ days, label }: { days: readonly DailyViews[]; label: string }) {
   const { line, area } = sparklineGeometry(
     days.map((day) => day.views),

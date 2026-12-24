@@ -59,12 +59,12 @@ describe("migrations", () => {
     previous.exec("ALTER TABLE topics DROP COLUMN has_baseline");
     previous.exec("ALTER TABLE topics DROP COLUMN daily_json");
     previous.exec("ALTER TABLE topics DROP COLUMN lead_media_json");
-    // Step 5 adds the place in the gallery, which version 1 did not have.
+    // Шаг 5 добавляет место в галерее, которого не было в версии 1.
     previous.exec("ALTER TABLE topic_media DROP COLUMN position");
-    // Step 4 drops these, so the fixture has to put them back to look like version 1.
+    // Шаг 4 удаляет их, поэтому фикстура должна вернуть их обратно, чтобы выглядеть как версия 1.
     previous.exec("ALTER TABLE topics ADD COLUMN popularity REAL NOT NULL DEFAULT 0");
     previous.exec("ALTER TABLE topics ADD COLUMN breakdown_json TEXT NOT NULL DEFAULT '{}'");
-    // The version-1 schema indexed the score, so step 4 has to drop that index too.
+    // Схема версии 1 индексировала счёт, поэтому шаг 4 должен удалить и этот индекс.
     previous.exec("CREATE INDEX idx_topics_popularity ON topics (popularity DESC)");
     previous.exec("PRAGMA user_version = 1");
     previous.exec(

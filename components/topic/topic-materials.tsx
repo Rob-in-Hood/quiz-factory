@@ -6,7 +6,7 @@ import { ErrorPanel } from "../ui/error-panel";
 import { MediaPanel } from "./media-panel";
 import { SourcesPanel } from "./sources-panel";
 
-/** The part that may read the wiki: it streams into the page while the heading is already visible. */
+/** Часть, которая может обращаться к вики: она стримится в страницу, пока заголовок уже виден. */
 export async function TopicMaterials({ topic }: { topic: Topic }) {
   const result = await runAction(`load topic ${topic.id}`, () => loadTopicPage(topic.id));
   if (!result.ok) {
@@ -14,7 +14,7 @@ export async function TopicMaterials({ topic }: { topic: Topic }) {
   }
 
   const view = result.data;
-  // A feed refresh can drop the row between the two reads; the not-found screen is still correct.
+  // Обновление ленты может удалить строку между двумя чтениями; экран «не найдено» всё равно верен.
   if (view === null) notFound();
 
   return (

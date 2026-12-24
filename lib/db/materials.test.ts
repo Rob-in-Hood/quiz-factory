@@ -13,7 +13,7 @@ import { saveFeed } from "./topics";
 
 useTestDatabase();
 
-/** A fact tied to a source, so a rename can be checked against the rows that cite it. */
+/** Факт, привязанный к источнику, чтобы переименование можно было проверить по строкам, которые на него ссылаются. */
 function insertFact(topicId: number, sourceId: number): void {
   getDb()
     .prepare(

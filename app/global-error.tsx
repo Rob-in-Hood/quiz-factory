@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-/** The last resort: the root layout is replaced, so the styles are inline. */
+/** Последняя линия защиты: корневой макет заменяется, поэтому стили встроенные. */
 export default function GlobalError({
   error,
   reset,

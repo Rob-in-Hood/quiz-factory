@@ -41,7 +41,7 @@ function applyMigrations(db: DatabaseSync, dbPath: string): void {
   const latest = schemaVersion();
   if (version === latest) return;
 
-  // Tables without a version marker were not created by these migrations.
+  // Таблицы без отметки версии созданы не этими миграциями.
   if (version === 0 && hasTables(db)) {
     throw new Error(
       `The database at ${dbPath} holds tables but no schema version. ` +
@@ -73,7 +73,7 @@ export function getDb(): DatabaseSync {
   return instance;
 }
 
-/** Points the repository at another connection; tests pass an in-memory database. */
+/** Переключает репозиторий на другое соединение; тесты передают базу в памяти. */
 export function useDatabase(db: DatabaseSync): void {
   instance = db;
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { AppError } from "../../lib/types";
+import { Eyebrow } from "./eyebrow";
 import { Panel } from "./panel";
 import { RetryButton } from "./retry-button";
 import { STAGE_LABELS } from "./stage-labels";
@@ -12,7 +13,7 @@ type Props = {
   onRetry?: () => void;
 };
 
-/** A failed load becomes a readable panel; Retry appears only when trying again may help. */
+/** Неудачная загрузка становится читаемой панелью; «Повторить» появляется, только когда повтор может помочь. */
 export function ErrorPanel({
   error,
   digest,
@@ -25,7 +26,7 @@ export function ErrorPanel({
   return (
     <Panel as="section" className="flex flex-col gap-4 p-6 sm:p-8">
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Ошибка</p>
+        <Eyebrow>Ошибка</Eyebrow>
         <Heading
           className={
             titleAs === "h1"
@@ -59,7 +60,7 @@ export function ErrorPanel({
           {showHomeLink ? (
             <Link
               href="/"
-              className="rounded-ticket border border-line px-4 py-2 text-sm font-semibold text-ink transition ease-snappy hover:border-accent"
+              className="action-secondary"
             >
               На главную
             </Link>

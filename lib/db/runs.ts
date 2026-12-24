@@ -12,7 +12,7 @@ import { asNullableNumber, asNullableText, asNumber, asProvider, asText, require
 const RUN_COLUMNS =
   "id, topic_id, quiz_id, stage, status, provider, error, usage_json, started_at, finished_at";
 
-/** One stage of a run as it happened; a failed stage keeps the reason the screen names. */
+/** Один этап запуска, как он прошёл; упавший этап хранит причину, которую называет экран. */
 export type GenerationRun = {
   id: number;
   topicId: number;
@@ -50,7 +50,7 @@ export function recordGenerationRun(run: GenerationRunInput): GenerationRun {
   return mapRun(requireRow(row, `Generation run was not saved: ${run.stage}`));
 }
 
-/** Newest run first: the topic page shows what the last attempt did. */
+/** Сначала новые запуски: страница темы показывает, что сделала последняя попытка. */
 export function listGenerationRuns(topicId: number): GenerationRun[] {
   return getDb()
     .prepare(`SELECT ${RUN_COLUMNS} FROM generation_runs WHERE topic_id = ? ORDER BY id DESC`)

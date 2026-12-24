@@ -4,7 +4,7 @@ import { asNumber, asProvider, asText, requireRow } from "./sql";
 
 const QUIZ_SET_COLUMNS = "id, topic_id, provider, status, created_at";
 
-/** One generated set of five quizzes: who wrote it and how its run ended. */
+/** Один сгенерированный набор из пяти викторин: кто его написал и чем кончился запуск. */
 export type QuizSet = {
   id: number;
   topicId: number;
@@ -13,7 +13,7 @@ export type QuizSet = {
   createdAt: string;
 };
 
-/** A set starts pending, so a run that is still in flight is visible next to finished ones. */
+/** Набор начинается как pending, поэтому идущий запуск виден рядом с завершёнными. */
 export function createQuizSet(topicId: number, provider: LlmProvider, createdAt: string): QuizSet {
   const row = getDb()
     .prepare(
@@ -29,7 +29,7 @@ export function setQuizSetStatus(id: number, status: QuizSetStatus): void {
   getDb().prepare("UPDATE quiz_sets SET status = ? WHERE id = ?").run(status, id);
 }
 
-/** Newest set first: the topic page shows the latest run on top. */
+/** Сначала новые наборы: страница темы показывает последний запуск сверху. */
 export function listQuizSets(topicId: number): QuizSet[] {
   return getDb()
     .prepare(`SELECT ${QUIZ_SET_COLUMNS} FROM quiz_sets WHERE topic_id = ? ORDER BY id DESC`)

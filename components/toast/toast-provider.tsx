@@ -30,7 +30,7 @@ export type ToastApi = {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-/** Outside the provider the hook fails loudly: a silent no-op would hide errors. */
+/** Вне провайдера хук громко падает: молчаливое бездействие скрыло бы ошибки. */
 export function useToast(): ToastApi {
   const api = useContext(ToastContext);
   if (!api) throw new Error("useToast вызван вне ToastProvider");

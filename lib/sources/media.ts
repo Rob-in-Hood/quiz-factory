@@ -7,7 +7,7 @@ export { fileTitleKey };
 
 const TRACKING_PARAM = /^utm_/;
 
-/** `extmetadata` comes as HTML; pages that do not fit are dropped one by one, not as a batch. */
+/** `extmetadata` приходит в виде HTML; неподходящие страницы отбрасываются по одной, а не пакетом. */
 export const imageInfoSchema = z.object({
   query: z.object({
     pages: z.array(
@@ -34,7 +34,7 @@ export const imageInfoSchema = z.object({
 
 export type ImageInfoPage = z.infer<typeof imageInfoSchema>["query"]["pages"][number];
 
-/** Wikipedia writes `Файл:Name.jpg`, Commons expects `File:Name.jpg`. */
+/** Википедия пишет `Файл:Name.jpg`, а Викисклад ждёт `File:Name.jpg`. */
 export function toCommonsTitle(title: string): string {
   const separator = title.indexOf(":");
   return separator === -1 ? `File:${title}` : `File:${title.slice(separator + 1)}`;
@@ -74,7 +74,7 @@ export function isUsableMedia(
   return MEDIA.mimeTypes.includes(item.mime) && item.width >= MEDIA.minWidth && item.license !== null;
 }
 
-/** Lead first, then files and captions that name the topic, then the rest in the API order. */
+/** Сначала главный файл, потом файлы и подписи, называющие тему, затем остальные в порядке API. */
 export function rankMedia(
   items: TopicMediaItem[],
   topicTitle: string,
@@ -100,7 +100,7 @@ function matchesTopic(text: string, words: string[]): boolean {
   return words.some((word) => text.includes(word));
 }
 
-/** Crude stems: «Сталин» matches «Сталина» and «Сталиным». */
+/** Грубые основы: «Сталин» совпадает с «Сталина» и «Сталиным». */
 export function topicWords(title: string): string[] {
   const words = title
     .toLowerCase()
@@ -112,7 +112,7 @@ export function topicWords(title: string): string[] {
     .map((word) => word.slice(0, MEDIA.topicWord.stemLength));
 }
 
-/** Commons thumbnails carry `utm_*` parameters; dropping them keeps stored URLs stable. */
+/** Миниатюры Викисклада несут параметры `utm_*`; их удаление сохраняет сохранённые адреса стабильными. */
 export function cleanMediaUrl(url: string): string {
   if (!URL.canParse(url)) {
     console.warn(`[media] URL kept as is, it cannot be parsed: ${url}`);
@@ -151,7 +151,7 @@ function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
 }
 
-/** Handles `Template:Name`, hidden repeated authors and boilerplate tails. */
+/** Разбирается с `Template:Name`, скрытыми повторёнными авторами и шаблонными хвостами. */
 function cleanAuthor(value: string | undefined): string | null {
   const text = plainText(value);
   if (!text) return null;
@@ -182,7 +182,7 @@ function decodeEntities(value: string): string {
     .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)));
 }
 
-/** `pageimage` returns a bare file name; the lead file has to survive the candidate window. */
+/** `pageimage` возвращает голое имя файла; главный файл должен пережить окно кандидатов. */
 export function leadFileTitle(name: string | null | undefined): string | null {
   const trimmed = name?.trim();
   return trimmed ? toCommonsTitle(`File:${trimmed}`) : null;

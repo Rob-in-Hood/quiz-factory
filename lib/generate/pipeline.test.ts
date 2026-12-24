@@ -54,7 +54,7 @@ vi.mock("./providers/pollinations", async (importOriginal) => {
 
 const TOPIC_TITLE = "Петров, Иван Иванович";
 
-/** The lead is the text before the first heading; every sentence becomes a fact of its own. */
+/** Лид — текст до первого заголовка; каждое предложение становится отдельным фактом. */
 const ARTICLE = [
   "Иван Петров — советский инженер-металлург, родился в 1952 году в городе Тула в семье рабочего завода.",
   "В 1961 году он окончил Московский институт стали и сплавов и остался работать на кафедре.",
@@ -69,7 +69,7 @@ const ARTICLE = [
   "Институт ежегодно проводит конференцию памяти инженера и вручает стипендию его имени.",
 ].join("\n");
 
-/** The same text with a heading first: every fact lands in the body, so the lead quiz finds none. */
+/** Тот же текст, но сначала заголовок: все факты попадают в основную часть, поэтому викторина по лиду не находит ни одного. */
 const BODY_ONLY = `== Биография ==\n${ARTICLE}`;
 
 const TOPIC: TopicInput = {
@@ -134,7 +134,7 @@ function seedTopic(
   return { topic, articleId: article.id, media: saved };
 }
 
-/** The wiki answers the full article text; the topic page reads the stored materials. */
+/** Вики отдаёт полный текст статьи; страница темы читает сохранённые материалы. */
 function mockExtract(text: string): void {
   wiki.fetchTopicExtract.mockImplementation(async (options: { title: string }) => ({
     title: options.title,
@@ -328,7 +328,7 @@ describe("generateQuizSet with the AI provider", () => {
     ai.generateWithPollinations.mockImplementation(
       async (input: GenerationInput, request: QuestionRequest) => {
         const answer = aiAnswer(input, request);
-        // The hard quiz asks for one image question; that part falls back to the instant rules.
+        // Сложная викторина просит один вопрос с картинкой; эта часть переходит на мгновенные правила.
         if (request.mechanic === QUESTION_MECHANICS.guessByImage && request.count === 1) {
           const [draft] = answer.questions;
           return {

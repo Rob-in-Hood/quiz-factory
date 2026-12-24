@@ -40,7 +40,7 @@ const WIKI_PROJECT =
   /^[a-z][a-z-]*\.(wikipedia|wiktionary|wikisource|wikibooks|wikinews|wikiversity|wikiquote|wikivoyage)$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** `kind` picks the message and `retryable` answers whether a Retry button may help. */
+/** `kind` выбирает сообщение, а `retryable` отвечает, поможет ли кнопка «Повторить». */
 export class WikimediaError extends Error {
   readonly url: string;
   readonly kind: WikimediaErrorKind;
@@ -121,7 +121,7 @@ function fixtureRequested(url: string): boolean {
 function parseResponse<T>(schema: z.ZodType<T>, body: unknown, url: string): T {
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    // The same body would come back, so a schema mismatch is not retried.
+    // Вернулось бы то же самое тело, поэтому несоответствие схеме не повторяется.
     throw new WikimediaError(`Unexpected response from ${url}`, {
       url,
       kind: WIKIMEDIA_ERROR_KINDS.schema,
@@ -176,7 +176,7 @@ function readCached<T>(schema: z.ZodType<T>, url: string, ttlMs: number): T | un
   return parsed.success ? parsed.data : undefined;
 }
 
-/** A broken cache directory stops the call on purpose: silence would hide it. */
+/** Сломанный каталог кэша намеренно останавливает вызов: молчание скрыло бы его. */
 function writeCached(url: string, body: unknown): void {
   try {
     writeCache(url, body);
@@ -243,7 +243,7 @@ function isRetryableStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }
 
-/** How long to stay off the host: the server's own number, or an exponential backoff without one. */
+/** Сколько не трогать хост: число самого сервера или экспоненциальная пауза, если числа нет. */
 export function retryDelayMs(attempt: number, retryAfterMs: number | undefined): number {
   if (retryAfterMs === undefined) return HTTP.backoffMs * 2 ** attempt;
   return retryAfterMs;
@@ -307,7 +307,7 @@ export async function fetchTopPageviews(
   throw lastError ?? unpublishedRanking(WIKIMEDIA.restBase, project);
 }
 
-/** A missing day is a retryable state, not a broken request: the ranking appears later. */
+/** Отсутствующий день — состояние, которое можно повторить, а не сломанный запрос: рейтинг появится позже. */
 function unpublishedRanking(url: string, project: string): WikimediaError {
   return new WikimediaError(`No ranking for ${project} is published yet`, {
     url,
@@ -332,7 +332,7 @@ function mapTopArticles(
   return { date: payloadDate(item) ?? requestedDate, project, articles };
 }
 
-/** The label must match the data, so the payload date wins over the requested one. */
+/** Подпись должна совпадать с данными, поэтому дата из ответа важнее запрошенной. */
 function payloadDate(item: { year: string; month: string; day: string }): string | undefined {
   const date = `${item.year}-${item.month}-${item.day}`;
   return ISO_DATE.test(date) ? date : undefined;
@@ -360,7 +360,7 @@ export async function fetchDailyViews(options: {
     return fillMissingDays(mapDailyViews(body), start, end);
   } catch (error) {
     const wikiError = toWikimediaError(error, url);
-    if (wikiError.status === 404) return fillMissingDays([], start, end); // no statistics yet
+    if (wikiError.status === 404) return fillMissingDays([], start, end); // статистики ещё нет
     throw wikiError;
   }
 }
@@ -379,7 +379,7 @@ function mapDailyViews(body: z.infer<typeof perArticleSchema>): DailyViews[] {
     .sort((left, right) => left.date.localeCompare(right.date));
 }
 
-/** A missing day is zero views, not a shifted window: the trend compares whole days. */
+/** Отсутствующий день — это ноль просмотров, а не сдвинутое окно: тренд сравнивает целые дни. */
 function fillMissingDays(days: DailyViews[], start: string, end: string): DailyViews[] {
   const viewsByDate = new Map(days.map((day) => [day.date, day.views]));
   const filled: DailyViews[] = [];
@@ -391,7 +391,7 @@ function fillMissingDays(days: DailyViews[], start: string, end: string): DailyV
   return filled;
 }
 
-/** `mean(last 3 days) / mean(previous week) − 1`; the series is sorted here. */
+/** `mean(last 3 days) / mean(previous week) − 1`; ряд сортируется здесь. */
 export function computeTrend(daily: DailyViews[]): TopicTrend {
   const sorted = [...daily].sort((left, right) => left.date.localeCompare(right.date));
   const window = sorted.slice(-TREND.windowDays);
@@ -429,7 +429,7 @@ export async function fetchTopicTrend(options: {
   return computeTrend(daily);
 }
 
-/** The snapshot date replaces today in fixture mode, so the trend window matches the capture. */
+/** В режиме фикстур дата снимка заменяет сегодняшний день, чтобы окно тренда совпало со снимком. */
 function trendToday(project: string | undefined): string {
   try {
     if (dataMode() === DATA_MODES.live) return isoDate(new Date());
@@ -509,12 +509,12 @@ const imagesSchema = z.object({
   }),
 });
 
-/** Licenses and authors come from Commons: a file hosted only on Wikipedia has no verifiable source. */
+/** Лицензии и авторы берутся с Викисклада: у файла, живущего только в Википедии, нет проверяемого источника. */
 export async function fetchTopicMedia(options: {
   title: string;
   project?: string;
   limit?: number;
-  /** How many files are asked for; the feed passes one chunk because it only needs a count. */
+  /** Сколько файлов запрашивается; лента передаёт один блок, потому что ей нужно только их число. */
   candidates?: number;
   leadImageName?: string | null;
 }): Promise<TopicMediaItem[]> {
@@ -540,7 +540,7 @@ export async function fetchTopicMedia(options: {
   return rankMedia(items, options.title, leadTitle).slice(0, limit);
 }
 
-/** The lead file is kept before the window, otherwise the article portrait is never fetched. */
+/** Главный файл ставится перед окном, иначе портрет из статьи никогда не запрашивается. */
 function candidateTitles(
   images: { title: string; ns: number }[],
   leadTitle: string | null,
@@ -583,12 +583,12 @@ async function fetchImageInfo(titles: string[]): Promise<ImageInfoPage[]> {
     }
   });
 
-  // One failed chunk costs a few files, not the whole gallery.
+  // Один упавший блок стоит нескольких файлов, а не всей галереи.
   if (pages.length === 0 && firstError) throw firstError;
   return pages;
 }
 
-/** The project reaches URLs and host names, so it is checked once here. */
+/** Проект попадает в адреса и имена хостов, поэтому проверяется один раз здесь. */
 export function assertWikiProject(project: string): string {
   if (!WIKI_PROJECT.test(project)) {
     throw new WikimediaError(`Unsupported wiki project: ${project}`, {
@@ -672,7 +672,7 @@ function addDays(iso: string, delta: number): string {
   return isoDate(date);
 }
 
-/** The ranking appears a few hours after midnight, so the feed starts from yesterday. */
+/** Рейтинг появляется через несколько часов после полуночи, поэтому лента начинает со вчерашнего дня. */
 function recentDates(count: number, today: string = isoDate(new Date())): string[] {
   return Array.from({ length: count }, (_, index) => addDays(today, -(index + 1)));
 }

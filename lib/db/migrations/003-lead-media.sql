@@ -1,2 +1,2 @@
--- Step 3: the card shows a Commons file, so its licence, author and file page are stored with the topic.
+-- Шаг 3: карточка показывает файл с Викисклада, поэтому его лицензия, автор и страница файла хранятся вместе с темой.
 ALTER TABLE topics ADD COLUMN lead_media_json TEXT NOT NULL DEFAULT 'null';

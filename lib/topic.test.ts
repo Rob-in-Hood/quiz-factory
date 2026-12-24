@@ -84,7 +84,7 @@ describe("loadTopicPage", () => {
     expect(view?.media).toMatchObject([
       { thumbUrl: MEDIA[0].thumbUrl, license: "CC BY-SA 4.0", author: "Иван Иванов" },
     ]);
-    // The gallery points at the Commons row, so a question can reach its source through it.
+    // Галерея ссылается на строку Викисклада, поэтому вопрос может добраться до своего источника через неё.
     expect(view?.media[0].sourceId).toBe(view?.sources[1].id);
     expect(listTopicSources(stored.id)).toHaveLength(2);
     expect(listTopicMedia(stored.id)).toHaveLength(1);
@@ -123,7 +123,7 @@ describe("loadTopicPage", () => {
     wiki.fetchTopicMedia.mockResolvedValue(MEDIA);
     const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
 
-    // The material is stored now; these clocks are far behind it, so the guard must not trust it.
+    // Материал сохранён сейчас, а эти часы далеко позади него, поэтому защита не должна верить метке.
     await loadTopicPage(stored.id, 1_000);
     await loadTopicPage(stored.id, 2_000);
 

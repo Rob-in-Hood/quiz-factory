@@ -1,19 +1,25 @@
+import { Skeleton } from "./skeleton";
+
 export type Stat = {
   label: string;
   value: string;
-  /** Read by screen readers only, when the value alone is ambiguous («—»). */
+  /** Образец значения, который держит строку, пока грузится настоящее. */
+  placeholder?: string;
+  /** Читается только программами чтения с экрана, когда само значение неоднозначно («—»). */
   hint?: string;
 };
 
-/** Equal columns, so two topics can be compared by eye: the same track, the same right edge. */
+/** Равные колонки, чтобы две темы можно было сравнить глазом: одна сетка, один правый край. */
 export function StatList({
   items,
   className = "",
   columns = 2,
+  loading = false,
 }: {
   items: readonly Stat[];
   className?: string;
   columns?: 2 | 3;
+  loading?: boolean;
 }) {
   const track = columns === 3 ? "grid-cols-3" : "grid-cols-2";
 
@@ -22,10 +28,12 @@ export function StatList({
       {items.map((item) => (
         <div key={item.label} className="flex min-w-0 flex-col gap-1">
           <dt className="text-xs leading-snug text-muted">{item.label}</dt>
-          <dd className="mt-auto text-lg leading-none font-semibold tabular-nums text-ink sm:text-xl">
-            {item.value}
-            {item.hint ? <span className="sr-only"> {item.hint}</span> : null}
-          </dd>
+          <Skeleton loading={loading} placeholder={item.placeholder}>
+            <dd className="mt-auto text-lg leading-none font-semibold tabular-nums text-ink sm:text-xl">
+              {item.value}
+              {item.hint ? <span className="sr-only"> {item.hint}</span> : null}
+            </dd>
+          </Skeleton>
         </div>
       ))}
     </dl>

@@ -3,23 +3,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FactsPanel } from "@/components/topic/facts-panel";
+import { MediaPanel } from "@/components/topic/media-panel";
 import { PopularityPanel } from "@/components/topic/popularity-panel";
 import { QuizSetsPanel } from "@/components/topic/quiz-sets-panel";
+import { SourcesPanel } from "@/components/topic/sources-panel";
 import { TopicMaterials } from "@/components/topic/topic-materials";
-import { TopicMaterialsSkeleton } from "@/components/topic/topic-materials-skeleton";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { PageShell } from "@/components/ui/page-shell";
 import { RUN_STAGES, TOPIC_SOURCE_KINDS } from "@/lib/consts";
 import { getTopic, listFacts, listTopicSources } from "@/lib/db/repo";
 import { loadTopicQuizzes } from "@/lib/topic-quizzes";
 
-// The page reads the database and may visit the wiki, so it renders on request.
+// Страница читает базу и может обратиться к вики, поэтому рендерится по запросу.
 export const dynamic = "force-dynamic";
 
-/** `1e3` and `0x10` are numbers to `Number`, but not ids an editor would share. */
+/** `1e3` и `0x10` — числа для `Number`, но не id, которые редактор стал бы кому-то присылать. */
 function parseTopicId(id: string): number | null {
   return /^[1-9]\d*$/.test(id) ? Number(id) : null;
 }
 
-// The topic is read from the database only: metadata must not spend a wiki request.
+// Тема читается только из базы: метаданные не должны тратить запрос к вики.
 export async function generateMetadata({
   params,
 }: {
@@ -38,11 +41,11 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
 
   if (topicId === null) notFound();
 
-  // The row is checked before anything streams, so a bad id answers 404 and not a streamed page.
+  // Строка проверяется до начала потоковой отдачи, поэтому неверный id отвечает 404, а не потоковой страницей.
   const topic = getTopic(topicId);
   if (!topic) notFound();
 
-  // The article lead is the quote a question will cite, so the page prints it once under the heading.
+  // Лид статьи — цитата, на которую будет ссылаться вопрос, поэтому страница печатает его один раз под заголовком.
   const article = listTopicSources(topicId).find(
     (source) => source.kind === TOPIC_SOURCE_KINDS.article,
   );
@@ -50,22 +53,22 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
 
   const quizzes = loadTopicQuizzes(topicId);
   const facts = listFacts(topicId);
-  // An empty facts panel sends the editor to another topic only when the facts stage is what stopped.
+  // Пустая панель фактов отправляет редактор к другой теме, только когда остановился этап фактов.
   const factsStageFailed = quizzes[0]?.failedStage === RUN_STAGES.facts;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-8 sm:py-16">
+    <PageShell className="max-w-6xl gap-10 sm:py-16">
       <nav className="text-sm">
         <Link
           href="/"
-          className="text-muted underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
+          className="link-muted"
         >
           ← Все темы
         </Link>
       </nav>
 
       <header className="flex flex-col gap-4">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Тема</p>
+        <Eyebrow>Тема</Eyebrow>
         <h1 className="max-w-3xl font-secondary text-4xl leading-[1.1] font-medium text-ink sm:text-5xl">
           {topic.title}
         </h1>
@@ -74,23 +77,30 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
         ) : null}
       </header>
 
-      {/* The main action stands above the materials: a topic page exists to produce quizzes. */}
+      {/* Главное действие стоит выше материалов: страница темы существует, чтобы делать викторины. */}
       <QuizSetsPanel topicId={topic.id} sets={quizzes} />
 
-      {/* On a narrow screen the explanation comes first; on a wide one it stands beside the materials. */}
+      {/* На узком экране объяснение идёт первым, на широком стоит рядом с материалами. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside className="flex flex-col gap-6 lg:order-2">
           <PopularityPanel topic={topic} />
         </aside>
 
         <div className="flex flex-col gap-6 lg:order-1">
-          <Suspense fallback={<TopicMaterialsSkeleton />}>
+          <Suspense
+            fallback={
+              <>
+                <SourcesPanel loading />
+                <MediaPanel loading />
+              </>
+            }
+          >
             <TopicMaterials topic={topic} />
           </Suspense>
           <FactsPanel facts={facts} factsStageFailed={factsStageFailed} />
         </div>
       </div>
-    </main>
+    </PageShell>
   );
 }
 

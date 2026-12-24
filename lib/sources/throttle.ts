@@ -1,8 +1,8 @@
-/** Requests go one at a time; a `429` closes its host until the moment the server named. */
+/** Запросы идут по одному; `429` закрывает свой хост до момента, названного сервером. */
 const nextAllowedAt = new Map<string, number>();
 let queue: Promise<void> = Promise.resolve();
 
-/** Runs `work` in the single request slot, after the host's window, waiting no longer than `patienceMs`. */
+/** Выполняет `work` в единственном слоте запросов, после окна хоста и не дольше `patienceMs`. */
 export function withSlot<T>(host: string, patienceMs: number, work: () => Promise<T>): Promise<T> {
   const turn = queue.then(async () => {
     const wait = Math.min((nextAllowedAt.get(host) ?? 0) - Date.now(), patienceMs);
@@ -18,7 +18,7 @@ export function withSlot<T>(host: string, patienceMs: number, work: () => Promis
   return turn;
 }
 
-/** The server named when it serves this host again; nothing is guessed here. */
+/** Сервер назвал, когда снова обслужит этот хост; здесь ничего не угадывается. */
 export function refused(host: string, waitMs: number): void {
   const until = Date.now() + Math.max(waitMs, 0);
   nextAllowedAt.set(host, Math.max(nextAllowedAt.get(host) ?? 0, until));
@@ -32,7 +32,7 @@ export function hostOf(url: string): string {
   }
 }
 
-/** The wait a server named: seconds or an HTTP date; `undefined` when there is no usable value. */
+/** Названное сервером ожидание: секунды или HTTP-дата; `undefined`, когда годного значения нет. */
 export function parseRetryAfter(value: string | null): number | undefined {
   if (!value) return undefined;
 
@@ -44,12 +44,12 @@ export function parseRetryAfter(value: string | null): number | undefined {
   return Math.max(0, date - Date.now());
 }
 
-/** When the host's window closes; zero when there is none. */
+/** Когда закрывается окно хоста; ноль, если окна нет. */
 export function windowEndsAt(host: string): number {
   return nextAllowedAt.get(host) ?? 0;
 }
 
-/** Tests reset the module between cases. */
+/** Тесты сбрасывают модуль между случаями. */
 export function resetThrottle(): void {
   nextAllowedAt.clear();
   queue = Promise.resolve();

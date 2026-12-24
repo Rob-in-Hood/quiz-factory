@@ -36,7 +36,7 @@ describe("scoreAnswer", () => {
     expect(
       scoreAnswer(mixed, { correct: true, questionDifficulty: 3, targetDifficulty: 2 }),
     ).toBe(1.5);
-    // A question at the target is not harder than it.
+    // Вопрос на уровне цели не сложнее её.
     expect(
       scoreAnswer(mixed, { correct: true, questionDifficulty: 2, targetDifficulty: 2 }),
     ).toBe(1);

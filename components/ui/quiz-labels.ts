@@ -9,7 +9,7 @@ import {
   type QuizStrategy,
 } from "../../lib/consts";
 
-/** Labels shared by the topic screen and the editor, so one quiz reads the same on both. */
+/** Подписи, общие для страницы темы и редактора, чтобы одна викторина читалась одинаково там и там. */
 export const MECHANIC_LABELS: Record<QuestionMechanic, string> = {
   [QUESTION_MECHANICS.multipleChoice]: "выбор ответа",
   [QUESTION_MECHANICS.guessByImage]: "угадай по картинке",
@@ -30,7 +30,7 @@ export const DIFFICULTY_LABELS: Record<number, string> = { 1: "лёгкая", 2:
 
 const FLAT_SCORING_RULE = "1 балл за каждый верный ответ.";
 
-/** The scoring rule of each quiz strategy as the result screen prints it. */
+/** Правило начисления каждой стратегии викторины в том виде, как его печатает экран результата. */
 export const SCORING_RULE_LABELS: Record<QuizStrategy, string> = {
   [QUIZ_STRATEGIES.guessByImage]: FLAT_SCORING_RULE,
   [QUIZ_STRATEGIES.leadFacts]: FLAT_SCORING_RULE,

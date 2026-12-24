@@ -4,17 +4,17 @@ import { asNullableNumber, asNumber, asText, requireRow, transaction } from "./s
 const ATTEMPT_COLUMNS =
   "id, quiz_id, started_at, finished_at, score, total, accuracy, final_difficulty";
 
-/** One answer as the recording step saves it; whether it is correct comes from the stored option. */
+/** Один ответ в том виде, в каком его сохраняет запись; правильность берётся из сохранённого варианта. */
 export type AttemptAnswerInput = {
   questionId: number;
   optionId: number;
   isCorrect: boolean;
-  /** The target difficulty the question was asked at. */
+  /** Целевая сложность, на которой задали вопрос. */
   difficultyAt: number;
   msSpent: number;
 };
 
-/** A finished attempt as the recording step saves it. */
+/** Завершённая попытка в том виде, в каком её сохраняет запись. */
 export type AttemptInput = {
   quizId: number;
   startedAt: string;
@@ -26,7 +26,7 @@ export type AttemptInput = {
   answers: readonly AttemptAnswerInput[];
 };
 
-/** A stored answer; the links are null once an editor deletes the question or its option. */
+/** Сохранённый ответ; ссылки становятся null, если редактор удалит вопрос или его вариант. */
 export type AttemptAnswer = {
   id: number;
   attemptId: number;
@@ -37,7 +37,7 @@ export type AttemptAnswer = {
   msSpent: number | null;
 };
 
-/** A finished attempt of a quiz: the score the player earned and every answer in order. */
+/** Завершённая попытка викторины: набранные игроком баллы и все ответы по порядку. */
 export type Attempt = {
   id: number;
   quizId: number;
@@ -50,7 +50,7 @@ export type Attempt = {
   answers: AttemptAnswer[];
 };
 
-/** Saves a finished attempt with its answers in the order they were given. */
+/** Сохраняет завершённую попытку с её ответами в порядке, в котором их дали. */
 export function saveAttempt(input: AttemptInput): Attempt {
   return transaction(() => {
     const db = getDb();
@@ -100,7 +100,7 @@ export function saveAttempt(input: AttemptInput): Attempt {
   });
 }
 
-/** The attempts of a quiz, newest first; the adaptation loop reads their accuracy. */
+/** Попытки викторины, сначала новые; цикл адаптации читает их точность. */
 export function listAttempts(quizId: number): Attempt[] {
   const db = getDb();
   const attempts = db
@@ -134,14 +134,14 @@ export function listAttempts(quizId: number): Attempt[] {
   });
 }
 
-/** The average accuracy of every stored attempt: the player signal recalculates the bias from it. */
+/** Средняя точность всех сохранённых попыток: по ней сигнал игрока пересчитывает смещение. */
 export type AttemptAccuracy = {
   average: number;
   total: number;
   latestId: number;
 };
 
-/** Average accuracy across all attempts, or `null` while no attempt is stored. */
+/** Средняя точность по всем попыткам или `null`, пока ни одной попытки не сохранено. */
 export function readAttemptAccuracy(): AttemptAccuracy | null {
   const row = requireRow(
     getDb()
@@ -155,7 +155,7 @@ export function readAttemptAccuracy(): AttemptAccuracy | null {
   return { average: asNumber(row.average), total, latestId: asNumber(row.latest_id) };
 }
 
-/** Only finished attempts are stored, so the nullable columns the schema allows are always set. */
+/** Хранятся только завершённые попытки, поэтому допускаемые схемой nullable-столбцы всегда заполнены. */
 function mapAttempt(row: Record<string, unknown>): Omit<Attempt, "answers"> {
   return {
     id: asNumber(row.id),

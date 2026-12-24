@@ -9,12 +9,12 @@ import {
   transaction,
 } from "./sql";
 
-/** One place a fact or a question may point at: the article itself or the Commons page of a file. */
+/** Место, на которое может указывать факт или вопрос: сама статья или страница файла на Викискладе. */
 export type TopicSourceInput = {
   kind: TopicSourceKind;
   title: string;
   url: string;
-  /** Short quote a screen shows next to the link. */
+  /** Короткая цитата, которую экран показывает рядом со ссылкой. */
   snippet: string | null;
   author: string | null;
   license: string | null;
@@ -26,9 +26,9 @@ export type TopicSource = TopicSourceInput & {
   fetchedAt: string;
 };
 
-/** A gallery file: the licence, the author and the file page are what the credit needs. */
+/** Файл галереи: лицензия, автор и страница файла — всё, что нужно подписи об авторстве. */
 export type TopicMediaInput = {
-  /** Place in the gallery: stored with the file, so a new lead file moves to the front. */
+  /** Место в галерее: хранится вместе с файлом, поэтому новый главный файл встаёт в начало. */
   position: number;
   filePageUrl: string;
   thumbUrl: string;
@@ -46,7 +46,7 @@ const SOURCE_COLUMNS = "id, topic_id, kind, title, url, snippet, author, license
 const MEDIA_COLUMNS =
   "id, topic_id, source_id, file_page_url, thumb_url, license, author, caption, position";
 
-/** The article first, then Commons: the article is the source of the facts, the files support it. */
+/** Сначала статья, потом Викисклад: статья — источник фактов, файлы её поддерживают. */
 export function listTopicSources(topicId: number): TopicSource[] {
   return getDb()
     .prepare(
@@ -57,7 +57,7 @@ export function listTopicSources(topicId: number): TopicSource[] {
     .map(mapSource);
 }
 
-/** The gallery keeps the place the ranking gave each file: a new lead file takes the first place. */
+/** Галерея хранит место, которое отбор дал каждому файлу: новый главный файл занимает первое место. */
 export function listTopicMedia(topicId: number): TopicMedia[] {
   return getDb()
     .prepare(`SELECT ${MEDIA_COLUMNS} FROM topic_media WHERE topic_id = ? ORDER BY position, id`)
@@ -65,13 +65,13 @@ export function listTopicMedia(topicId: number): TopicMedia[] {
     .map(mapMedia);
 }
 
-/** Replaces the sources of a topic; a source of the same kind keeps its id, so a question keeps pointing at it. */
+/** Заменяет источники темы; источник того же вида сохраняет свой id, поэтому вопрос продолжает на него указывать. */
 export function saveTopicSources(
   topicId: number,
   sources: readonly TopicSourceInput[],
   fetchedAt: string,
 ): TopicSource[] {
-  // One transaction, so a reader never sees the list half replaced.
+  // Одна транзакция, чтобы читатель никогда не увидел наполовину заменённый список.
   return transaction(() => replaceTopicSources(topicId, sources, fetchedAt));
 }
 
@@ -99,7 +99,7 @@ function replaceTopicSources(
       RETURNING ${SOURCE_COLUMNS}`,
   );
 
-  // The kind is the identity: a renamed article keeps its row, and the facts citing it survive.
+  // Вид — это и есть личность: переименованная статья сохраняет свою строку, и факты, ссылающиеся на неё, остаются.
   const known = new Map<string, number>(
     db
       .prepare("SELECT id, kind FROM topic_sources WHERE topic_id = ?")
@@ -138,7 +138,7 @@ function replaceTopicSources(
   return saved;
 }
 
-/** Replaces the gallery of a topic and links every file to the Commons source it came from. */
+/** Заменяет галерею темы и привязывает каждый файл к источнику на Викискладе, откуда он пришёл. */
 export function saveTopicMedia(
   topicId: number,
   media: readonly TopicMediaInput[],
@@ -194,7 +194,7 @@ function replaceTopicMedia(
   return saved;
 }
 
-/** A row that left the list leaves the table, so the page never shows a file the source dropped. */
+/** Строка, ушедшая из списка, уходит из таблицы, поэтому страница никогда не покажет файл, который источник убрал. */
 function removeMissing(topicId: number, table: "topic_sources" | "topic_media", ids: number[]): void {
   const placeholders = ids.map(() => "?").join(", ");
   getDb()

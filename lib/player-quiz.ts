@@ -15,7 +15,7 @@ import type {
   PlayerSource,
 } from "./player";
 
-/** Reads the quiz with its topic, questions, sources, file credits and adaptation parameters. */
+/** Читает викторину с её темой, вопросами, источниками, подписями к файлам и параметрами адаптации. */
 export function loadPlayerQuiz(quizId: number): PlayerQuiz | null {
   const quiz = getQuiz(quizId);
   if (!quiz) return null;

@@ -2,7 +2,7 @@ import type { Topic } from "../../lib/db/repo";
 import { formatCount, formatTrendValue } from "../../lib/format";
 import { Panel } from "../ui/panel";
 
-/** The three numbers the wiki publishes: no score, so no formula and no weights to explain. */
+/** Три числа, которые публикует вики: оценки нет, поэтому не нужно объяснять ни формулу, ни веса. */
 export function PopularityPanel({ topic }: { topic: Topic }) {
   const rows = [
     {
