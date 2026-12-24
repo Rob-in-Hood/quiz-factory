@@ -15,6 +15,7 @@ Stage M5 from `docs/plan.md`: the 360 px layout and contrast, skeletons, error s
 | Tests and screenshots | `polish-tests-screenshots` (#26) | `ad6da79` the test suite item closed; `0b1f0c1` screenshots at 1280 and 360 px; `620652a` the screenshots item closed; merged `fc5adbb` |
 | README | `polish-readme` (#27) | `3e2e0e5` the README rewritten in Russian, code comments translated, the language mentions removed from `docs/plan.md`; merged `d1a6c7f` |
 | AI work history | `polish-ai-history` | this file and parts 4–6; the language rule in `AGENTS.md` |
+| Shared class sets | `polish-shared-classes` | `a7669d3` `PageShell` and `Eyebrow`, action utilities in `globals.css`; the plan item closed |
 
 ## 3. What the stage does
 
@@ -26,6 +27,7 @@ Stage M5 from `docs/plan.md`: the 360 px layout and contrast, skeletons, error s
 - README: the full README in Russian — run, verification, data, logic, external services, limitations, adaptation parameters with their initial values and change rules, where state lives and how to reset it; the plan item was marked closed in the same commit.
 - Code comments: the comments of the application, the tests, the scripts, the configs, `globals.css`, `.env.example` and the five SQL migrations were rewritten in Russian in `3e2e0e5` (126 files); the code itself did not change — a diff filter over the non-comment lines found one changed line, a trailing comment after code in `lib/sources/wikimedia.ts`. In the same commit the language mentions were removed from `docs/plan.md`.
 - Language rule: `AGENTS.md` §2.1 now states that the README and code comments are in Russian, while the plan, the AI work history and `AGENTS.md` itself stay in English.
+- Shared class sets: `PageShell` carries the common column and outer padding (`mx-auto flex min-h-dvh w-full flex-col px-4 py-10 sm:px-8`), and a page passes its width, gap and `sm:py-16` classes through `className`; `Eyebrow` replaces the eleven identical section labels; `Panel` keeps only the card surface, with padding and flex classes from `className`; `action-primary`, `action-secondary`, `link-inline` and `link-muted` are `@utility` rules in `globals.css`, one rule per set, built with `@apply`. The quiz row links that differ (`EDIT_LINK`, `PLAY_LINK` in `components/topic/quiz-sets-panel.tsx`) stay local.
 
 ## 4. Decisions
 
@@ -33,6 +35,8 @@ Stage M5 from `docs/plan.md`: the 360 px layout and contrast, skeletons, error s
 - A screen is one component for both states, taking `loading` and passing `placeholder` where a value is data; the wrapper keeps the element's own markup and classes, so the room is the element's real size and the copy keeps the element's own type.
 - A boundary of `Suspense` sits inside the page after the row check: a `loading.tsx` would stream before `notFound()` and turn an unknown id from `404` into `200`.
 - `docs/plan.md` and `docs/ai-history/` stay in English; the README and the code comments are Russian.
+- A repeated block becomes a component when the markup itself repeats (`PageShell`, `Eyebrow`), and a `@utility` when the same look sits on different elements — a `<button>` or a `<Link>`, with or without `disabled`, next to its own layout classes.
+- The page shell and the card take width, gap and padding classes through `className`: page sizes differ, and a card's padding and flex classes differ per block, so typed props would need a variant for every screen.
 
 ## 5. Checks
 
@@ -43,10 +47,11 @@ Stage M5 from `docs/plan.md`: the 360 px layout and contrast, skeletons, error s
 | Screenshots, 2026-12-24 | 24 files in `docs/screenshots/`: 12 screens at 1280 and 360 px |
 | README and comments, 2026-12-24 | `pnpm exec tsc --noEmit` exit 0, `pnpm test` 421 tests in 45 files green, `pnpm build` exit 0; a diff filter over the changed lines of the code found no non-comment change except one trailing comment |
 | AI work history, 2026-12-24 | `pnpm test` 421 tests in 45 files green; the parts were written from `docs/plan.md` §2 rows 54–70, `git log` and `git show --stat`; the files of `docs/ai-history/` follow the stage numbering |
+| Shared class sets, 2026-12-24 | `pnpm exec tsc --noEmit` exit 0, `pnpm test` 421 tests in 45 files green, `pnpm build` exit 0 (103 kB shared First Load JS); built CSS carries `.action-primary` with `:hover{background-color:var(--color-accent-strong)}` and `:disabled{opacity:.6}`, `.action-secondary` with `:hover{border-color:var(--color-accent)}`, `.link-inline` and `.link-muted`; a running copy with `DATA_MODE=fixtures LLM_PROVIDER=rules` served `/`, `/adaptation`, `/topics/30`, `/editor/1`, `/play/1`, `/play/1/result` with `200` and `/nope` with `404`; computed hover on «Сбросить адаптацию» `rgb(151, 58, 34)` at `8px 16px`, radius 6 px, 14 px, weight 600; `/` main `max-width 1152px`, `row-gap 48px`, eyebrow 12 px uppercase, letter-spacing 1.2 px, `rgb(168, 67, 42)`; `/nope` `justify-content: center`, `row-gap 24px`, `max-width 768px`; `scrollWidth = innerWidth = 360` at 360 px on `/` and `/nope` |
 
 ## 6. Stage state
 
-M5 stays `◐`: one item is still open in `docs/plan.md` §8 — the shared class sets in `components/ui/`; the keys and personal-data check is recorded in §7. The M5 acceptance line waits for the §9 scenario to be walked end to end on a clean clone; the checks above and the live runs of 2026-12-22 – 2026-12-23 cover every screen of that scenario.
+M5 stays `◐`: every item of `docs/plan.md` §8 is closed, and the keys and personal-data check is recorded in §7. The M5 acceptance line waits for the §9 scenario to be walked end to end on a clean clone; the checks above and the live runs of 2026-12-22 – 2026-12-24 cover every screen of that scenario.
 
 ## 7. Secrets and personal data (2026-12-24)
 
