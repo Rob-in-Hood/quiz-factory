@@ -1,4 +1,4 @@
-/** Domain types shared by the source layer, the repository and the screens. */
+/** Доменные типы, общие для слоя источников, репозитория и экранов. */
 import type { ErrorKind, FactSection, FactType, RunStage, TopicFitReason } from "./consts";
 
 export type TopArticle = {
@@ -20,7 +20,7 @@ export type DailyViews = {
 
 export type TopicTrend = {
   views7d: number;
-  /** Fraction, not percent: `0.34` is `+34%`. Zero when there is no baseline. */
+  /** Доля, а не процент: `0.34` — это `+34%`. Ноль, когда базы для сравнения нет. */
   trendPct: number;
   hasBaseline: boolean;
   recentMean: number;
@@ -30,7 +30,7 @@ export type TopicTrend = {
 
 export type TopicExtract = {
   title: string;
-  /** `ns` of the page: `0` is an article, `-1` is Special. */
+  /** `ns` страницы: `0` — статья, `-1` — служебная. */
   namespaceId: number;
   description: string | null;
   extract: string;
@@ -54,37 +54,37 @@ export type TopicMediaItem = {
 
 export type TopicFitCheck = { fits: true } | { fits: false; reason: TopicFitReason };
 
-/** What the feed checks: the page namespace, the ranking title, the lead extract and whether a usable file exists. */
+/** Что проверяет лента: пространство имён страницы, название из рейтинга, лид и наличие пригодного файла. */
 export type TopicFitInput = {
-  /** `ns` from the extract response: anything but `0` is not an article, aliases included. */
+  /** `ns` из ответа с выдержкой: всё, кроме `0`, — не статья, включая псевдонимы. */
   namespaceId: number;
   title: string;
-  /** Lead extract (`exintro=1`); an article still needs enough full text for facts. */
+  /** Выдержка лида (`exintro=1`); для фактов статье всё равно нужен достаточно длинный полный текст. */
   lead: string;
-  /** A file left after `isUsableMedia`: the feed only learns whether one exists, the gallery lives on the topic page. */
+  /** Файл, прошедший `isUsableMedia`: лента узнаёт только о его наличии, галерея живёт на странице темы. */
   hasUsableMedia: boolean;
 };
 
-/** A fact as extraction leaves it: the wording of the fact and the exact quote that proves it. */
+/** Факт в том виде, в каком его оставляет извлечение: формулировка факта и точная цитата, которая его подтверждает. */
 export type FactCandidate = {
-  /** Wording a question is built from; extraction keeps the article sentence here. */
+  /** Формулировка, из которой строится вопрос; извлечение кладёт сюда предложение статьи. */
   text: string;
-  /** The sentence exactly as it appears in the article. */
+  /** Предложение в точности в том виде, в каком оно есть в статье. */
   snippet: string;
   section: FactSection;
   factType: FactType;
-  /** Suggested difficulty 1..3; extraction leaves it open. */
+  /** Предлагаемая сложность 1..3; извлечение оставляет её пустой. */
   difficultyHint: number | null;
 };
 
-/** Token counts the AI provider reported for one reply; stored with the generation run. */
+/** Число токенов, которое провайдер ИИ сообщил для одного ответа; хранится вместе с запуском генерации. */
 export type AiUsage = {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
 };
 
-/** Ready-to-show error: no stacks, no status codes, no raw provider text. */
+/** Готовая к показу ошибка: без стеков, кодов ответа и сырого текста провайдера. */
 export type AppError = {
   kind: ErrorKind;
   title: string;
@@ -93,5 +93,5 @@ export type AppError = {
   stage?: RunStage;
 };
 
-/** Server actions never throw at the client: they return either data or a showable error. */
+/** Серверные действия не бросают исключение в клиент: они возвращают либо данные, либо показываемую ошибку. */
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: AppError };

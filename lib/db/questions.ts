@@ -27,7 +27,7 @@ export type AnswerOptionInput = {
   isCorrect: boolean;
 };
 
-/** A question as the generator leaves it: the quote and the source stay attached. */
+/** Вопрос в том виде, в каком его оставляет генератор: цитата и источник остаются при нём. */
 export type QuestionInput = {
   mechanic: QuestionMechanic;
   prompt: string;
@@ -44,7 +44,7 @@ export type AnswerOption = AnswerOptionInput & {
   position: number;
 };
 
-/** A stored question with its options: the editor reads and changes the same shape. */
+/** Сохранённый вопрос с вариантами: редактор читает и меняет одну и ту же форму. */
 export type Question = {
   id: number;
   quizId: number;
@@ -60,26 +60,26 @@ export type Question = {
   options: AnswerOption[];
 };
 
-/** One answer option as an editor saves it: the text and whether it is the correct answer. */
+/** Один вариант ответа в том виде, в каком его сохраняет редактор: текст и признак верного ответа. */
 export type AnswerOptionEdit = {
   id: number;
   text: string;
   isCorrect: boolean;
 };
 
-/** What an editor may change: the wording of the question and its answers, never the source quote. */
+/** Что редактор может менять: формулировку вопроса и его ответы, но никогда — цитату из источника. */
 export type QuestionEdit = {
   prompt: string;
   options: readonly AnswerOptionEdit[];
 };
 
-/** The saved question and whether the save changed anything, so a no-op edit keeps `state`. */
+/** Сохранённый вопрос и признак того, изменилось ли что-нибудь, чтобы пустая правка не трогала `state`. */
 export type QuestionEditResult = {
   question: Question;
   changed: boolean;
 };
 
-/** Questions with their options in the order they are asked. */
+/** Вопросы с вариантами в порядке, в котором их задают. */
 export function listQuestions(quizId: number): Question[] {
   const db = getDb();
   const questions = db
@@ -109,7 +109,7 @@ export function listQuestions(quizId: number): Question[] {
   });
 }
 
-/** How many questions a quiz holds: the topic list shows the count and the editor validates it. */
+/** Сколько вопросов в викторине: список на странице темы показывает число, а редактор его проверяет. */
 export function countQuestions(quizId: number): number {
   const row = getDb()
     .prepare("SELECT COUNT(*) AS total FROM questions WHERE quiz_id = ?")
@@ -118,8 +118,9 @@ export function countQuestions(quizId: number): number {
 }
 
 /**
- * Saves an editor's change to one question. A real change marks the question and its quiz edited
- * and returns the quiz to draft: a checked quiz changed, so it needs a new readiness check.
+ * Сохраняет правку одного вопроса из редактора. Настоящее изменение помечает вопрос и его
+ * викторину как edited и возвращает викторину в draft: проверенная викторина изменилась,
+ * значит, ей нужна новая проверка готовности.
  */
 export function updateQuestion(questionId: number, edit: QuestionEdit): QuestionEditResult {
   return transaction(() => {
@@ -130,7 +131,7 @@ export function updateQuestion(questionId: number, edit: QuestionEdit): Question
     const question = mapQuestion(requireRow(storedRow, `Question not found: ${questionId}`));
     const storedOptions = listOptions(questionId);
 
-    // The editor sends the whole list: an option of another question must not be written.
+    // Редактор присылает весь список: вариант чужого вопроса записывать нельзя.
     const byId = new Map(storedOptions.map((option) => [option.id, option]));
     const matches =
       edit.options.length === storedOptions.length &&

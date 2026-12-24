@@ -29,13 +29,13 @@ type Props = {
   loading?: boolean;
 };
 
-/** What one run keeps while it lasts: the player loop, the question in front of the player and the answers. */
+/** Что хранит одно прохождение, пока идёт: цикл игрока, вопрос перед игроком и ответы. */
 type RunState = {
   progress: PlayerProgress;
-  /** The target the current question was picked at; the mixed quiz pays extra above it. */
+  /** Цель, по которой выбран текущий вопрос; смешанная викторина платит сверх неё. */
   target: number;
   current: PlayerQuestion | null;
-  /** When the run opened: the recorded attempt starts here. */
+  /** Когда прохождение открылось: записанная попытка начинается отсюда. */
   startedAt: number;
   askedAt: number;
   chosenId: number | null;
@@ -47,7 +47,7 @@ function startRun(questions: readonly PlayerQuestion[], adaptation: AdaptationPa
   const target = targetDifficulty(progress, adaptation);
   const now = Date.now();
 
-  // The next question is the unused one nearest to the target difficulty of the player loop.
+  // Следующий вопрос — незаданный, ближайший к целевой сложности цикла игрока.
   return {
     progress,
     target,
@@ -59,7 +59,7 @@ function startRun(questions: readonly PlayerQuestion[], adaptation: AdaptationPa
   };
 }
 
-/** One question at a time: options, immediate feedback with its source, and the way to the result. */
+/** По одному вопросу за раз: варианты, немедленный отклик с источником и путь к результату. */
 export function QuizPlayer({ quizId, questions, adaptation, loading = false }: Props) {
   const router = useRouter();
   const toast = useToast();
@@ -107,7 +107,7 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
       toast.reportError(result.error, () => finishAttemptAction(payload));
     }
 
-    // The result screen reads the browser copy, so a failed record still shows the score.
+    // Экран результата читает браузерную копию, поэтому даже при неудачной записи счёт показывается.
     router.push(`/play/${quizId}/result`);
   }
 
@@ -166,7 +166,7 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
           {question.media ? (
             <figure className="flex flex-col gap-2">
               <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-ticket bg-inset">
-                {/* The wiki serves a sized thumb from its own CDN; the Next proxy turned a slow file into a 504. */}
+                {/* Вики отдаёт миниатюру нужного размера со своего CDN; прокси Next превращал медленный файл в 504. */}
                 <Image
                   src={question.media.thumbUrl}
                   alt="Изображение к вопросу"
@@ -175,7 +175,7 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
                   className="object-cover"
                 />
               </div>
-              {/* The credit waits for the answer: a caption or a file page would give the topic away. */}
+              {/* Подпись ждёт ответа: подпись к файлу или его страница выдали бы тему. */}
               {answered ? <MediaCredit media={question.media} /> : null}
             </figure>
           ) : (
@@ -257,7 +257,7 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
   );
 }
 
-/** Three segments and a word: the difficulty of the question in front of the player. */
+/** Три сегмента и слово: сложность вопроса перед игроком. */
 function DifficultyMeter({ difficulty }: { difficulty: number }) {
   const label = DIFFICULTY_LABELS[difficulty] ?? "сложность не указана";
   const level = Math.min(Math.max(Math.round(difficulty), 1), DIFFICULTY_LEVELS.length);

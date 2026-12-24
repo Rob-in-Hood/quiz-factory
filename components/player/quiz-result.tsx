@@ -13,7 +13,7 @@ import { DIFFICULTY_LABELS, SCORING_RULE_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
 import { MediaCredit } from "./media-credit";
 
-/** Sample copy that holds the score block and the review cards while the run is read. */
+/** Образец текста, который держит блок счёта и карточки разбора, пока прохождение читается. */
 const SAMPLE = {
   percent: "60%",
   score: "3 из 5 баллов · верных ответов: 3 из 5",
@@ -37,11 +37,11 @@ type Props = {
 
 type View = { state: "reading" } | { state: "empty" } | { state: "ready"; result: QuizResult };
 
-/** The result page: the score by the quiz strategy and the review of every answer with its source. */
+/** Страница результата: счёт по стратегии викторины и разбор каждого ответа с его источником. */
 export function QuizResultView({ quizId, strategy, questions, loading = false }: Props) {
   const [view, setView] = useState<View>({ state: "reading" });
 
-  // The run lives in sessionStorage, so the browser reads it after hydration.
+  // Прохождение живёт в sessionStorage, поэтому браузер читает его после гидратации.
   useEffect(() => {
     if (loading) return;
 
@@ -129,7 +129,7 @@ export function QuizResultView({ quizId, strategy, questions, loading = false }:
   );
 }
 
-/** One answered question: what the player chose, the correct option, the quote and its source. */
+/** Один отвеченный вопрос: что выбрал игрок, верный вариант, цитата и её источник. */
 function ReviewCard({
   answer,
   index,
@@ -245,7 +245,7 @@ function ReviewCard({
   );
 }
 
-/** A result page opened without a finished run: no score to show yet, so it offers the playthrough. */
+/** Страница результата, открытая без завершённого прохождения: показывать нечего, поэтому она предлагает пройти викторину. */
 function EmptyResult({ quizId }: { quizId: number }) {
   return (
     <Panel as="section" className="flex flex-col gap-4 p-5 sm:p-6">

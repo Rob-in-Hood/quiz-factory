@@ -40,7 +40,7 @@
 | Media order: the lead file first, then files and captions that name the topic | `prop=images` answers in alphabetical order, so a fixed candidate window put the portrait on position 47 of 50 and never fetched it | the article portrait is first with licence and author, a file whose name contains «Сталин» is second |
 | Trend: `has_baseline` next to `trend_pct`, missing days counted as zero | a new article has no previous week, and «+0%» would read as «no change» | `computeTrend` tests: three days of data → `hasBaseline: false`; a gap day stays a zero, the window does not shift |
 | Retries: the server's `Retry-After` is taken as it is, and the caller's patience bounds the wait; a schema mismatch is not retried | `Retry-After` may ask for an hour while a render cannot wait, and the same body would come back; a background step can pass a larger patience | tests: an hour stays an hour, patience stops the wait, one malformed page → one request |
-| Errors: one `AppError` shape, `ActionResult` from server actions, toasts and error panels, Russian copy for the user | every failure has to be visible to a reviewer, and status codes mean nothing to them | `pnpm build` green; tests: the mapping covers source, database, validation, auth and unknown failures, the toast store dedupes and caps |
+| Errors: one `AppError` shape, `ActionResult` from server actions, toasts and error panels, plain copy for the user | every failure has to be visible to a reviewer, and status codes mean nothing to them | `pnpm build` green; tests: the mapping covers source, database, validation, auth and unknown failures, the toast store dedupes and caps |
 | `lib/consts.ts` and `lib/types.ts` stay free of Node imports | client components read the same constants and types; `node:path` in `consts.ts` broke the client bundle | `pnpm build` compiled after the change |
 | Design system: warm-neutral surfaces (`canvas #f4f1ec`, `surface #ffffff`, `inset #f1ede6`), one type scale, 4/8 spacing, 12 px cards separated by a shadow | the earlier palette read as craft paper and did no work: the card differed from the page by 1.06:1 and a bar track by 1.29:1, so only a 1 px border held the layout together, and body text ran at 120 characters per line | measured WCAG contrast on 2026-12-11: ink 17.7:1 and muted 5.4:1 on a card, accent 6.0:1; a card differs from the canvas by 1.13:1, so the shadow carries the separation; 20 px between blocks, 16 px between cards; `scrollWidth = innerWidth = 360` at 360 px |
 | A trend above +100 % is printed as a factor (`×22`), below it as a percent, and a drop always as a percent | «+2102 %» in a 20 px stat reads as a defect and buries the views number; «выросла в 22 раза» carries the same fact in a form a reader parses | `lib/format.test.ts`: `21.02 → ×22`, `28.69 → ×29,7`, `1 → +100%`, `−0.72 → −72%`; rendered feed on 2026-12-11 |
@@ -249,8 +249,7 @@ The adaptation loop is driven by the player: answers move the difficulty of the 
 
 - Topics, sources, media, questions and results differ by card type and status colour — they cannot be confused.
 - Every action produces a visible reaction: click → indicator → result or error with a Retry button. A reviewer never has to guess what happened.
-- Failures appear as toasts (bottom right, full width on narrow screens) or as an error panel; the text is Russian, without codes and stacks.
-- Interface copy is Russian (`lang="ru"`); code comments and documentation stay English.
+- Failures appear as toasts (bottom right, full width on narrow screens) or as an error panel; the text is plain, without codes and stacks.
 
 ---
 
@@ -314,7 +313,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] skeletons, error screens, empty states on every screen
 - [x] `pnpm test` green (feed rules, generation, scoring, adaptation)
 - [x] screenshots in `docs/screenshots/`
-- [ ] full README: run, verification, data, logic, external services, limitations, adaptation parameters, their initial values and change rules, where state lives and how to reset it
+- [x] full README: run, verification, data, logic, external services, limitations, adaptation parameters, their initial values and change rules, where state lives and how to reset it
 - [ ] `docs/ai-history/` — AI work history
 - [ ] check that no keys or personal data are present
 - [ ] shared class sets: `components/ui/` for the page shell, the eyebrow, the panel and actions — or `@utility` where the markup differs

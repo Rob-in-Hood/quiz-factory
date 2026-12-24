@@ -21,12 +21,12 @@ const ENTITY_BY_NAME = "Покупатели заходят на Kraken чере
 const STATEMENT =
   "Они должны зарегистрироваться и пополнять свой биткойн-баланс, с которого средства списываются продавцам.";
 
-/** A sentence of an exact length: repeated words and one terminator. */
+/** Предложение точной длины: повторяющиеся слова и один знак конца. */
 function sentenceOf(length: number): string {
   return `${"Слово ".repeat(Math.ceil(length / 6)).slice(0, length - 1)}.`;
 }
 
-/** Extraction needs 800 characters before it reads a sentence; padding keeps a test on its rule. */
+/** Извлечению нужно 800 знаков, прежде чем оно прочитает предложение; добивка держит тест на его правиле. */
 function article(...sentences: string[]): string {
   const lines = [...sentences];
   while (lines.join("\n").trim().length < FACTS.minTextChars) {
@@ -144,7 +144,7 @@ describe("extractFacts", () => {
     expect(typeOf(facts, LEAD_ENTITY)).toBe("entity");
     expect(typeOf(facts, ENTITY_BY_NAME)).toBe("entity");
     expect(typeOf(facts, STATEMENT)).toBe("statement");
-    // A year and a quoted name together make a date fact: the more specific rule wins.
+    // Год и название в кавычках вместе дают факт-дату: побеждает более конкретное правило.
     expect(typeOf(facts, LEAD_DATE)).toBe("date");
   });
 

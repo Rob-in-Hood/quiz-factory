@@ -1,7 +1,7 @@
 import { ERROR_KINDS, TOAST, TOAST_TONES, type ToastTone } from "../../lib/consts";
 import type { ActionResult, AppError } from "../../lib/types";
 
-/** A retry button runs a server action and shows its failure instead of swallowing it. */
+/** Кнопка «Повторить» запускает серверное действие и показывает его сбой, а не проглатывает. */
 export type ToastAction = {
   label: string;
   run: () => Promise<ActionResult<unknown> | void>;
@@ -24,14 +24,14 @@ export const RETRY_FAILED: AppError = {
   retryable: false,
 };
 
-/** Errors stay until dismissed, the rest fade out. */
+/** Ошибки висят до закрытия, остальные исчезают сами. */
 export function durationFor(toast: ToastInput): number | null {
   if (toast.durationMs !== undefined) return toast.durationMs;
   if (toast.tone === TOAST_TONES.error) return null;
   return toast.tone === TOAST_TONES.success ? TOAST.successMs : TOAST.infoMs;
 }
 
-/** The same message within the dedupe window does not stack, and the stack has a cap. */
+/** Одно и то же сообщение в пределах окна дедупликации не наслаивается, а у стопки есть предел. */
 export function addToast(toasts: Toast[], input: ToastInput, now: number, id: number): Toast[] {
   const duplicate = toasts.find(
     (toast) =>

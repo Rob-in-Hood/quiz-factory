@@ -1,12 +1,12 @@
-/** Points of one answer and of a whole attempt. No Node imports: the player formats them too. */
+/** Баллы одного ответа и всей попытки. Без импортов Node: плеер тоже их форматирует. */
 import { QUIZ_STRATEGIES, SCORING, type QuizStrategy } from "./consts";
 
-/** Only the mixed quiz pays a half-point for an answer above the target difficulty. */
+/** Полбалла за ответ выше целевой сложности платит только смешанная викторина. */
 export function paysDifficultyBonus(strategy: QuizStrategy): boolean {
   return strategy === QUIZ_STRATEGIES.mixed;
 }
 
-/** One asked question as scoring sees it: its own difficulty and the target it was asked at. */
+/** Заданный вопрос с точки зрения начисления: его собственная сложность и цель, на которой его задали. */
 export type ScoredQuestion = {
   questionDifficulty: number;
   targetDifficulty: number;
@@ -14,7 +14,7 @@ export type ScoredQuestion = {
 
 export type ScoredAnswer = ScoredQuestion & { correct: boolean };
 
-/** Points one answer earns: one for a correct answer, plus the half-point above the target difficulty. */
+/** Баллы одного ответа: один за верный ответ плюс полбалла, если сложность вопроса выше целевой. */
 export function scoreAnswer(strategy: QuizStrategy, answer: ScoredAnswer): number {
   if (!answer.correct) return 0;
 
@@ -25,28 +25,28 @@ export function scoreAnswer(strategy: QuizStrategy, answer: ScoredAnswer): numbe
   return SCORING.basePoints + bonus;
 }
 
-/** The most one asked question could have earned: its own points at the target it was asked at. */
+/** Максимум, который мог принести заданный вопрос: его баллы при той цели, на которой его задали. */
 export function maxAnswerPoints(strategy: QuizStrategy, question: ScoredQuestion): number {
   return scoreAnswer(strategy, { ...question, correct: true });
 }
 
 export type AttemptSummary = {
   score: number;
-  /** The most the asked questions could earn. */
+  /** Максимум, который могли принести заданные вопросы. */
   total: number;
-  /** Share of correct answers, 0..1: the player loop reads it after an attempt. */
+  /** Доля верных ответов, 0..1: цикл игрока читает её после попытки. */
   accuracy: number;
-  /** `score / total` as a whole percent. */
+  /** `score / total` в целых процентах. */
   percent: number;
 };
 
-/** The share of the maximum earned, rounded to a whole percent; nothing asked is zero. */
+/** Доля набранного от максимума, округлённая до целого процента; если вопросов не было — ноль. */
 export function scorePercent(score: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((score / total) * SCORING.percentScale);
 }
 
-/** Sums a finished attempt: points earned, the maximum, accuracy and the percent of it. */
+/** Подводит итог завершённой попытки: набранные баллы, максимум, точность и процент от максимума. */
 export function summarizeAttempt(
   strategy: QuizStrategy,
   answers: readonly ScoredAnswer[],

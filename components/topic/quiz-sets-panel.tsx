@@ -22,7 +22,7 @@ import { DIFFICULTY_LABELS, PROVIDER_LABELS, READINESS_LABELS } from "../ui/quiz
 import { Skeleton } from "../ui/skeleton";
 import { STAGE_LABELS } from "../ui/stage-labels";
 
-/** Five rows stand for the five quizzes while the single run builds them. */
+/** Пять строк изображают пять викторин, пока их собирает один запуск. */
 const PENDING_SLOTS = [0, 1, 2, 3, 4];
 
 const SET_STATUS_LABELS: Record<QuizSetStatus, string> = {
@@ -42,7 +42,7 @@ const READINESS_CLASSES: Record<QuizReadiness, string> = {
   [QUIZ_READINESS.ready]: "bg-accent-soft text-accent",
 };
 
-/** Why the run stopped, in words; the stage itself is printed next to the retry button. */
+/** Почему остановился запуск, словами; сам этап печатается рядом с кнопкой повтора. */
 const STAGE_HINTS: Record<RunStage, string> = {
   [RUN_STAGES.sources]: "Не получилось прочитать материалы темы из Википедии.",
   [RUN_STAGES.facts]: "Не получилось собрать факты из статьи.",
@@ -60,13 +60,13 @@ type Props = {
   sets: readonly TopicQuizSet[];
 };
 
-/** The generate button, the wait for it and the sets it left: one run builds all five quizzes. */
+/** Кнопка генерации, ожидание и оставленные ею наборы: один запуск собирает все пять викторин. */
 export function QuizSetsPanel({ topicId, sets }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
 
-  // The retry in the toast calls the same run, so one failure path serves both buttons.
+  // Повтор во всплывающем сообщении запускает тот же прогон, поэтому один путь сбоя служит обеим кнопкам.
   async function generate(): Promise<void> {
     const result = await generateSetAction({ topicId });
     if (!result.ok) {

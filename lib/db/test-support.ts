@@ -10,7 +10,7 @@ import { saveFeed, type TopicInput } from "./topics";
 
 export const FETCHED_AT = "2026-12-12T00:00:00.000Z";
 
-/** Points the repository at an in-memory database and closes it after the file is done. */
+/** Переключает репозиторий на базу в памяти и закрывает её по окончании файла. */
 export function useTestDatabase(): void {
   beforeEach(() => {
     useDatabase(openDatabase(":memory:"));
@@ -80,7 +80,7 @@ export const GALLERY_FILE: TopicMediaInput = {
   caption: "Портрет",
 };
 
-/** A topic with its article source: facts cite the source they were read from. */
+/** Тема с её источником-статьёй: факты ссылаются на источник, из которого их прочитали. */
 export function topicWithArticle(): { topicId: number; sourceId: number } {
   const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
   const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE], FETCHED_AT);
@@ -103,7 +103,7 @@ export function questionInput(sourceId: number, overrides: Partial<QuestionInput
   };
 }
 
-/** A topic with its article, a quiz set and one quiz with the given number of questions. */
+/** Тема со статьёй, набор викторин и одна викторина с заданным числом вопросов. */
 export function seedQuiz(questionCount = 1): { set: QuizSet; quiz: Quiz } {
   const [stored] = saveFeed("ru.wikipedia", [topic("Тема")]);
   const [article] = saveTopicSources(stored.id, [ARTICLE_SOURCE], FETCHED_AT);

@@ -284,7 +284,7 @@ describe("generateWithPollinations", () => {
     expect(pollinationsCooldownMs()).toBeGreaterThan(25_000);
     expect(pollinationsCooldownMs()).toBeLessThanOrEqual(30_000);
 
-    // While the window is closed no request leaves the app.
+    // Пока окно закрыто, из приложения не уходит ни один запрос.
     const second = await generateWithPollinations(
       input(),
       request(QUESTION_MECHANICS.multipleChoice),

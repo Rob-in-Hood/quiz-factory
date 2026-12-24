@@ -12,7 +12,7 @@ type Props = {
   onRetry?: () => void;
 };
 
-/** A failed load becomes a readable panel; Retry appears only when trying again may help. */
+/** Неудачная загрузка становится читаемой панелью; «Повторить» появляется, только когда повтор может помочь. */
 export function ErrorPanel({
   error,
   digest,

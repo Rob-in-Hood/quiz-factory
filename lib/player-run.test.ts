@@ -9,7 +9,7 @@ const RUN: PlayerRun = {
   ],
 };
 
-/** The two calls the run needs, over a plain map instead of sessionStorage. */
+/** Два метода, нужные прохождению, поверх обычной карты вместо sessionStorage. */
 function memoryStore(): RunStore {
   const data = new Map<string, string>();
   return {

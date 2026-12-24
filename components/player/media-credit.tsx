@@ -1,12 +1,12 @@
 import type { PlayerMedia } from "../../lib/player";
 
-/** Author, licence and the file page: the credit appears once the answer is in, never before. */
+/** Автор, лицензия и страница файла: подпись появляется, когда ответ дан, и никогда раньше. */
 export function MediaCredit({ media }: { media: PlayerMedia }) {
   return (
     <figcaption className="flex max-w-md flex-col gap-1 text-xs leading-snug text-muted">
       {media.caption ? <p className="text-sm leading-snug text-ink">{media.caption}</p> : null}
       <div>
-        {/* A Commons author field is sometimes a whole note; the file page keeps the full text. */}
+        {/* Поле автора на Викискладе иногда — целая заметка; полный текст хранит страница файла. */}
         <span className="line-clamp-2" title={media.author ?? undefined}>
           {media.author ?? "автор не указан"}
         </span>

@@ -13,19 +13,19 @@ export type FactExtraction =
   | { ok: true; facts: FactCandidate[] }
   | { ok: false; reason: FactRejectionReason };
 
-/** Plain-text extracts keep wiki headings on their own line: `== Биография ==`, `=== Ранние годы ===`. */
+/** В простом тексте выдержки заголовки вики стоят отдельной строкой: `== Биография ==`, `=== Ранние годы ===`. */
 const HEADING_LINE = /^\s*(={1,6})\s*.+?\s*\1\s*$/;
 
-/** A terminator ends a sentence only before whitespace, so `1.5` and `ru.wikipedia.org` stay whole. */
+/** Знак конца предложения завершает фразу только перед пробельным символом, поэтому `1.5` и `ru.wikipedia.org` остаются целыми. */
 const SENTENCE_END = /([.!?…]+)(?=\s|$)/g;
 
-/** Words whose period belongs to the word: `т. е.`, `1963 г.`, `рус.`, `род.`. */
+/** Слова, у которых точка принадлежит слову: `т. е.`, `1963 г.`, `рус.`, `род.`. */
 const ABBREVIATIONS = new Set([
   "т", "е", "д", "п", "г", "гг", "в", "вв", "с", "см", "им", "обл", "ул", "кв", "ст",
   "тыс", "млн", "млрд", "руб", "просп", "рус", "англ", "нем", "фр", "лат", "род",
 ]);
 
-/** Years are the date token extraction types and a cloze blanks. */
+/** Годы — это токен-дата: по нему извлечение определяет тип, а пропуск в вопросе его вырезает. */
 export const YEAR = /(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/;
 
 const MONTH_NAMES = [
@@ -37,13 +37,13 @@ const MONTH_NAMES = [
 const DAY_MONTH = new RegExp(`\\b\\d{1,2}\\s+(?:${MONTH_NAMES})\\b`, "i");
 const MONTH_DAY = new RegExp(`\\b(?:${MONTH_NAMES})\\s+\\d{1,2}\\b`, "i");
 
-/** A quoted title or name: «…», „…“, “…”, "…". */
+/** Название или имя в кавычках: «…», „…“, “…”, "…". */
 export const QUOTED = /«[^»]+»|„[^“]+“|“[^”]+”|"[^"]+"/;
 const CAPITAL = /[А-ЯЁA-Z]/;
 
 /**
- * Reads the full article text as the wiki sends it: the lead is the text before the first
- * heading, the body comes after it. A sentence of 60–220 characters becomes a fact.
+ * Читает полный текст статьи в том виде, в каком его присылает вики: лид — это текст до первого
+ * заголовка, основная часть идёт после него. Фактом становится предложение длиной 60–220 знаков.
  */
 export function extractFacts(articleText: string): FactExtraction {
   if (articleText.trim().length < FACTS.minTextChars) {
@@ -81,7 +81,7 @@ export function extractFacts(articleText: string): FactExtraction {
   return { ok: true, facts };
 }
 
-/** A plain-text extract keeps each paragraph on one line, so sentences never cross a line break. */
+/** В простом тексте выдержки каждый абзац занимает одну строку, поэтому предложения не пересекают перенос строки. */
 function splitSentences(line: string): string[] {
   const sentences: string[] = [];
   let start = 0;
@@ -92,7 +92,7 @@ function splitSentences(line: string): string[] {
 
     if (terminator === ".") {
       const word = line.slice(0, match.index).match(/[А-ЯЁа-яёA-Za-z]+$/)?.[0];
-      // An initial (`А. С. Пушкин`) and an abbreviation (`т. е.`, `1963 г.`) keep their period.
+      // Инициал (`А. С. Пушкин`) и сокращение (`т. е.`, `1963 г.`) сохраняют свою точку.
       if (word && isAbbreviation(word)) continue;
     }
 
@@ -100,7 +100,7 @@ function splitSentences(line: string): string[] {
     start = end;
   }
 
-  // A tail without a terminator is a heading remnant or a list item, not a sentence.
+  // Хвост без знака конца — остаток заголовка или пункт списка, а не предложение.
   return sentences.filter((sentence) => sentence.length > 0);
 }
 
@@ -109,7 +109,7 @@ function isAbbreviation(word: string): boolean {
   return word.length === 1 && CAPITAL.test(word);
 }
 
-/** A date and a number are the most specific; a named entity comes next, a plain statement last. */
+/** Дата и число — самые конкретные; следом идёт именованная сущность, а простое утверждение — последним. */
 function inferFactType(sentence: string): FactType {
   if (YEAR.test(sentence) || DAY_MONTH.test(sentence) || MONTH_DAY.test(sentence)) {
     return FACT_TYPES.date;
@@ -119,7 +119,7 @@ function inferFactType(sentence: string): FactType {
   return FACT_TYPES.statement;
 }
 
-/** The first word carries the sentence's own capital; a later capital names something. */
+/** Первое слово несёт заглавную букву самого предложения; заглавная дальше называет что-то. */
 function hasCapitalisedWord(sentence: string): boolean {
   return sentence
     .split(/\s+/)

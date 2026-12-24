@@ -25,7 +25,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** Files with their credit: the licence and the author travel with the image, not in a footer. */
+/** Файлы с подписью: лицензия и автор идут вместе с изображением, а не в подвале. */
 export function MediaPanel({ media, loading = false }: Props) {
   const rows: Row[] = loading
     ? SLOTS.map((slot) => ({
@@ -66,13 +66,13 @@ export function MediaPanel({ media, loading = false }: Props) {
                 <Skeleton loading={loading} shape="control">
                   <div className="relative aspect-[4/3] overflow-hidden rounded-ticket bg-inset">
                     {row.thumbUrl === null ? null : (
-                      /* The wiki serves a sized thumb from its own CDN; the Next proxy turned a slow file into a 504. */
+                      /* Вики отдаёт миниатюру нужного размера со своего CDN; прокси Next превращал медленный файл в 504. */
                       <Image
                         src={row.thumbUrl}
                         alt=""
                         fill
                         unoptimized
-                        /* The first file is above the fold and was measured as the largest paint. */
+                        /* Первый файл виден без прокрутки и был измерен как самая крупная отрисовка. */
                         priority={index === 0}
                         className="object-cover"
                       />
@@ -86,7 +86,7 @@ export function MediaPanel({ media, loading = false }: Props) {
                     </Skeleton>
                   )}
                   <div>
-                    {/* A Commons author field is sometimes a whole note; the file page keeps the full text. */}
+                    {/* Поле автора на Викискладе иногда — целая заметка; полный текст хранит страница файла. */}
                     <Skeleton loading={loading} placeholder={SAMPLE.author}>
                       <span className="line-clamp-2" title={row.author ?? undefined}>
                         {row.author ?? "автор не указан"}

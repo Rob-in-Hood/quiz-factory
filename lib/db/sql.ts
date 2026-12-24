@@ -9,8 +9,8 @@ import { getDb } from "./client";
 let transactionDepth = 0;
 
 /**
- * Runs `work` in a transaction. Nested calls use savepoints, so a helper may open
- * its own transaction without knowing whether a caller already opened one.
+ * Выполняет `work` в транзакции. Вложенные вызовы используют точки сохранения, поэтому
+ * помощник может открыть свою транзакцию, не зная, открыл ли её уже вызывающий.
  */
 export function transaction<T>(work: () => T): T {
   const db = getDb();
@@ -65,7 +65,7 @@ export function asNullableNumber(value: unknown): number | null {
   return value === null || value === undefined ? null : asNumber(value);
 }
 
-/** The provider column is required on sets and quizzes and optional on a run row. */
+/** Столбец провайдера обязателен у наборов и викторин и необязателен у строки запуска. */
 export function asProvider(value: unknown): LlmProvider {
   const provider = asText(value);
   if (provider !== LLM_PROVIDERS.pollinations && provider !== LLM_PROVIDERS.rules) {
@@ -74,7 +74,7 @@ export function asProvider(value: unknown): LlmProvider {
   return provider;
 }
 
-/** The mechanic column and the keys of `mechanic_mix` share one list of values. */
+/** У столбца механики и ключей `mechanic_mix` один и тот же список значений. */
 export function asQuestionMechanic(value: unknown): QuestionMechanic {
   const mechanic = asText(value);
   if (

@@ -1,8 +1,8 @@
-/** Geometry of the 7-day line on a card. Pure: the same numbers give the same path. */
+/** Геометрия семидневной линии на карточке. Чистая функция: одни и те же числа дают один и тот же путь. */
 
 export type SparklineGeometry = { line: string; area: string };
 
-/** Values fill the height; equal days draw through the middle, not along the bottom. */
+/** Значения занимают всю высоту; одинаковые дни рисуются через середину, а не по нижнему краю. */
 export function sparklineGeometry(
   values: readonly number[],
   width: number,

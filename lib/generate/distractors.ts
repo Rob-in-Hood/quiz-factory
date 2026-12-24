@@ -3,10 +3,10 @@ import { topicWords } from "../sources/media";
 import type { FactCandidate } from "../types";
 import { QUOTED, YEAR } from "./facts";
 
-/** What a cloze leaves in place of the cut token. */
+/** Что пропуск в вопросе с пропуском оставляет вместо вырезанного токена. */
 export const BLANK = "…";
 
-/** A part of a quote that can become a blank: its exact text and where it sits in the quote. */
+/** Часть цитаты, которая может стать пропуском: её точный текст и место в цитате. */
 export type ClozeToken = {
   kind: ClozeKind;
   text: string;
@@ -16,22 +16,22 @@ export type ClozeToken = {
 
 type Span = { text: string; start: number; end: number };
 
-/** A grouped or decimal count: `2 702 951`, `6,707`, `85`. */
+/** Число с разрядами или дробной частью: `2 702 951`, `6,707`, `85`. */
 const NUMBER = /(?<![\d.,])(?:\d{1,3}(?:[ \u00A0]\d{3})+|\d+(?:[.,]\d+)?)(?![\d])/gu;
 
-/** A proper name is a capitalised word with a tail, a hyphenated word, or a run of them. */
+/** Имя собственное — слово с заглавной буквы с окончанием, слово через дефис или их ряд. */
 const PROPER_NAME =
   /[A-ZА-ЯЁ][a-zа-яё]+(?:-[A-Za-zА-Яа-яЁё]+)?(?:\s+[A-ZА-ЯЁ][a-zа-яё]+(?:-[A-Za-zА-Яа-яЁё]+)?)*/gu;
 
-/** `1998—2001`: the trailing year of a range leaves a sentence that still reads as a sentence. */
+/** `1998—2001`: последний год диапазона оставляет фразу, которая всё ещё читается как фраза. */
 const RANGE_END = /[—–-]\s*((?:1\d{3}|20\d{2}))(?!\d)/u;
 
 const YEAR_ALL = new RegExp(YEAR.source, "gu");
 const QUOTED_ALL = new RegExp(QUOTED.source, "gu");
 
 /**
- * The token a fact offers for a blank: a date gives a year, a count gives a number,
- * an entity a quoted title or a proper name. A plain statement has nothing to cut out.
+ * Токен, который факт даёт на пропуск: дата — год, число — число, сущность — название
+ * в кавычках или имя собственное. У простого утверждения вырезать нечего.
  */
 export function findClozeToken(fact: FactCandidate): ClozeToken | null {
   const sentence = fact.text;
@@ -57,25 +57,25 @@ export function findClozeToken(fact: FactCandidate): ClozeToken | null {
   }
 }
 
-/** Puts `replacement` in place of the token; the rest of the quote stays untouched. */
+/** Ставит `replacement` на место токена; остальная часть цитаты не трогается. */
 export function replaceToken(quote: string, token: ClozeToken, replacement: string): string {
   return `${quote.slice(0, token.start)}${replacement}${quote.slice(token.end)}`;
 }
 
-/** Turns the token into a blank, so the question shows the quote with one hole. */
+/** Заменяет токен пропуском, чтобы вопрос показывал цитату с одной дырой. */
 export function blankQuote(quote: string, token: ClozeToken): string {
   return replaceToken(quote, token, BLANK);
 }
 
-/** The counts and years of a text as they are written: `2 702 951`, `1963`, `85`. */
+/** Числа и годы из текста в том виде, как они записаны: `2 702 951`, `1963`, `85`. */
 export function findNumbers(text: string): string[] {
   return allSpans(text, NUMBER).map((span) => span.text);
 }
 
 /**
- * Distractors come from the same material and the same type: years from date facts, counts from
- * number facts, quoted titles and names from entity facts. Counts also stay within one magnitude,
- * so «85» is offered «20» or «41», never «3» or a year.
+ * Неверные варианты берутся из того же материала и того же типа: годы — из фактов-дат, числа — из
+ * фактов-чисел, названия в кавычках и имена — из фактов-сущностей. Числа к тому же остаются в одном
+ * порядке величины, поэтому к «85» предлагаются «20» или «41», но никогда «3» или год.
  */
 export function collectClozeCandidates(
   facts: readonly FactCandidate[],
@@ -106,7 +106,7 @@ export function collectClozeCandidates(
   return values;
 }
 
-/** Names of the material that could belong to another topic: quoted titles and proper names. */
+/** Имена из материала, которые могут относиться к другой теме: названия в кавычках и имена собственные. */
 export function collectNames(
   facts: readonly FactCandidate[],
   topicTitle: string,
@@ -130,7 +130,7 @@ export function collectNames(
   return names;
 }
 
-/** A wrong option has to name another topic: the topic's own words would make a second right answer. */
+/** Неверный вариант должен называть другую тему: слова самой темы дали бы второй верный ответ. */
 export function namesAnotherTopic(name: string, topicTitle: string): boolean {
   return !sharesTopic(name, topicTitle, topicWords(topicTitle));
 }
@@ -189,7 +189,7 @@ function quotedSpans(sentence: string): Span[] {
   return allSpans(sentence, QUOTED_ALL);
 }
 
-/** The first word carries the sentence's own capital, so names start after it. */
+/** Первое слово несёт заглавную букву самого предложения, поэтому имена начинаются после него. */
 function properNames(sentence: string): Span[] {
   const firstBreak = sentence.search(/\s/);
   const firstWordEnd = firstBreak === -1 ? sentence.length : firstBreak;
@@ -211,7 +211,7 @@ function inside(spans: readonly Span[], candidate: Span): boolean {
   return spans.some((span) => candidate.start >= span.start && candidate.end <= span.end);
 }
 
-/** `2 702 951` and `6,707` as numbers; anything else is not compared. */
+/** `2 702 951` и `6,707` как числа; всё остальное не сравнивается. */
 export function parseNumber(text: string): number | null {
   const value = Number(text.replace(/[ \u00A0]/g, "").replace(",", "."));
   return Number.isFinite(value) ? value : null;
@@ -222,7 +222,7 @@ function sameMagnitude(target: number, candidate: number | null): boolean {
   return Math.max(target, candidate) / Math.min(target, candidate) <= RULES.magnitudeRatio;
 }
 
-/** A name that shares a word with the topic title would make a second right answer. */
+/** Имя, у которого есть общее слово с названием темы, дало бы второй верный ответ. */
 function sharesTopic(name: string, topicTitle: string, stems: readonly string[]): boolean {
   const title = normalizeWords(topicTitle);
   const words = normalizeWords(name);

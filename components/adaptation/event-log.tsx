@@ -4,7 +4,7 @@ import { Panel } from "../ui/panel";
 import { Skeleton } from "../ui/skeleton";
 import { eventDetails, paramLabel, REASON_LABELS, TRIGGER_LABELS } from "./adaptation-labels";
 
-/** One line of the log: the parameter, before → after, the time, the reason and the cause. */
+/** Одна строка журнала: параметр, было → стало, время, причина и повод. */
 type Row = {
   key: string;
   label: string;
@@ -13,7 +13,7 @@ type Row = {
   details: string | null;
 };
 
-/** Sample lines that hold the height three moves take while the log is read. */
+/** Образцовые строки, которые держат высоту трёх сдвигов, пока журнал читается. */
 const SAMPLE_ROWS: Row[] = [0, 1, 2].map((slot) => ({
   key: `slot-${slot}`,
   label: "Смещение сложности",
@@ -27,7 +27,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** Every recorded move newest first: the parameter, before → after, the reason and the cause. */
+/** Каждый записанный сдвиг, сначала новые: параметр, было → стало, причина и повод. */
 export function EventLog({ events, loading = false }: Props) {
   const rows: Row[] = loading
     ? SAMPLE_ROWS

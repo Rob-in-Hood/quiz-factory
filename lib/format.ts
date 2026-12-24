@@ -1,13 +1,13 @@
-/** How a number and a date read on screen. No Node imports: screens use it too. */
+/** Как число и дата читаются на экране. Без импортов Node: им пользуются и экраны. */
 
-/** Thousands are grouped with a non-breaking space, so a number never wraps mid-value. */
+/** Разряды разделяются неразрывным пробелом, чтобы число не переносилось по середине. */
 export function formatCount(value: number): string {
   const rounded = Math.round(value);
   const sign = rounded < 0 ? "−" : "";
   return sign + String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
 }
 
-/** Above +100 % the growth is printed as a factor: «×22» reads better than «+2102 %». */
+/** Выше +100 % рост печатается множителем: «×22» читается лучше, чем «+2102 %». */
 export function formatTrendValue(trendPct: number): string {
   if (trendPct > 1) return `×${formatFactor(1 + trendPct)}`;
 
@@ -16,7 +16,7 @@ export function formatTrendValue(trendPct: number): string {
   return `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`;
 }
 
-/** `22` and `2,5`: one decimal at most, a decimal comma, no trailing zero. */
+/** `22` и `2,5`: не больше одного знака после запятой, дробная часть через запятую, без лишнего нуля. */
 function formatFactor(value: number): string {
   return value.toFixed(1).replace(/\.0$/, "").replace(".", ",");
 }
@@ -51,13 +51,13 @@ const MONTHS_SHORT = [
   "дек",
 ] as const;
 
-/** `2026-12-09` → `9 декабря 2026`. Anything else is printed as received. */
+/** `2026-12-09` → `9 декабря 2026`. Всё остальное печатается как пришло. */
 export function formatRankingDate(iso: string): string {
   const day = parseIsoDay(iso);
   return day === null ? iso : `${day.day} ${MONTHS[day.month - 1]} ${day.year}`;
 }
 
-/** `2026-12-23T10:05:00.000Z` → `23 декабря 2026, 10:05 UTC`: the stored timestamp is UTC. */
+/** `2026-12-23T10:05:00.000Z` → `23 декабря 2026, 10:05 UTC`: сохранённая метка времени — в UTC. */
 export function formatTimestamp(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
   if (!match) return iso;
@@ -68,14 +68,14 @@ export function formatTimestamp(iso: string): string {
   return `${Number(match[3])} ${MONTHS[month - 1]} ${match[1]}, ${match[4]}:${match[5]} UTC`;
 }
 
-/** `1` → `+1`, a negative value gets a real minus sign, `0` stays bare. */
+/** `1` → `+1`, отрицательное значение получает настоящий знак минуса, `0` остаётся без знака. */
 export function formatSigned(value: number): string {
   const text = formatPoints(value);
   if (value > 0) return `+${text}`;
   return text.replace("-", "−");
 }
 
-/** `1–7 дек`: the days a sparkline covers, so the line and the numbers cannot disagree. */
+/** `1–7 дек`: дни, которые покрывает спарклайн, чтобы линия и числа не расходились. */
 export function formatDayRange(dates: readonly string[]): string {
   const first = dates.length > 0 ? parseIsoDay(dates[0]) : null;
   const last = first === null ? null : parseIsoDay(dates[dates.length - 1]);
@@ -88,7 +88,7 @@ export function formatDayRange(dates: readonly string[]): string {
   return `${head} — ${last.day} ${MONTHS_SHORT[last.month - 1]}`;
 }
 
-/** Russian plural of «вопрос»: `1 вопрос`, `2 вопроса`, `5 вопросов`. */
+/** Русское склонение слова «вопрос»: `1 вопрос`, `2 вопроса`, `5 вопросов`. */
 export function formatQuestionCount(count: number): string {
   const tail = Math.abs(count) % 100;
   const last = tail % 10;
@@ -98,12 +98,12 @@ export function formatQuestionCount(count: number): string {
   return `${count} вопросов`;
 }
 
-/** Points with one decimal at most and a decimal comma: `1,5`, `2`. */
+/** Баллы: не больше одного знака после запятой, дробная часть через запятую: `1,5`, `2`. */
 export function formatPoints(value: number): string {
   return formatFactor(value);
 }
 
-/** Points with the Russian word: `1 балл`, `1,5 балла`, `0 баллов`. */
+/** Баллы с русским словом: `1 балл`, `1,5 балла`, `0 баллов`. */
 export function formatPointCount(value: number): string {
   if (!Number.isInteger(value)) return `${formatPoints(value)} балла`;
   return `${formatPoints(value)} ${pointWord(value)}`;

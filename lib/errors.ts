@@ -13,7 +13,7 @@ import { FixtureError } from "./sources/fixtures";
 import { WikimediaError } from "./sources/wikimedia";
 import type { ActionResult, AppError } from "./types";
 
-/** Total mapping: every failure turns into a message a person can read and act on. */
+/** Полное отображение: любая ошибка превращается в сообщение, по которому человек понимает, что делать. */
 export function toAppError(error: unknown): AppError {
   if (error instanceof QuizReadinessError) return fromReadiness();
   if (error instanceof GenerationError) return fromGeneration(error);
@@ -279,7 +279,7 @@ function fromUnknown(): AppError {
   };
 }
 
-/** Actions and page loads go through here: the original error is logged, the caller gets a message. */
+/** Через эту функцию проходят действия и загрузка страниц: исходная ошибка пишется в лог, вызывающий получает сообщение. */
 export async function runAction<T>(
   label: string,
   work: () => Promise<T>,

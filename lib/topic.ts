@@ -13,28 +13,28 @@ import {
 } from "./db/repo";
 import { fetchTopicExtract, fetchTopicMedia } from "./sources/wikimedia";
 
-/** What the topic page shows: the stored card, the sources behind it and the gallery. */
+/** Что показывает страница темы: сохранённую карточку, источники за ней и галерею. */
 export type TopicView = {
   topic: Topic;
   sources: TopicSource[];
   media: TopicMedia[];
-  /** When the materials were read from the wiki; `null` when the topic was never opened. */
+  /** Когда материалы читались из вики; `null`, если тему ещё ни разу не открывали. */
   materialsAt: string | null;
 };
 
-/** Commons is one source for every file of the gallery: the files themselves live on the file pages. */
+/** Викисклад — один источник для всех файлов галереи: сами файлы живут на своих страницах. */
 const COMMONS_SOURCE = {
   kind: TOPIC_SOURCE_KINDS.commons,
   title: "Викисклад",
   url: "https://commons.wikimedia.org",
 } as const;
 
-/** A burst of first visits to one topic shares its refresh: the disk cache only helps afterwards. */
+/** Пачка первых заходов на одну тему делит одно обновление: дисковый кэш помогает только потом. */
 const refreshing = new Map<number, Promise<void>>();
 
 /**
- * Reads the topic and its materials. The wiki is asked only when the stored materials are
- * missing or old; a failed refresh keeps what the database already holds.
+ * Читает тему и её материалы. Вики спрашивается, только когда сохранённые материалы
+ * пропали или устарели; неудачное обновление оставляет то, что уже лежит в базе.
  */
 export async function loadTopicPage(
   id: number,
@@ -66,7 +66,7 @@ function refreshOnce(topic: Topic): Promise<void> {
   return work;
 }
 
-/** The extract names the lead file the gallery must show first, so it is read before the files. */
+/** Выдержка называет главный файл, который галерея должна показать первым, поэтому она читается раньше файлов. */
 async function refreshMaterials(topic: Topic): Promise<void> {
   const extract = await fetchTopicExtract({ title: topic.wikiTitle, project: topic.project });
   const media = await fetchTopicMedia({
@@ -81,7 +81,7 @@ async function refreshMaterials(topic: Topic): Promise<void> {
       kind: TOPIC_SOURCE_KINDS.article,
       title: extract.title,
       url: extract.url,
-      // The lead is the quote a question cites, so it comes from the extract rather than the feed.
+      // Лид — это цитата, на которую ссылается вопрос, поэтому он берётся из выдержки, а не из ленты.
       snippet: extract.extract.length > 0 ? extract.extract : topic.summary,
       author: null,
       license: null,
@@ -125,7 +125,7 @@ function readMaterials(topicId: number): Omit<TopicView, "topic"> {
   };
 }
 
-/** A timestamp from the future would keep the page fresh for as long as the clock is wrong, so it counts as old. */
+/** Метка из будущего держала бы страницу свежей, пока часы идут неверно, поэтому она считается старой. */
 function isFresh(materialsAt: string | null, now: number): boolean {
   if (materialsAt === null) return false;
 

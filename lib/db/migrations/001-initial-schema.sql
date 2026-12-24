@@ -1,4 +1,4 @@
--- Step 1: the initial schema. The number in the file name is the version it produces.
+-- Шаг 1: начальная схема. Число в имени файла — это версия, которую он создаёт.
 CREATE TABLE IF NOT EXISTS topics (
   id             INTEGER PRIMARY KEY,
   title          TEXT    NOT NULL,

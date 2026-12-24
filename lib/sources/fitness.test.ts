@@ -17,7 +17,7 @@ function candidate(
   };
 }
 
-/** Titles taken from the ru.wikipedia ranking for 2026-12-08. */
+/** Названия из рейтинга ru.wikipedia за 2026-12-08. */
 const EXCLUDED_TITLES = [
   "Заглавная_страница",
   "Список_умерших_в_2026_году",
@@ -25,14 +25,14 @@ const EXCLUDED_TITLES = [
   "1_мая",
 ];
 
-/** The same ranking ships other language forms, and the filter must not depend on the project. */
+/** В том же рейтинге встречаются формы других языков, и фильтр не должен зависеть от проекта. */
 const EXCLUDED_TITLES_EN = [
   "Main_Page",
   "List_of_countries_by_population",
   "December_8",
 ];
 
-/** Real articles, including the ones that carry a colon in the title. */
+/** Настоящие статьи, включая те, в названии которых есть двоеточие. */
 const ARTICLE_TITLES = [
   "Сталин,_Иосиф_Виссарионович",
   "Кабаева,_Алина_Маратовна",
@@ -44,7 +44,7 @@ const ARTICLE_TITLES = [
   "Дюна:_Часть_третья",
 ];
 
-/** Pages outside the article namespace, with the `ns` the API returns for them. */
+/** Страницы вне основного пространства имён, с тем `ns`, который API для них возвращает. */
 const NAMESPACE_PAGES = [
   { title: "Служебная:Поиск", namespaceId: -1 },
   { title: "Обсуждение участника:Пример", namespaceId: 3 },

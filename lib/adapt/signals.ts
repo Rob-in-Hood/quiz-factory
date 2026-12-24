@@ -1,4 +1,4 @@
-/** Adaptation signal: a finished attempt recalculates the difficulty bias from the average accuracy. */
+/** Сигнал адаптации: завершённая попытка пересчитывает смещение сложности по средней точности. */
 import {
   ADAPTATION,
   ADAPTATION_KEYS,
@@ -10,7 +10,7 @@ import { readAttemptAccuracy, saveAdaptationEvent } from "../db/repo";
 import { transaction } from "../db/sql";
 import { writeAdaptationValue, type AdaptationChange } from "./state";
 
-/** After a finished attempt: average accuracy below 40% sets the bias to −1, above 80% to +1, else 0. */
+/** После завершённой попытки: средняя точность ниже 40 % ставит смещение в −1, выше 80 % — в +1, иначе в 0. */
 export function signalAttemptAccuracy(): AdaptationChange | null {
   return transaction(() => {
     const accuracy = readAttemptAccuracy();

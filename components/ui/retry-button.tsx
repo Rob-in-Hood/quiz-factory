@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-/** Re-runs the failed render; a caller with its own reset (the error boundary) may pass it. */
+/** Перезапускает упавший рендер; вызывающий со своим сбросом (граница ошибки) может его передать. */
 export function RetryButton({ onRetry }: { onRetry?: () => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

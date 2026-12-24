@@ -5,7 +5,7 @@ import type { AdaptationChange } from "@/lib/adapt/state";
 import { runAction } from "@/lib/errors";
 import type { ActionResult } from "@/lib/types";
 
-/** Restores every adaptation parameter to its initial value; moved parameters go to the log. */
+/** Возвращает каждый параметр адаптации к начальному значению; сдвинутые параметры попадают в журнал. */
 export async function resetAdaptationAction(): Promise<
   ActionResult<{ changes: AdaptationChange[] }>
 > {

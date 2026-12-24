@@ -1,6 +1,6 @@
 /**
- * The repository: every storage function of the database layer, re-exported from one place
- * so a caller keeps one import path.
+ * Репозиторий: все функции хранения слоя базы, реэкспортированные из одного места,
+ * чтобы у вызывающего был один путь импорта.
  */
 export { transaction } from "./sql";
 export * from "./settings";

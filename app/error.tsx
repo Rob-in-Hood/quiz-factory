@@ -12,7 +12,7 @@ const RENDER_FAILED: AppError = {
   retryable: true,
 };
 
-/** A render failure never leaves a blank screen: the reason is logged and shown here. */
+/** Сбой рендера никогда не оставляет пустой экран: причина пишется в лог и показывается здесь. */
 export default function ErrorPage({
   error,
   reset,

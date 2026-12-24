@@ -1,11 +1,11 @@
-/** The reset button: every parameter returns to its initial value, and every move is logged. */
+/** Кнопка сброса: каждый параметр возвращается к начальному значению, а каждый сдвиг пишется в журнал. */
 import { ADAPTATION_REASONS, ADAPTATION_TRIGGERS } from "../consts";
 import { getDb } from "../db/client";
 import { saveAdaptationEvent } from "../db/repo";
 import { transaction } from "../db/sql";
 import { ADAPTATION_PARAMS, readAdaptationValue, type AdaptationChange } from "./state";
 
-/** Deletes the stored values and logs every parameter that moved back to its initial value. */
+/** Удаляет сохранённые значения и пишет в журнал каждый параметр, вернувшийся к начальному значению. */
 export function resetAdaptation(): AdaptationChange[] {
   const db = getDb();
 

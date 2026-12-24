@@ -1,22 +1,22 @@
-/** Paths are relative to the repository root: the app and the scripts run from there. */
+/** Пути отсчитываются от корня репозитория: оттуда запускаются и приложение, и скрипты. */
 export const DATA_DIR = "data";
 export const CACHE_DIR = `${DATA_DIR}/cache`;
 export const FIXTURES_DIR = `${DATA_DIR}/fixtures`;
 
-/** Wikimedia requires an identifying User-Agent with a contact address; this one carries no personal data. */
+/** Викимедиа требует опознаваемый User-Agent с адресом для связи; этот не содержит личных данных. */
 export const USER_AGENT =
   "QuizFactory/0.1 (https://github.com/Rob-in-Hood/quiz-factory; local prototype)";
 
-/** Request policy shared by every external call. */
+/** Политика запросов, общая для всех внешних вызовов. */
 export const HTTP = {
   timeoutMs: 20_000,
   retries: 2,
   backoffMs: 400,
-  /** How long a caller may wait out a `Retry-After`; a render cannot wait for an hour. */
+  /** Сколько вызывающий код может ждать по `Retry-After`: рендер не может ждать целый час. */
   maxRetryAfterMs: 5_000,
 } as const;
 
-/** How long an unpublished ranking is remembered as missing. */
+/** Сколько времени неопубликованный рейтинг запоминается как отсутствующий. */
 export const NOT_PUBLISHED_TTL_MS = 15 * 60 * 1000;
 
 export const CACHE_TTL_MS = {
@@ -26,17 +26,17 @@ export const CACHE_TTL_MS = {
   media: 7 * 24 * 60 * 60 * 1000,
 } as const;
 
-/** Wikimedia endpoints and the path segments of the pageviews service. */
+/** Адреса Викимедиа и сегменты пути сервиса pageviews. */
 export const WIKIMEDIA = {
   restBase: "https://wikimedia.org/api/rest_v1/metrics/pageviews",
   commonsHost: "commons.wikimedia.org",
   access: "all-access",
   agent: "all-agents",
-  /** The ranking is published late, so the newest days are probed one by one. */
+  /** Рейтинг публикуется с задержкой, поэтому последние дни проверяются по одному. */
   topDateAttempts: 3,
 } as const;
 
-/** Trend: the last three days against the previous week. */
+/** Тренд: последние три дня сравниваются с предыдущей неделей. */
 export const TREND = {
   windowDays: 10,
   recentDays: 3,
@@ -45,28 +45,28 @@ export const TREND = {
   maxFilledDays: 400,
 } as const;
 
-/** Media policy: what a topic shows and which files are usable. */
+/** Политика медиа: что показывает тема и какие файлы пригодны. */
 export const MEDIA = {
   limit: 6,
   candidates: 15,
   imageInfoChunk: 5,
-  /** The feed only asks whether any file is usable, so one chunk of candidates is enough. */
+  /** Лента только выясняет, есть ли пригодный файл, поэтому хватает одного блока кандидатов. */
   countWindow: 5,
   minWidth: 320,
   mimeTypes: ["image/jpeg", "image/png", "image/webp"] as readonly string[],
   authorLimit: 120,
   captionLimit: 200,
-  /** Five-letter stems catch inflected forms of a topic word. */
+  /** Основы из пяти букв ловят словоформы слова темы. */
   topicWord: { minLength: 5, stemLength: 5, limit: 6 },
 } as const;
 
-/** Topic fitness: a landing page, a list, a calendar page or a stub is not a topic. */
+/** Пригодность темы: заглавная страница, список, страница календаря или заготовка — ещё не тема. */
 export const TOPIC_FIT = {
-  /** A stub guard for the feed: the smallest lead in the measured top was 201 characters. */
+  /** Защита ленты от заготовок: самый короткий лид в измеренном топе — 201 знак. */
   minLeadChars: 200,
-  /** Aggregators answer with a table instead of a subject. */
+  /** Агрегаторы отвечают таблицей вместо предмета статьи. */
   excludedStarts: ["список ", "list of "] as readonly string[],
-  /** Project landing pages. */
+  /** Заглавные страницы проектов. */
   excludedTitles: ["main page", "заглавная страница"] as readonly string[],
 } as const;
 
@@ -87,27 +87,27 @@ export const TOPIC_SOURCE_KINDS = {
 export type TopicSourceKind =
   (typeof TOPIC_SOURCE_KINDS)[keyof typeof TOPIC_SOURCE_KINDS];
 
-/** What the feed shows and how many requests it may spend to collect it. */
+/** Что показывает лента и сколько запросов она может потратить на сбор. */
 export const TOPIC_FEED = {
-  /** Cards on the feed and rows in the snapshot. */
+  /** Карточек в ленте и строк в снимке. */
   limit: 12,
-  /** Ranking entries checked before the feed gives up on the day. */
+  /** Сколько позиций рейтинга проверяется, прежде чем лента сдаётся на этот день. */
   candidates: 40,
-  /** Older snapshots are rebuilt: the ranking itself is cached for six hours. */
+  /** Старые снимки пересобираются: сам рейтинг кэшируется на шесть часов. */
   refreshAfterMs: 6 * 60 * 60 * 1000,
-  /** The lead is cut at a word boundary for the card. */
+  /** Для карточки лид обрезается по границе слова. */
   summaryChars: 220,
 } as const;
 
-/** The topic page reads the sources and the gallery once: the request cache serves the same responses. */
+/** Страница темы читает источники и галерею один раз: кэш запросов отдаёт те же ответы. */
 export const TOPIC_PAGE = {
-  /** Materials older than the extract are read again, so the page follows the article. */
+  /** Материалы старше выдержки читаются заново, чтобы страница следовала за статьёй. */
   materialsTtlMs: CACHE_TTL_MS.extract,
 } as const;
 
-/** Fact extraction: when a text may feed questions and which sentences it keeps. */
+/** Извлечение фактов: когда текст годится для вопросов и какие предложения сохраняются. */
 export const FACTS = {
-  /** An article whose full text is shorter than this is rejected before extraction. */
+  /** Статья, полный текст которой короче этого порога, отбрасывается ещё до извлечения фактов. */
   minTextChars: 800,
   minSentenceChars: 60,
   maxSentenceChars: 220,
@@ -137,7 +137,7 @@ export const FACT_REJECTION_REASONS = {
 export type FactRejectionReason =
   (typeof FACT_REJECTION_REASONS)[keyof typeof FACT_REJECTION_REASONS];
 
-/** Question mechanics and generation providers: the names the database stores. */
+/** Механики вопросов и провайдеры генерации: имена, которые хранит база. */
 export const QUESTION_MECHANICS = {
   multipleChoice: "multiple_choice",
   guessByImage: "guess_by_image",
@@ -154,7 +154,7 @@ export const LLM_PROVIDERS = {
 
 export type LlmProvider = (typeof LLM_PROVIDERS)[keyof typeof LLM_PROVIDERS];
 
-/** The five quiz strategies: every one of them becomes one quiz of a set. */
+/** Пять стратегий викторин: каждая из них становится одной викториной набора. */
 export const QUIZ_STRATEGIES = {
   guessByImage: "guess_by_image",
   leadFacts: "lead_facts",
@@ -165,7 +165,7 @@ export const QUIZ_STRATEGIES = {
 
 export type QuizStrategy = (typeof QUIZ_STRATEGIES)[keyof typeof QUIZ_STRATEGIES];
 
-/** A set is pending while its run is in flight; failed keeps the stopping stage in generation_runs. */
+/** Пока запуск набора идёт, набор в состоянии pending; у failed этап остановки хранится в generation_runs. */
 export const QUIZ_SET_STATUSES = {
   pending: "pending",
   ready: "ready",
@@ -174,7 +174,7 @@ export const QUIZ_SET_STATUSES = {
 
 export type QuizSetStatus = (typeof QUIZ_SET_STATUSES)[keyof typeof QUIZ_SET_STATUSES];
 
-/** Who wrote a stored question: the generator or an editor. */
+/** Кто написал сохранённый вопрос: генератор или редактор. */
 export const QUESTION_ORIGINS = {
   generated: "generated",
   editor: "editor",
@@ -182,7 +182,7 @@ export const QUESTION_ORIGINS = {
 
 export type QuestionOrigin = (typeof QUESTION_ORIGINS)[keyof typeof QUESTION_ORIGINS];
 
-/** Whether an editor has changed a stored question since it was generated. */
+/** Менял ли редактор сохранённый вопрос после генерации. */
 export const QUESTION_STATES = {
   generated: "generated",
   edited: "edited",
@@ -190,7 +190,7 @@ export const QUESTION_STATES = {
 
 export type QuestionState = (typeof QUESTION_STATES)[keyof typeof QUESTION_STATES];
 
-/** Whether an editor has changed a quiz; readiness answers whether it may be published. */
+/** Менял ли редактор викторину; готовность отвечает, можно ли её публиковать. */
 export const QUIZ_GENERATION_STATES = {
   generated: "generated",
   edited: "edited",
@@ -206,12 +206,12 @@ export const QUIZ_READINESS = {
 
 export type QuizReadiness = (typeof QUIZ_READINESS)[keyof typeof QUIZ_READINESS];
 
-/** Checks a quiz passes before an editor may mark it «ready to publish». */
+/** Проверки, которые проходит викторина, прежде чем редактор отметит её «готовой к публикации». */
 export const QUIZ_READINESS_RULES = {
   minQuestions: 3,
 } as const;
 
-/** Why a quiz failed a readiness check; the editor lists the checks and names the question. */
+/** Почему викторина не прошла проверку готовности; редактор перечисляет проверки и называет вопрос. */
 export const QUIZ_VALIDATION_ISSUES = {
   fewQuestions: "few_questions",
   unsourcedQuestion: "unsourced_question",
@@ -221,42 +221,42 @@ export const QUIZ_VALIDATION_ISSUES = {
 export type QuizValidationIssue =
   (typeof QUIZ_VALIDATION_ISSUES)[keyof typeof QUIZ_VALIDATION_ISSUES];
 
-/** Scoring: a correct answer is worth one point; the mixed quiz adds a half-point above the target difficulty. */
+/** Начисление баллов: верный ответ стоит один балл; смешанная викторина добавляет полбалла за ответ выше целевой сложности. */
 export const SCORING = {
   basePoints: 1,
   aboveDifficultyBonus: 0.5,
-  /** An attempt is shown as a share of the maximum it could earn. */
+  /** Попытка показывается как доля от максимума, который можно было набрать. */
   percentScale: 100,
 } as const;
 
-/** Adaptation: the player loop moves the target difficulty. */
+/** Адаптация: цикл игрока двигает целевую сложность. */
 export const ADAPTATION = {
-  /** Start of every attempt; the ability and the target difficulty stay on the 1..3 scale of question difficulty. */
+  /** Начало каждой попытки; способность и целевая сложность остаются на шкале сложности вопроса 1..3. */
   abilityStart: 2,
   levelMin: 1,
   levelMax: 3,
-  /** Two correct answers in a row raise the ability by this step. */
+  /** Два верных ответа подряд поднимают способность на этот шаг. */
   stepUp: 1,
   correctStreakForStepUp: 2,
-  /** One mistake lowers the ability by this signed step. */
+  /** Одна ошибка опускает способность на этот шаг со знаком. */
   stepDown: -1,
-  /** The accuracy across finished attempts moves the target by this bias. */
+  /** Точность по завершённым попыткам сдвигает цель на это смещение. */
   difficultyBias: 0,
   difficultyBiasMin: -1,
   difficultyBiasMax: 1,
-  /** The average accuracy below this sets the bias to its low bound, above to its high bound, in between to zero. */
+  /** Средняя точность ниже этого порога ставит смещение на нижнюю границу, выше — на верхнюю, между ними — в ноль. */
   lowAccuracy: 0.4,
   highAccuracy: 0.8,
 } as const;
 
-/** The scope of `adaptation_state`: every adaptation parameter belongs to the global player loop. */
+/** Область `adaptation_state`: каждый параметр адаптации относится к глобальному циклу игрока. */
 export const ADAPTATION_SCOPES = {
   global: "global",
 } as const;
 
 export type AdaptationScope = (typeof ADAPTATION_SCOPES)[keyof typeof ADAPTATION_SCOPES];
 
-/** The `adaptation_state` keys of the parameters the player reads. */
+/** Ключи `adaptation_state` для параметров, которые читает плеер. */
 export const ADAPTATION_KEYS = {
   abilityStart: "ability_start",
   stepUp: "step_up",
@@ -264,7 +264,7 @@ export const ADAPTATION_KEYS = {
   difficultyBias: "difficulty_bias",
 } as const;
 
-/** Who moved a parameter: a finished playthrough or the reset button. */
+/** Кто сдвинул параметр: завершённое прохождение или кнопка сброса. */
 export const ADAPTATION_TRIGGERS = {
   player: "player",
   reset: "reset",
@@ -272,49 +272,49 @@ export const ADAPTATION_TRIGGERS = {
 
 export type AdaptationTrigger = (typeof ADAPTATION_TRIGGERS)[keyof typeof ADAPTATION_TRIGGERS];
 
-/** Why a signal or the reset button moved a parameter; `adaptation_events.reason` keeps the value. */
+/** Почему сигнал или кнопка сброса сдвинули параметр; `adaptation_events.reason` хранит это значение. */
 export const ADAPTATION_REASONS = {
   attemptAccuracy: "attempt_accuracy",
-  /** The reset button moved the parameter back to its initial value. */
+  /** Кнопка сброса вернула параметр к начальному значению. */
   manualReset: "manual_reset",
 } as const;
 
 export type AdaptationReason = (typeof ADAPTATION_REASONS)[keyof typeof ADAPTATION_REASONS];
 
-/** How many newest entries of the adaptation log the `/adaptation` screen shows. */
+/** Сколько последних записей журнала адаптации показывает экран `/adaptation`. */
 export const ADAPTATION_EVENTS = {
   limit: 50,
 } as const;
 
-/** Rules generation: plain code, no model, works offline in milliseconds. */
+/** Генерация по правилам: обычный код без модели, работает офлайн за миллисекунды. */
 export const RULES = {
-  /** Questions in one quiz; the editor's validation needs at least three. */
+  /** Вопросов в одной викторине; проверке редактора нужно не меньше трёх. */
   questionsPerQuiz: 5,
-  /** Options besides the correct one. */
+  /** Вариантов помимо верного. */
   distractors: 3,
-  /** Two numbers may stand in for each other within this factor: «same magnitude». */
+  /** Два числа могут подменять друг друга в пределах этого множителя: «один порядок величины». */
   magnitudeRatio: 10,
 } as const;
 
-/** Pollinations: public AI without a key; one request builds one quiz. */
+/** Pollinations: публичный ИИ без ключа; один запрос собирает одну викторину. */
 export const POLLINATIONS = {
   url: "https://text.pollinations.ai/openai",
-  /** The free model the anonymous tier lists on `GET /models`; the plan measured it on 2026-12-08. */
+  /** Бесплатная модель из списка `GET /models` для анонимного доступа; замерена при планировании 2026-12-08. */
   model: "openai-fast",
-  /** One attempt, no retry: a slow reply hands the quiz to the rules provider at once. */
+  /** Одна попытка без повторов: медленный ответ сразу передаёт викторину провайдеру правил. */
   timeoutMs: 15_000,
-  /** How many facts one request carries: enough for a quiz, small enough for one reply. */
+  /** Сколько фактов несёт один запрос: хватает на викторину и не перегружает один ответ. */
   factWindow: 12,
-  /** The anonymous tier serves one reply per 45 s; used when a 402 carries no Retry-After. */
+  /** Анонимный доступ даёт один ответ в 45 с; применяется, когда 402 пришёл без Retry-After. */
   defaultCooldownMs: 45_000,
-  /** An AI reply is cached for a day, like the article extract. */
+  /** Ответ ИИ кэшируется на сутки, как и выдержка статьи. */
   cacheTtlMs: 24 * 60 * 60 * 1000,
-  /** Bounds of the text the model may return in one field. */
+  /** Границы длины текста, который модель может вернуть в одном поле. */
   maxPromptChars: 400,
   maxOptionChars: 220,
 } as const;
 
-/** Why the rules provider answered instead of the AI provider. */
+/** Почему вместо провайдера ИИ ответил провайдер правил. */
 export const AI_FALLBACK_REASONS = {
   rateLimited: "rate_limited",
   timeout: "timeout",
@@ -328,7 +328,7 @@ export const AI_FALLBACK_REASONS = {
 export type AiFallbackReason =
   (typeof AI_FALLBACK_REASONS)[keyof typeof AI_FALLBACK_REASONS];
 
-/** Why the accuracy gate dropped a question: the source quote could not prove it. */
+/** Почему ворота точности отбросили вопрос: цитата из источника его не подтвердила. */
 export const ACCURACY_REJECTION_REASONS = {
   no_single_answer: "no_single_answer",
   unknown_truth_label: "unknown_truth_label",
@@ -344,7 +344,7 @@ export const ACCURACY_REJECTION_REASONS = {
 export type AccuracyRejectionReason =
   (typeof ACCURACY_REJECTION_REASONS)[keyof typeof ACCURACY_REJECTION_REASONS];
 
-/** What a cloze blank cuts out of a quote: a year, a count, a quoted title or a proper name. */
+/** Что пропуск в вопросе с пропуском вырезает из цитаты: год, число, название в кавычках или имя собственное. */
 export const CLOZE_KINDS = {
   year: "year",
   number: "number",
@@ -375,7 +375,7 @@ export const DEFAULT_WIKI_PROJECT = "ru.wikipedia";
 export const DEFAULT_DATA_MODE = DATA_MODES.live;
 export const DEFAULT_LLM_PROVIDER = LLM_PROVIDERS.pollinations;
 
-/** Run stages: shared names for stored stages and for the failed stage on screen. */
+/** Этапы запуска: общие имена для сохранённых этапов и для упавшего этапа на экране. */
 export const RUN_STAGES = {
   sources: "sources",
   facts: "facts",
@@ -385,7 +385,7 @@ export const RUN_STAGES = {
 
 export type RunStage = (typeof RUN_STAGES)[keyof typeof RUN_STAGES];
 
-/** A stage of a run: `ok` keeps the time it took, a failed stage keeps the reason. */
+/** Этап запуска: `ok` хранит затраченное время, упавший этап хранит причину. */
 export const RUN_STATUSES = {
   ok: "ok",
   failed: "failed",
@@ -393,7 +393,7 @@ export const RUN_STATUSES = {
 
 export type RunStatus = (typeof RUN_STATUSES)[keyof typeof RUN_STATUSES];
 
-/** Why a generation run stopped; the screen names the stage and the reason in Russian. */
+/** Почему остановился запуск генерации; экран называет этап и причину по-русски. */
 export const GENERATION_ERROR_REASONS = {
   provider: "provider",
   topicMissing: "topic_missing",
@@ -442,7 +442,7 @@ export const TOAST_TONES = {
 
 export type ToastTone = (typeof TOAST_TONES)[keyof typeof TOAST_TONES];
 
-/** Toast policy: errors stay until dismissed, the rest fade out on their own. */
+/** Политика всплывающих сообщений: ошибки висят до закрытия, остальные исчезают сами. */
 export const TOAST = {
   max: 4,
   dedupeWindowMs: 3_000,

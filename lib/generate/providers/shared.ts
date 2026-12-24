@@ -1,7 +1,7 @@
 import type { Fact } from "../../db/repo";
 import type { QuestionOptionDraft, QuestionRequest } from "./types";
 
-/** Copy of the generated questions: the interface speaks Russian. */
+/** Тексты сгенерированных вопросов: интерфейс говорит по-русски. */
 export const PROMPTS = {
   cloze: "Заполните пропуск: ",
   trueOrMyth: "Верно или миф: ",
@@ -13,7 +13,7 @@ export const ANSWERS = {
   myth: "Миф",
 } as const;
 
-/** Only the facts a request allows: its section and its fact types. */
+/** Только факты, которые разрешает запрос: его раздел и его типы фактов. */
 export function selectFacts(facts: readonly Fact[], request: QuestionRequest): Fact[] {
   return facts.filter(
     (fact) =>
@@ -22,7 +22,7 @@ export function selectFacts(facts: readonly Fact[], request: QuestionRequest): F
   );
 }
 
-/** The correct option moves from place to place, so the answer never sits in the same slot. */
+/** Верный вариант переезжает с места на место, поэтому ответ никогда не стоит в одном и том же слоте. */
 export function arrangeOptions(
   correct: string,
   distractors: readonly string[],
@@ -39,7 +39,7 @@ export function arrangeOptions(
   }));
 }
 
-/** True-or-myth always offers the same two labels, so a model never invents its own. */
+/** «Верно или миф» всегда предлагает две одни и те же метки, поэтому модель не придумывает свои. */
 export function truthOptions(truth: boolean): QuestionOptionDraft[] {
   return [
     { text: ANSWERS.true, mediaId: null, isCorrect: truth },

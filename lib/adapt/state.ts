@@ -1,10 +1,10 @@
-/** Reads and writes adaptation parameters in `adaptation_state`; a missing row keeps its default. */
+/** Читает и пишет параметры адаптации в `adaptation_state`; отсутствующая строка хранит значение по умолчанию. */
 import { ADAPTATION, ADAPTATION_KEYS, ADAPTATION_SCOPES, type AdaptationScope } from "../consts";
 import { getDb } from "../db/client";
 import { asText } from "../db/sql";
 import type { AdaptationParams } from "./select";
 
-/** Where a parameter lives, its default and the bounds it keeps. */
+/** Где живёт параметр, его значение по умолчанию и границы, которые он держит. */
 export type AdaptationParamSpec = {
   scope: AdaptationScope;
   key: string;
@@ -13,7 +13,7 @@ export type AdaptationParamSpec = {
   max?: number;
 };
 
-/** The player loop keeps every adaptation parameter. */
+/** Цикл игрока хранит все параметры адаптации. */
 export const ADAPTATION_PARAMS: readonly AdaptationParamSpec[] = [
   {
     scope: ADAPTATION_SCOPES.global,
@@ -41,7 +41,7 @@ export const ADAPTATION_PARAMS: readonly AdaptationParamSpec[] = [
   },
 ];
 
-/** A written parameter with the values before and after. */
+/** Записанный параметр со значениями до и после. */
 export type AdaptationChange = {
   scope: AdaptationScope;
   key: string;
@@ -49,16 +49,16 @@ export type AdaptationChange = {
   after: number;
 };
 
-/** One value to write; a value outside the bounds is clamped before it is stored. */
+/** Одно значение для записи; значение вне границ обрезается до сохранения. */
 export type AdaptationWrite = {
   scope: AdaptationScope;
   key: string;
   value: number;
-  /** Defaults to the current time. */
+  /** По умолчанию — текущее время. */
   updatedAt?: string;
 };
 
-/** Reads every parameter; a row that is not a known parameter is left alone. */
+/** Читает все параметры; строка, не относящаяся к известному параметру, остаётся нетронутой. */
 export function readAdaptationParams(): AdaptationParams {
   return {
     abilityStart: readAdaptationValue(ADAPTATION_SCOPES.global, ADAPTATION_KEYS.abilityStart),
@@ -68,7 +68,7 @@ export function readAdaptationParams(): AdaptationParams {
   };
 }
 
-/** One parameter's effective value: the stored one clamped to its bounds, or its initial value. */
+/** Действующее значение параметра: сохранённое, обрезанное по границам, или начальное. */
 export function readAdaptationValue(scope: AdaptationScope, key: string): number {
   const spec = specOf(scope, key);
   const row = getDb()
@@ -79,7 +79,7 @@ export function readAdaptationValue(scope: AdaptationScope, key: string): number
   return clamp(spec, parseValue(asText(row.value_json), displayName(spec.scope, spec.key)));
 }
 
-/** Writes one parameter, clamped to its bounds, and reports the effective values before and after. */
+/** Записывает один параметр, обрезанный по границам, и сообщает действующие значения до и после. */
 export function writeAdaptationValue(input: AdaptationWrite): AdaptationChange {
   const spec = specOf(input.scope, input.key);
   const name = displayName(spec.scope, spec.key);
@@ -128,7 +128,7 @@ function clamp(spec: AdaptationParamSpec, value: number): number {
   return value;
 }
 
-/** A stored parameter is a JSON number; anything else means the row was written wrong. */
+/** Сохранённый параметр — число в JSON; всё остальное значит, что строка записана неверно. */
 function parseValue(json: string, name: string): number {
   let value: unknown;
   try {

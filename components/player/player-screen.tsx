@@ -7,7 +7,7 @@ import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
 import { QuizPlayer } from "./quiz-player";
 
-/** Sample copy that holds the heading while the quiz is read. */
+/** Образец текста, который держит заголовок, пока викторина читается. */
 const SAMPLE = {
   quiz: "Что это за тема?",
   meta: "Лёгкая · 5 вопросов",
@@ -39,7 +39,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** The player screen: the same markup while the quiz is read and once it is there. */
+/** Экран плеера: одна и та же разметка, пока викторина читается и когда она уже пришла. */
 export function PlayerScreen({
   quiz,
   topic,

@@ -18,8 +18,8 @@ export function cacheDir(): string {
 }
 
 /**
- * A missing, expired, corrupt or outdated entry is a miss. Any other filesystem
- * failure is thrown, so a broken cache directory is visible instead of silent.
+ * Отсутствующая, просроченная, повреждённая или устаревшая запись — это промах. Любой другой
+ * сбой файловой системы выбрасывается наружу, чтобы поломка каталога кэша была видна, а не скрыта.
  */
 export function readCache(key: string, ttlMs: number): unknown {
   let entry: CacheEntry;

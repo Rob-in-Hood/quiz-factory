@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The serif is display-only and ships as one static weight, 500 — the only one headings use. */
+/* Шрифт с засечками идёт только на заголовки: он поставляется одним статическим начертанием 500, и других заголовкам не нужно. */
 @font-face {
   font-family: "Playfair Display";
   font-style: normal;
@@ -9,7 +9,7 @@
   src: url("/fonts/playfair-display-medium.woff2") format("woff2");
 }
 
-/* Mulish subsets from the Google Fonts build: a page downloads only the ranges it renders. */
+/* Подмножества Mulish из сборки Google Fonts: страница скачивает только те диапазоны, которые отрисовывает. */
 @font-face {
   font-family: "Mulish";
   font-style: normal;
@@ -71,7 +71,7 @@
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
   --animate-shimmer: shimmer 1.6s linear infinite;
 
-  /* The sweep of a skeleton: a light band crossing the placeholder tone. */
+  /* Пробег скелетона: светлая полоса, проходящая по тону заглушки. */
   @keyframes shimmer {
     0% {
       background-position: 200% 0;
@@ -96,7 +96,7 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Tailwind v4 leaves buttons on the default cursor; every clickable control shows a pointer. */
+  /* Tailwind v4 оставляет кнопкам курсор по умолчанию; каждый кликабельный элемент показывает указатель. */
   a[href],
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),

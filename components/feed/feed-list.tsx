@@ -11,7 +11,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** The feed list: the ranking date above the cards, each card holding its own place while it loads. */
+/** Список ленты: дата рейтинга над карточками, каждая карточка держит своё место, пока грузится. */
 export function FeedList({ feed, loading = false }: Props) {
   if (!loading && feed !== undefined && feed.topics.length === 0) {
     return (

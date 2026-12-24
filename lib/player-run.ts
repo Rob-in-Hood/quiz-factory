@@ -1,30 +1,30 @@
 /**
- * A finished player run as the browser keeps it between the player and the result screen.
- * No Node imports: the player writes the run and the result screen reads it.
+ * Завершённое прохождение в том виде, в каком его держит браузер между плеером и экраном
+ * результата. Без импортов Node: плеер записывает прохождение, а экран результата его читает.
  */
 
-/** One answer as the player recorded it: the question it asked and the option that was chosen. */
+/** Один ответ в том виде, в каком его записал плеер: заданный вопрос и выбранный вариант. */
 export type PlayerAnswerRecord = {
   questionId: number;
   optionId: number;
-  /** The target difficulty the question was asked at; the mixed quiz pays extra above it. */
+  /** Целевая сложность, на которой задали вопрос; смешанная викторина платит сверх неё. */
   targetDifficulty: number;
   msSpent: number;
 };
 
-/** A finished run of one quiz. */
+/** Завершённое прохождение одной викторины. */
 export type PlayerRun = {
   quizId: number;
   answers: PlayerAnswerRecord[];
 };
 
-/** The browser keeps one run at a time: the result screen asks for the quiz it belongs to. */
+/** Браузер хранит одно прохождение за раз: экран результата спрашивает прохождение своей викторины. */
 const RUN_KEY = "quiz-factory:player-run";
 
-/** Only the two calls the run needs, so a test can pass a plain map instead of sessionStorage. */
+/** Только два метода, нужные прохождению, чтобы тест мог передать обычную карту вместо sessionStorage. */
 export type RunStore = Pick<Storage, "getItem" | "setItem">;
 
-/** Writes the finished run; `false` means the browser refused to store it. */
+/** Записывает завершённое прохождение; `false` значит, что браузер отказался его сохранить. */
 export function savePlayerRun(run: PlayerRun, store: RunStore | null = browserStore()): boolean {
   if (store === null) return false;
 
@@ -37,7 +37,7 @@ export function savePlayerRun(run: PlayerRun, store: RunStore | null = browserSt
   }
 }
 
-/** The stored run of this quiz; a missing, broken or foreign entry means no result to show. */
+/** Сохранённое прохождение этой викторины; отсутствующая, битая или чужая запись значит, что результата нет. */
 export function readPlayerRun(quizId: number, store: RunStore | null = browserStore()): PlayerRun | null {
   if (store === null) return null;
 
@@ -57,7 +57,7 @@ function browserStore(): RunStore | null {
   return typeof sessionStorage === "undefined" ? null : sessionStorage;
 }
 
-/** A stored entry comes from the browser, so its shape is checked before anything reads it. */
+/** Сохранённая запись приходит из браузера, поэтому её форму проверяют до чтения. */
 function isRun(value: unknown): value is PlayerRun {
   if (!isRecord(value)) return false;
   return isId(value.quizId) && Array.isArray(value.answers) && value.answers.every(isAnswer);

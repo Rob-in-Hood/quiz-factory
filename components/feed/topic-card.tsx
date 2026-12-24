@@ -9,7 +9,7 @@ import { Skeleton } from "../ui/skeleton";
 import { StatList, type Stat } from "../ui/stat";
 import { Sparkline } from "./sparkline";
 
-/** Sample copy that holds the card's lines while its topic is on its way. */
+/** Образец текста, который держит строки карточки, пока тема в пути. */
 const SAMPLE = {
   title: "Зимнее солнцестояние",
   summary:
@@ -24,7 +24,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** One ranked topic: its place in the feed, what it is, and the three numbers the wiki publishes. */
+/** Одна тема из рейтинга: её место в ленте, что это такое и три числа, которые публикует вики. */
 export function TopicCard({ topic, position, loading = false }: Props) {
   const days = topic?.daily.slice(-TREND.weekDays) ?? [];
   const period = formatDayRange(days.map((day) => day.date));
@@ -70,7 +70,7 @@ export function TopicCard({ topic, position, loading = false }: Props) {
             alt=""
             width={64}
             height={64}
-            /* The card goes to the wiki's CDN too: the proxy is the part that times out. */
+            /* Карточка тоже идёт на CDN вики: тайм-аут даёт именно прокси. */
             unoptimized
             className="hidden h-16 w-16 shrink-0 self-start rounded-ticket object-cover sm:block"
           />
@@ -140,7 +140,7 @@ function statItems(topic: Topic | undefined): Stat[] {
   ];
 }
 
-/** Licence, author and the file page: the credit is required next to the image, and hides with it. */
+/** Лицензия, автор и страница файла: подпись обязательна рядом с изображением и прячется вместе с ним. */
 function MediaCredit({ media }: { media: TopicMediaItem }) {
   return (
     <p className="hidden text-xs leading-snug text-muted sm:block">

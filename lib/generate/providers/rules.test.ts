@@ -11,7 +11,7 @@ const EXTRACT_BODY = z.object({
   query: z.object({ pages: z.array(z.object({ extract: z.string().optional() })) }),
 });
 
-/** The topic and the sentences of the committed ru.wikipedia snapshot. */
+/** Тема и предложения из закоммиченного снимка ru.wikipedia. */
 const TOPIC_TITLE = "Супонев, Сергей Евгеньевич";
 const SOURCE_ID = 10;
 

@@ -27,7 +27,7 @@ const readinessRequest = z.object({
   readiness: z.enum([QUIZ_READINESS.draft, QUIZ_READINESS.ready]),
 });
 
-/** Saves one question's wording and answers; the screen refreshes to show the edited state. */
+/** Сохраняет формулировку и ответы одного вопроса; экран обновляется, чтобы показать состояние edited. */
 export async function saveQuestionAction(input: {
   questionId: number;
   prompt: string;
@@ -40,7 +40,7 @@ export async function saveQuestionAction(input: {
   });
 }
 
-/** Marks the quiz ready only when every readiness check passes; otherwise the action refuses. */
+/** Помечает викторину готовой, только если пройдены все проверки готовности; иначе действие отказывает. */
 export async function setReadinessAction(input: {
   quizId: number;
   readiness: QuizReadiness;

@@ -1,125 +1,228 @@
 # Quiz Factory
 
-Prototype of a quiz factory: popular topics from real sources, five generated quizzes per topic, three question mechanics, and adaptation driven by the player's answers.
+Прототип фабрики викторин: популярные темы из настоящих источников, пять автоматически собранных викторин на тему, три механики вопросов и сложность, которая подстраивается под ответы игрока.
 
-Current stage: **M2 — generation and editor** (not started). M1 — sources and popularity is closed; the stages, decisions and acceptance criteria live in [`docs/plan.md`](docs/plan.md).
+Текущий этап: **M5 — полировка и сдача** (в работе). Требования, журнал решений, модель данных, основная логика и критерии приёмки — в [`docs/plan.md`](docs/plan.md); история работы ИИ — в [`docs/ai-history/`](docs/ai-history/); снимки экранов — в `docs/screenshots/`.
 
-## Requirements
+## Требования
 
-- Node ≥ 22.5 — the SQLite driver is `node:sqlite`, which appeared in Node 22.5 (the host runs 22.23.5)
-- pnpm 9
+- Node ≥ 22.5: драйвер SQLite — встроенный `node:sqlite`, он появился в Node 22.5 (на хосте 22.23.5);
+- pnpm 9 (`packageManager` в `package.json` — `pnpm@9.1.0`).
 
-## Run
+## Запуск
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-The app opens at `http://localhost:3000`. Run every command from the repository root: the database path and the schema file are resolved from the working directory.
+Приложение открывается на `http://localhost:3000`. Все команды запускайте из корня репозитория: путь к базе и файлы миграций отсчитываются от рабочего каталога.
 
-Production build:
+Продакшн-сборка:
 
 ```bash
 pnpm build
 pnpm start
 ```
 
-| Command | What it does |
+| Команда | Что делает |
 |---|---|
-| `pnpm dev` | development server on port 3000 |
-| `pnpm build` | production build with type checking |
-| `pnpm start` | production server (after `pnpm build`) |
-| `pnpm reset` | removes the database and `data/cache/` |
-| `pnpm fixtures` | rebuilds `data/fixtures/<project>.json` from the responses a live run left in `data/cache/` |
-| `pnpm test` | runs vitest: trend math, media mapping, request policy, fixture mode, error mapping, toast store, migrations, feed rules, topic materials, formatting |
+| `pnpm dev` | сервер разработки на порту 3000 |
+| `pnpm build` | продакшн-сборка с проверкой типов |
+| `pnpm start` | продакшн-сервер (после `pnpm build`) |
+| `pnpm reset` | удаляет базу (`data/quiz-factory.db` с файлами `-wal`, `-shm`, `-journal`) и `data/cache/`; `data/fixtures/` не трогает |
+| `pnpm fixtures` | пересобирает `data/fixtures/<project>.json` из ответов, которые живой запуск оставил в `data/cache/`; проект берётся из аргумента или `WIKI_PROJECT` |
+| `pnpm test` | запускает vitest (`vitest run`) |
+| `pnpm test:watch` | vitest в режиме наблюдения |
 
-The SQLite database is created automatically when the server starts (`instrumentation.ts`), so a clean checkout needs no extra steps.
+База SQLite создаётся сама при старте сервера: `instrumentation.ts` вызывает `getDb()`, а тот применяет миграции. Чистой копии репозитория ничего дополнительно настраивать не нужно.
 
-## Environment
+## Настройки и режимы
 
-The only environment file in the repository is `.env.example`; there are no keys or personal data. Copy it to `.env.local` when you need different values:
+Единственный файл окружения в репозитории — `.env.example`; ключей и личных данных в нём нет. Когда нужны другие значения, скопируйте его:
 
 ```bash
 cp .env.example .env.local
 ```
 
-| Variable | Values | Default |
+| Переменная | Значения | По умолчанию |
 |---|---|---|
-| `LLM_PROVIDER` | `pollinations` (public AI, no key), `rules` (instant fallback without network) | `pollinations` |
-| `WIKI_PROJECT` | any Wikipedia project, for example `ru.wikipedia` | `ru.wikipedia` |
-| `DATA_MODE` | `live` (requests to Wikipedia) or `fixtures` (offline snapshot) | `live` |
+| `LLM_PROVIDER` | `pollinations` (публичный ИИ, без ключа), `rules` (мгновенный запасной путь без сети) | `pollinations` |
+| `WIKI_PROJECT` | любой проект Википедии, например `ru.wikipedia` | `ru.wikipedia` |
+| `DATA_MODE` | `live` (запросы к Википедии) или `fixtures` (офлайн-снимок) | `live` |
 
-Offline demo: set `DATA_MODE=fixtures` (in `.env.local` or the command line) and run the app as usual. The source layer then answers from `data/fixtures/<project>.json` without the network and without `data/cache/`; the snapshot's capture day fixes the ranking and trend window, so the feed and sparkline stay unchanged. Retry is not useful for a missing snapshot or an unsupported `DATA_MODE`: those are reported as a configuration error. Images keep their Wikimedia CDN URLs, so their licence, author and file-page link render offline while the image files themselves need network access. After a live run fills `data/cache/`, `pnpm fixtures` rebuilds the snapshot for `ru.wikipedia` (or pass another `WIKI_PROJECT`).
+**Живые запросы вместо фикстур.** По умолчанию проект и так работает с живыми данными: `DATA_MODE=live` и `LLM_PROVIDER=pollinations` без ключа достаточно записать в `.env.local` по образцу `.env.example`. Для офлайн-работы в репозитории лежат примеры ответов в `data/fixtures/`.
 
-## Data
+**Офлайн-демо.** Поставьте `DATA_MODE=fixtures` (в `.env.local` или в командной строке) и запускайте приложение как обычно. Слой источников отвечает из `data/fixtures/<project>.json` без сети и без `data/cache/`; день, когда снимался снимок, заменяет сегодняшний, поэтому лента и спарклайн остаются неизменными, а окно тренда — неподвижным. Недостающий снимок или неподдерживаемый `DATA_MODE` — это ошибка настройки: кнопка «Повторить» для них не появляется. Изображения остаются ссылками на CDN Викимедиа: лицензия, автор и ссылка на страницу файла показываются и офлайн, а сами файлы требуют сети. После живого запуска, наполнившего `data/cache/`, `pnpm fixtures` пересобирает снимок для `ru.wikipedia` (или для проекта из аргумента либо `WIKI_PROJECT`).
 
-| Path | Contents | Tracked in git |
-|---|---|---|
-| `data/quiz-factory.db` | SQLite database: topics, sources, media, facts, quizzes, questions, attempts, adaptation state | no |
-| `data/cache/` | cached responses of external services | no |
-| `data/fixtures/` | offline snapshot for the demo (`ru.wikipedia.json`) | yes |
+## Как проверить
 
-`pnpm reset` removes the database with its `-wal`, `-shm` and `-journal` files together with `data/cache/`, and leaves `data/fixtures/` untouched. The database is recreated on the next start of the app, so run the reset while the server is stopped.
+Сценарий из `docs/plan.md` §9, по шагам:
 
-The database records its schema version in `PRAGMA user_version`; the version is the number of files in `lib/db/migrations/`. The schema is a series of numbered steps (`001-initial-schema.sql`, `002-feed-columns.sql`); on start the app applies the steps the database is missing, one transaction per step, and prints which ones ran. A fresh checkout creates the database at the current version, an older one is upgraded in place with its rows kept. An applied step is never edited: `PRAGMA user_version` cannot tell a changed step from the original, so a database that already ran it would silently miss the edit — a schema change is always a new file. A database that holds tables without a version marker, or one created by a newer build, stops on start: the message names the file and asks for `pnpm reset`.
+1. Откройте ленту (`/`) — видно, почему тема популярна: просмотры за 7 дней, динамика за неделю и место в суточном рейтинге.
+2. Выберите тему (`/topics/<id>`) — источники со ссылками, изображения с лицензией и автором, факты.
+3. Нажмите «Сгенерировать 5 викторин» — один запуск собирает пять разных викторин, на странице они появятся со статусами.
+4. Пройдите викторину (`/play/<id>`) — по одному вопросу, отклик с цитатой и ссылкой на источник, затем результат (`/play/<id>/result`) со счётом, правилом начисления и разбором ответов.
+5. Исправьте вопрос в редакторе (`/editor/<id>`), сохраните и отметьте викторину «готовой к публикации».
+6. Пройдите викторину ещё раз — правка применена; экран «Адаптация» (`/adaptation`) показывает параметры, их эффект словами и записи «было → стало» по попыткам, которые их сдвинули.
+7. Нажмите «Сбросить адаптацию» — параметры вернутся к начальным значениям, событие сброса попадёт в журнал.
+8. Дополнительно: `DATA_MODE=fixtures` или отсутствие сети — приложение продолжает работать.
 
-The feed follows the daily ranking of Wikipedia: the cards come in the order of `pageviews/top`, so the wiki itself answers «what is popular today». Each card and the topic page show the same three numbers — views for 7 days, the week-over-week change and the place in the daily ranking. A weighted 0–100 score was tried and removed: its weights had no derivation, and once the ranking set the order it only asked the reader to decode a second, invented metric. Migration `004-drop-popularity.sql` removes its columns.
+Что посмотреть в базе после сценария:
 
-## Errors
-
-Nothing fails silently:
-
-- a server action returns `ActionResult<T>` instead of throwing, and `runAction()` writes the original error to the console with its label;
-- page loads go through the same `runAction()`: a failed feed or topic refresh keeps the screen and becomes an `ErrorPanel` with the mapped title and message; only source failures name the stage «источники» (`RUN_STAGES`), while a config or database failure names no stage;
-- `toAppError()` turns any failure — a Wikimedia error, SQLite, invalid input, an expired session, an unknown exception — into a short Russian message without stacks or status codes;
-- an action failure becomes a toast; a retryable one carries a «Повторить» button, and a failed retry is reported instead of being swallowed;
-- a page failure shows `components/ui/error-panel.tsx`; «Повторить» appears only when the error is retryable and re-runs the load — a missing fixture or a bad `DATA_MODE` offers no retry. `app/error.tsx` and `app/global-error.tsx` remain the last resort for render failures, and a missing route becomes `app/not-found.tsx`;
-- errors stay on screen until dismissed, success and info fade out; `useToast()` outside the provider throws instead of doing nothing.
-
-Interface copy is Russian (`lang="ru"`); code comments, documentation and commit messages stay English.
-
-## Project layout
-
-```
-app/                   screens (App Router), global styles, error and not-found panels
-components/feed/       topic card, sparkline, loading skeleton
-components/topic/      the three numbers, sources and media gallery of one topic
-components/ui/         Panel (card surface), StatList (labelled values), Skeleton (wraps an element with loading and its placeholder under the sweep), ErrorPanel and RetryButton shared by screens
-components/toast/      toast provider, viewport and store
-lib/consts.ts          paths, User-Agent, endpoints, feed, request, media and toast rules
-lib/types.ts           domain types shared by the layers
-lib/errors.ts          AppError, ActionResult, toAppError, runAction
-lib/helpers.ts         the text of any thrown value, shared by the layers
-lib/db/                migrations/ (numbered .sql steps), migrate.ts, client.ts (connection), repo.ts (queries)
-lib/sources/           Wikipedia and Commons: requests, cache, fixtures, shared title keys, media mapping, topic fitness
-lib/feed.ts            reads the ranking, applies the rules and stores the snapshot in the ranking order
-lib/topic.ts           topic page: reads the sources and the gallery, keeps them in the database
-lib/format.ts          how numbers, dates and source links read on screen
-lib/sparkline.ts       geometry of the 7-day line
-public/fonts/          self-hosted Mulish subsets and Playfair Display, both OFL texts
-scripts/               reset.mjs, seed-fixtures.mjs
-instrumentation.ts     creates the database and applies migrations on server start
-data/                  database, cache, fixtures (created on first run)
-docs/                  plan.md and the AI work history
+```bash
+sqlite3 data/quiz-factory.db "SELECT quiz_id, score, total, accuracy, final_difficulty FROM attempts ORDER BY id DESC LIMIT 3;"
+sqlite3 data/quiz-factory.db "SELECT key, before, after, reason, trigger FROM adaptation_events ORDER BY id DESC LIMIT 5;"
+sqlite3 data/quiz-factory.db "SELECT id, state, origin FROM questions ORDER BY id DESC LIMIT 5;"
 ```
 
-Visual language: a warm neutral canvas, white cards kept apart by a soft shadow rather than a border, one sans (Mulish) for text and one serif (Playfair Display) for headings, one terracotta accent. Tokens live in the `@theme` block of `app/globals.css` and are used as ordinary utilities (`bg-canvas`, `bg-surface`, `text-accent`, `bg-accent-strong`, `rounded-card`, `shadow-card`, `font-secondary`, `ease-snappy`). The base layer sets the canvas background, ink text and the body font once, so screens do not repeat them on the body element. Contrast was measured, not guessed: ink 17.7:1, muted 5.4:1, accent 6.0:1 and accent-strong 7.1:1 on white — the hover fill of an accent action; the card itself differs from the canvas by 1.13:1, which is why it carries a shadow.
+## Внешние сервисы
 
-## Known limitations
+| Сервис | Адрес | Зачем | Кэш |
+|---|---|---|---|
+| Pageviews, суточный рейтинг | `wikimedia.org/api/rest_v1/metrics/pageviews/top/...` | порядок ленты и место темы | 6 ч |
+| Pageviews, по статье | `.../pageviews/per-article/.../daily/...` | просмотры за 7 дней, тренд, спарклайн | 6 ч |
+| API Википедии | `https://<project>.org/w/api.php` (`extracts`, `pageimages`, `images`, `description`, `info`) | лид и полный текст статьи, главный файл, список файлов | 24 ч для выдержки, 7 дней для медиа |
+| Викисклад | `https://commons.wikimedia.org/w/api.php` (`imageinfo`) | лицензия, автор, страница файла и миниатюра | 7 дней |
+| Pollinations | `https://text.pollinations.ai/openai`, модель `openai-fast` | формулировки вопросов через ИИ | 24 ч |
 
-- `node:sqlite` is experimental in Node 22, so the server and the scripts print `ExperimentalWarning: SQLite is an experimental feature and might change at any time`. The warning is expected and nothing is broken.
-- Migration steps are plain SQL and run inside a transaction, so a step cannot switch foreign keys off. A step that has to rebuild a table needs the manual `CREATE`/`INSERT SELECT`/`DROP`/`RENAME` route in its own file.
-- M1 is closed: the feed and the topic page are live and the offline snapshot works. Generation, editor, player and adaptation arrive in M2–M4, so the parts of the plan that describe them are a specification of the work in progress.
-- `data/fixtures/ru.wikipedia.json` covers the feed and the topic materials of `ru.wikipedia` for one ranking day. Another `WIKI_PROJECT` needs its own snapshot built by `pnpm fixtures`, and fixture mode keeps Wikimedia CDN image URLs, so with the network off the data renders but the image files do not load.
-- The first build of the feed visits Wikipedia: the ranking, then one candidate at a time. Every request goes through one serial gate, and a `429` closes only that host until the moment its `Retry-After` names — nothing is spaced by a guessed interval. Both Wikimedia services answer `429` to a parallel burst — measured `Retry-After: 39` on 2026-12-11 — so the run is deliberately serial. A cold run sends 62 requests in about 14 seconds, and the servers answered `200` to every one of them on 2026-12-11; after that the snapshot lives in the database and the responses are cached (ranking and trend 6 h, extract 24 h, media 7 days).
-- The first visit to a topic page asks the wiki for the extract and the gallery (three `imageinfo` chunks at most); the rows are then stored and serve the page for a day, and a refresh that fails keeps them. The period is `TOPIC_PAGE.materialsTtlMs` in `lib/consts.ts`.
-- `pnpm test` covers the source layer, the feed rules, the topic materials, the formatting, the migrations and the error plumbing. Scoring and adaptation suites arrive with M3–M4.
-- There is no authentication yet, so the `auth` branch of the error mapping is ready but not produced by anything.
-- Pollinations requests arrive with M2; the feed itself already uses only real sources.
-- The demo runs locally only; no public deployment is required or provided.
+- Каждый запрос идёт через один последовательный шлюз (`lib/sources/throttle.ts`): запросы уходят по одному, а `429` закрывает только свой хост и ровно до момента, который назвал сервер (`Retry-After`); интервалы «на глаз» не выдумываются.
+- `ru.wikipedia.org` и `commons.wikimedia.org` отвечают `429` на параллельный залп (замер 2026-12-11: `Retry-After: 39`), поэтому запуск намеренно последовательный. User-Agent называет публичный репозиторий, как требует этикет API.
+- Политика запросов: тайм-аут 20 с, до 2 повторов с экспоненциальной паузой (400 мс × 2ⁿ), `Retry-After` соблюдается в пределах терпения вызывающего (по умолчанию 5 с — рендер не может ждать час). Несовпадение схемы не повторяется: вернулось бы то же тело.
+- Ответы кэшируются в `data/cache/` (файл на ключ, имя — SHA-256 ключа). Неопубликованный рейтинг запоминается как отсутствующий на 15 минут; последние дни проверяются по одному, до трёх попыток.
+- ИИ: Pollinations — публичный ИИ без ключа, один запрос собирает одну викторину. Анонимный доступ даёт 1 ответ в 45 с на IP и обрезает ответ на 1 500 токенах вывода, поэтому при `402`, тайм-ауте, битом ответе или вопросах, не прошедших ворота точности, викторину мгновенно собирает провайдер правил.
 
-## Documentation
+## Данные
 
-- [`docs/plan.md`](docs/plan.md) — requirements, decision log, data model, core logic, stages M0–M5, verification scenario, risks.
-- [`docs/ai-history/`](docs/ai-history/) — AI work history, one file per stage.
+| Путь | Что внутри | В git |
+|---|---|---|
+| `data/quiz-factory.db` | база SQLite: темы, источники, медиа, факты, наборы, викторины, вопросы, попытки, состояние адаптации | нет |
+| `data/cache/` | кэш ответов внешних сервисов | нет |
+| `data/fixtures/` | офлайн-снимок для демо (`ru.wikipedia.json`, около 850 КБ) | да |
+
+`pnpm reset` удаляет базу вместе с файлами `-wal`, `-shm` и `-journal` и каталог `data/cache/`, а `data/fixtures/` оставляет. База пересоздаётся при следующем старте приложения, поэтому сброс делайте при остановленном сервере.
+
+Версия схемы хранится в `PRAGMA user_version` и равна числу файлов в `lib/db/migrations/`. Схема — это пронумерованные шаги (`001-initial-schema.sql` … `005-topic-media-position.sql`); при старте приложение применяет недостающие шаги, по одной транзакции на шаг, и печатает, какие применило. Чистая копия создаёт базу текущей версии, старая обновляется на месте с сохранением строк. Применённый шаг никогда не правится: `PRAGMA user_version` не отличит изменённый шаг от исходного, и база, которая уже его выполнила, молча пропустила бы правку; изменение схемы — всегда новый файл. База с таблицами, но без отметки версии, или созданная более новой сборкой, останавливает старт: сообщение называет файл и просит `pnpm reset`.
+
+Где что лежит (таблицы из `docs/plan.md` §5):
+
+- `topics` — снимок ленты: тема, просмотры, тренд, место в рейтинге, лид, главный файл;
+- `topic_sources`, `topic_media` — материалы страницы темы: источники со ссылками, галерея с лицензией, автором и позицией;
+- `facts` — предложения статьи с цитатой, разделом и типом;
+- `quiz_sets`, `quizzes`, `questions`, `answer_options` — наборы, викторины, вопросы (с цитатой и ссылкой на источник) и варианты ответов;
+- `generation_runs` — этапы запусков (`sources → facts → questions → media`) с провайдером, ошибкой и расходом токенов;
+- `attempts`, `attempt_answers` — завершённые попытки со счётом, точностью и целевой сложностью каждого ответа;
+- `adaptation_state`, `adaptation_events` — параметры адаптации и журнал их изменений;
+- `settings` — ключи `llm_provider`, `data_mode` и отметки свежести ленты по проекту.
+
+## Как всё устроено
+
+### Источники, популярность и отбор тем
+
+- Лента следует суточному рейтингу Википедии (`pageviews/top`): карточки идут в том порядке, который задала вики, — она сама отвечает на вопрос «что популярно сегодня». Взвешенная оценка 0–100 пробовалась и удалена: её веса ниоткуда не следовали, а когда порядок задал рейтинг, она только заставляла читателя расшифровывать вторую, выдуманную метрику; миграция `004-drop-popularity.sql` удалила её столбцы.
+- На карточке и на странице темы одни и те же три числа: просмотры за 7 дней, изменение за неделю (последние три дня против предыдущей недели) и место в суточном рейтинге. Динамика выше +100% печатается множителем («×22»), ниже — процентом, падение — всегда процентом; без базы для сравнения показывается «—» с пояснением.
+- Фильтр «годится в темы» (`lib/sources/fitness.ts`): пространство имён берётся из поля `ns` ответа с выдержкой (`0` — статья, псевдонимы вроде `ВП:` API разрешает сам), затем правило по названию отбрасывает `Список_…` / `List of …`, заглавную страницу и «голую» страницу календаря (`8_декабря`), после чего нужны хотя бы один пригодный файл и лид не короче 200 знаков. Причины отказа: `service_page`, `short_lead`, `no_media`.
+- Медиа: `prop=images` по статье, главный файл из `pageimages` добавляется всегда, `imageinfo` запрашивается на Викискладе блоками по 5. Файл пригоден, если у него растровый mime (`image/jpeg`, `image/png`, `image/webp`), ширина не меньше 320 px и есть лицензия. Порядок: главный файл → файл, в имени которого есть слово темы → подпись со словом темы → остальные; место хранится в `topic_media.position`, поэтому галерея держит порядок последнего чтения, а новый главный файл встаёт первым. Параметры `utm_*` из адресов вырезаются.
+- Страница темы хранит источники и галерею в `topic_sources` / `topic_media` и обращается к вики не чаще раза в сутки (`TOPIC_PAGE.materialsTtlMs`): вопросы ссылаются на источник и файл по id, и страница должна работать, когда вики не отвечает. Неудачное обновление отдаёт сохранённые строки и сохраняет их время; источник статьи сопоставляется по виду (`kind`), поэтому переименование сохраняет строку и факты, которые на неё ссылаются.
+- Пустой день рейтинга очищает снимок проекта: `saveFeed` удаляет строки, и лента показывает пустое состояние, а не вчерашние карточки под новой датой. Свежесть берётся из `feed_refreshed_at:<project>` в `settings`, а не из самих карточек, поэтому пустой день пересобирается один раз, а затем шесть часов отдаётся из базы.
+- При `DATA_MODE=fixtures` слой источников отвечает из снимка, не ходя ни в сеть, ни в `data/cache/`; день снимка фиксирует рейтинг и окно тренда.
+
+### Факты и генерация вопросов
+
+- Запуск собирает пять викторин темы за один прогон: `sources → facts → questions → media`; каждый этап пишет строку в `generation_runs`, поэтому при сбое видно, что именно не завершилось. Сбой помечает набор как `failed` и сохраняет то, что успело сохраниться.
+- **Факты:** статья с полным текстом короче 800 знаков отбрасывается ещё до извлечения; фактом становится предложение длиной 60–220 знаков; тип выводится из содержания (`date`, `number`, `entity`, `statement`); хранится точная цитата. Факты читаются заново при каждом запуске, поэтому вопрос опирается на текст, который вики держит сейчас.
+- **Провайдеры:** `pollinations` (основной) → `rules` (запасной, мгновенный, без ожидания). `LLM_PROVIDER` выбирает провайдера; значение вне списка — ошибка настройки.
+- **`pollinations`:** `POST https://text.pollinations.ai/openai`, модель `openai-fast`, JSON строго проверяется схемой zod, один запрос = одна викторина. Ответ кэшируется на сутки. Медленный ответ или отказ не ждут и не бросают ошибку: правила отвечают сразу.
+- **`rules`:** вопросы с пропуском (вырезается год, число, название в кавычках или имя), «верно или миф» (по факту), «угадай по картинке» (фото из статьи → четыре варианта названий). Неверные варианты берутся из того же материала, того же типа и того же порядка величины. Модели нет: обычный код, работает офлайн за миллисекунды.
+- **Ворота точности (`lib/generate/gate.ts`, общие для обоих провайдеров):** цитата из источника должна подтверждать вопрос: ответ с пропуском и каждое число из формулировки есть в цитате; верное утверждение — это сама цитата; миф отличается от цитаты и берёт числа из материала; вопрос «угадай по картинке» называет тему и показывает файл из галереи. Не прошедший вопрос отбрасывается с причиной (`ACCURACY_REJECTION_REASONS`); если от ответа ИИ не осталось ни одного точного вопроса, сразу отвечает `rules` (`inaccurate`). ИИ только переписывает факт, он никогда его не выдумывает.
+
+### Пять викторин и начисление баллов
+
+| № | Название | Механика | Сложность | Правило начисления |
+|---|---|---|---|---|
+| 1 | «Что это за тема?» | угадай по картинке | 1 — лёгкая | 1 балл за верный ответ |
+| 2 | «Разминка» | выбор ответа (факты из лида) | 1 — лёгкая | 1 балл |
+| 3 | «Цифры и даты» | выбор ответа (пропуск) | 2 — средняя | 1 балл |
+| 4 | «Верно или миф» | верно / миф | 2 — средняя | 1 балл |
+| 5 | «Хардкор» | смешанная (2 выбора, 2 «верно или миф», 1 картинка) | 3 — сложная | 1 балл, плюс 0,5 за верный ответ выше текущей целевой сложности |
+
+В шаблоне каждой викторины по 5 вопросов (у «Хардкора» — 2 + 2 + 1); вопросов может оказаться меньше, если в материале не хватило точных фактов, но если не осталось ни одного, запуск останавливается с этапом «вопросы». У вопроса выбора четыре варианта, у «верно или миф» — две метки: «Верно» и «Миф». Итог попытки: `score / total × 100` с округлением до целого процента. «Готовность к публикации» требует не меньше трёх вопросов, источника у каждого и ровно одного верного варианта. Экран результата печатает правило начисления применённой механики и разбирает каждый вопрос со ссылкой на источник.
+
+### Прохождение, результат и попытки
+
+- Плеер показывает по одному вопросу и читает викторину один раз: ответ оценивается в браузере, отклик показывает вердикт, правильный вариант, цитату, ссылку на источник и подпись к картинке. Подпись к изображению вопроса появляется только после ответа: подпись к файлу или его страница выдали бы тему. Следующий вопрос выбирает цикл адаптации: незаданный вопрос, ближайший к цели, а при равных сложностях — порядок из базы.
+- «Завершить» сохраняет прохождение в `sessionStorage` (ключ `quiz-factory:player-run`) и открывает `/play/<id>/result`; страница оценивает прохождение по стратегии викторины (`summarizeAttempt`) и разбирает каждый ответ: выбранный и верный вариант, баллы, цитату, ссылку на источник и подпись к файлу. Страница без сохранённого прохождения этой викторины показывает «Результат не найден» и предлагает пройти её.
+- «Завершить» также отправляет в `finishAttemptAction` викторину, выбранные вопросы и варианты, затраченное время и время начала и конца. Сервер заново считает правильность, целевую сложность каждого ответа, баллы, точность и `final_difficulty` по сохранённой викторине и глобальному `adaptation_state`, затем пишет строку `attempts` и строки `attempt_answers` в порядке ответов. Вопрос или вариант не из викторины, пустое прохождение и финиш раньше старта отклоняются: браузеру нельзя верить ни в правильность, ни в сложность. Если запись не удалась, всплывающее сообщение предлагает «Повторить», а результат всё равно открывается — его читают из браузерной копии прохождения.
+- Редактор (`/editor/<id>`) меняет формулировку вопроса, тексты вариантов и то, какой вариант верный; цитата из источника и ссылка на неё — только для чтения. Настоящая правка ставит вопросу `state: edited`, викторине `generation_state: edited` и возвращает готовность в `draft`; сохранение без изменений не трогает ни то, ни другое. «Готова к публикации» проходит три проверки — не меньше трёх вопросов, у каждого есть источник, ровно один верный вариант; иначе действие отказывает с ошибкой проверки. Генерация запускается только со страницы темы: в редакторе кнопки перегенерации нет, его пустое состояние отправляет на страницу темы.
+
+### Адаптация
+
+Цикл адаптации ведёт игрок: ответы двигают сложность следующего вопроса, а точность завершённых попыток — смещение цели.
+
+| Параметр | Начальное значение | Правило изменения | Границы |
+|---|---|---|---|
+| `ability_start` | 2 | с неё начинается каждая попытка | 1..3 |
+| `step_up` | +1 | два верных ответа подряд поднимают способность на этот шаг | — |
+| `step_down` | −1 | одна ошибка опускает способность на этот шаг | — |
+| `difficulty_bias` | 0 | средняя точность всех сохранённых попыток ниже 40% → −1; выше 80% → +1; между ними → 0 (пересчитывается после каждой попытки; сами границы считаются «между ними») | −1..+1 |
+
+- Целевая сложность следующего вопроса = способность + `difficulty_bias`, удержанная на шкале 1..3. Серия верных ответов сбрасывается после каждого шага, поэтому один ответ не сдвигает цель.
+- Параметры описаны один раз в `lib/adapt/state.ts` (область, ключ, значение по умолчанию, границы); чтение и запись обрезают значение по границам, отсутствующая строка означает значение по умолчанию. Всё хранится в области `global` таблицы `adaptation_state`; строка, не относящаяся к известному параметру, при чтении игнорируется.
+- Сигнал (`lib/adapt/signals.ts`) пересчитывает `difficulty_bias` по средней точности всех попыток и пишет строку в `adaptation_events`, только когда смещение действительно сдвинулось: причина `attempt_accuracy`, повод `player`, payload с id попытки, средней точностью и числом попыток. Запись попытки и сигнал идут в одной транзакции.
+- Эффект показывается словами: «Целевая сложность снижена до 1», «повышена до 3» или «совпадает со стартом: 2» — это `ability_start` плюс `difficulty_bias`.
+- Экран `/adaptation` показывает параметры с правилами, эффект словами и последние 50 записей журнала (`ADAPTATION_EVENTS.limit`), сначала новые; при равном времени сверху строка с большим id. Строка журнала печатает параметр, «было → стало», время в UTC, причину, повод и подробности попытки из payload. Ссылки на экран есть в подвале ленты и на экране результата.
+- **Сброс адаптации** (кнопка на `/adaptation`) удаляет сохранённые строки четырёх глобальных параметров, поэтому состояние после сброса равно чистой базе, и пишет по строке журнала на каждый параметр, который действительно сдвинулся (`manual_reset`, повод `reset`, пустой payload). Параметр, уже стоящий на начальном значении, журнал не пополняет; строки другой области не трогаются; всплывающее сообщение говорит, сдвинулось ли что-нибудь.
+- Полный `pnpm reset` удаляет базу и кэш — вместе с попытками, викторинами и журналом.
+
+### Ошибки, повторы и пустые состояния
+
+- Ничего не падает молча: серверное действие возвращает `ActionResult<T>` вместо того, чтобы бросать, а `runAction()` пишет исходную ошибку в консоль со своей меткой; загрузка страницы идёт через тот же `runAction()` — неудачное обновление ленты или темы оставляет экран и превращается в `ErrorPanel` с преобразованными заголовком и сообщением.
+- `toAppError()` превращает любую ошибку — ответ Викимедиа, SQLite, неверный ввод, истёкшую сессию, неизвестное исключение — в короткое русское сообщение без стеков и кодов ответа. У ошибки есть `kind`, `retryable` и, для сбоев источника, `stage`.
+- Этап (`sources`, `facts`, `questions`, `media`) называют только сбои источников; сбой настройки или базы этап не называет. «Повторить» появляется, только когда повтор может помочь; «На главную» скрыта на самой ленте.
+- Сбой действия становится всплывающим сообщением; повторяемое несёт кнопку «Повторить», и неудачный повтор сообщается, а не проглатывается. Ошибки висят до закрытия, успех и информация исчезают сами; одинаковые сообщения в пределах 3 секунд не наслаиваются, у стопки предел 4.
+- Сбой страницы показывает `components/ui/error-panel.tsx`; `app/error.tsx` и `app/global-error.tsx` остаются последней линией защиты для сбоев рендера, отсутствующий маршрут отдаёт `app/not-found.tsx`.
+- Пустые состояния: пустая лента, пустые факты (со ссылкой на другую тему, когда остановился этап фактов), викторина без вопросов, результат без прохождения, пустой журнал адаптации.
+- У каждой страницы есть скелетон загрузки внутри границы `Suspense` (её ставят внутри страницы после проверки строки, поэтому неизвестный id отвечает `404`, а не потоковой страницей с кодом `200`); `Skeleton` в `components/ui/` — обёртка с `loading` вокруг обычного элемента, а не отдельный экран-скелетон.
+
+## Экраны и оформление
+
+| Экран | Что показывает |
+|---|---|
+| `/` | карточки в порядке суточного рейтинга: три числа, спарклайн за 7 дней, ссылка на страницу темы |
+| `/topics/<id>` | популярность теми же тремя числами, источники со ссылками, медиа с лицензией и автором, факты, наборы викторин со статусами и кнопкой «Сгенерировать 5 викторин» |
+| `/editor/<id>` | вопросы с цитатой из источника, правка текста и вариантов, отметка «готова к публикации», проверки |
+| `/play/<id>` | по одному вопросу, индикатор сложности, немедленный отклик со ссылкой на источник |
+| `/play/<id>/result` | счёт по правилу механики, разбор ответов, «Сыграть ещё раз» |
+| `/adaptation` | текущие параметры, эффект словами, журнал «было → стало», сброс |
+
+Оформление: тёплый нейтральный фон (`#f4f1ec`), белые карточки (`#ffffff`), отделённые мягкой тенью, а не рамкой; один шрифт без засечек (Mulish) для текста и один с засечками (Playfair Display) для заголовков; сдержанный терракотовый акцент (`#a8432a`, при наведении `#973a22`). Токены живут в блоке `@theme` в `app/globals.css` и используются обычными утилитами (`bg-canvas`, `bg-surface`, `text-accent`, `bg-accent-strong`, `rounded-card`, `shadow-card`, `font-secondary`, `ease-snappy`). Шрифты лежат в репозитории (`public/fonts/`: четыре подмножества Mulish и статический Playfair Display, рядом — тексты лицензии OFL), запросов в Google Fonts нет. Контраст измерен, а не угадан: текст 17.7:1, приглушённый 5.4:1, акцент 6.0:1, акцент при наведении 7.1:1 на белом; карточка отличается от фона на 1.13:1, поэтому и несёт тень. Вёрстка проверена от 360 px до широкого экрана: `scrollWidth = innerWidth` на 360 px.
+
+Снимки основных экранов на 1280 и 360 px лежат в `docs/screenshots/`.
+
+## Ключевые решения
+
+- **Next.js 15 (App Router) + React 19 + TypeScript**: один процесс для фронтенда и бэкенда, серверные действия, а проверяющему достаточно `pnpm dev`.
+- **SQLite через встроенный `node:sqlite`**: правки и состояние переживают перезапуск, обычный SQL прозрачен для проверяющего, а нативный модуль компилировать не нужно. Node 22 печатает про `node:sqlite` предупреждение об экспериментальности — это ожидаемо.
+- **Почему `rules` вместе с ИИ**: ИИ даёт естественные формулировки, правила гарантируют работу без сети и без квоты, а проверяющему не нужна подписка. При `402`, тайм-ауте или битом ответе викторина мгновенно уходит к правилам, и отметка провайдера есть у каждого вопроса.
+- **Почему такая схема адаптации**: требование называет игрока — его ответы двигают сложность следующих вопросов; один цикл закрывает требование целиком, параметры видны и изменяемы, эффект показан словами, а журнал хранит только сдвиги, которые действительно что-то изменили, поэтому он читаем.
+- **Почему порядок задаёт рейтинг**: взвешенная оценка была выдуманной метрикой без вывода; рейтинг — собственный ответ вики на вопрос «что популярно сегодня».
+- **Почему медиа идут на CDN Викимедиа (`unoptimized`)**: прокси `next/image` ограничен 7 секундами и отвечал `504`, когда вики тормозила (замер 2026-12-12), и картинка исчезала, а подпись оставалась; вики уже отдаёт миниатюру нужного размера.
+- **Почему миграции — пронумерованные файлы**: каждое изменение схемы проверяемо, а применённый шаг не редактируется, иначе база, которая его уже выполнила, молча пропустила бы правку.
+
+## Ограничения
+
+- `node:sqlite` в Node 22 экспериментален, поэтому сервер и скрипты печатают `ExperimentalWarning: SQLite is an experimental feature and might change at any time`. Это ожидаемо и ничего не ломает.
+- Шаги миграций — обычный SQL и выполняются внутри транзакции, поэтому шаг не может выключить внешние ключи. Шагу, которому нужно перестроить таблицу, нужен ручной путь `CREATE` / `INSERT SELECT` / `DROP` / `RENAME` в своём файле.
+- Анонимный доступ к Pollinations даёт 1 запрос в 45 с на IP, может вернуть `402 FREE_LIMIT` и обрезает ответ на 1 500 токенах вывода; на всё это отвечает мгновенный запасной путь `rules`.
+- Живые данные меняются между запусками; для стабильного демо есть фикстуры. Снимок `data/fixtures/ru.wikipedia.json` покрывает ленту и материалы `ru.wikipedia` за один день рейтинга; другому `WIKI_PROJECT` нужен свой снимок (`pnpm fixtures`), а изображения в режиме фикстур остаются адресами CDN Викимедиа, поэтому без сети данные рисуются, а файлы не загружаются.
+- Первая сборка ленты ходит в Википедию: рейтинг, затем по одному кандидату. Холодный прогон отправляет 62 запроса примерно за 14 секунд (замер 2026-12-11), и все они получили `200`; дальше снимок лежит в базе, а ответы в кэше. Все запросы идут через последовательный шлюз, `429` закрывает только свой хост до срока из `Retry-After`.
+- Первый заход на страницу темы спрашивает у вики выдержку и галерею (не больше трёх блоков `imageinfo`); затем строки хранятся и отдают страницу сутки, а неудачное обновление их сохраняет.
+- Аутентификации нет: ветка `auth` в преобразовании ошибок готова, но её пока ничто не порождает.
+- Демо запускается только локально; публичного развёртывания не требуется и не предусмотрено.
+
+## Документация и проверка
+
+- [`docs/plan.md`](docs/plan.md) — требования, журнал решений, модель данных, основная логика, этапы M0–M5, сценарий проверки, риски.
+- [`docs/ai-history/`](docs/ai-history/) — история работы ИИ, по файлу на этап.
+- `docs/screenshots/` — снимки основных экранов на 1280 и 360 px.
+- `pnpm test` — 421 тест в 45 файлах: правила ленты и пригодность тем, медиа, фикстуры, миграции, репозиторий, извлечение фактов, неверные варианты, ворота точности, шаблоны и конвейер, провайдеры (`rules` и `pollinations`), начисление баллов, редактор, плеер, попытки, адаптация. `pnpm exec tsc --noEmit` и `pnpm build` проходят.
