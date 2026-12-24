@@ -8,6 +8,7 @@ import { formatPointCount, formatPoints } from "../../lib/format";
 import type { PlayerQuestion } from "../../lib/player";
 import { readPlayerRun } from "../../lib/player-run";
 import { buildQuizResult, type QuizResult, type ResultAnswer } from "../../lib/result";
+import { Eyebrow } from "../ui/eyebrow";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS, SCORING_RULE_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
@@ -67,7 +68,7 @@ export function QuizResultView({ quizId, strategy, questions, loading = false }:
   return (
     <div className="flex flex-col gap-8">
       <Panel as="section" className="flex flex-col gap-4 p-5 sm:p-6">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Счёт</p>
+        <Eyebrow>Счёт</Eyebrow>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <Skeleton loading={reading} placeholder={SAMPLE.percent}>
             <p className="font-secondary text-4xl leading-none font-medium tabular-nums text-ink sm:text-5xl">
@@ -90,7 +91,7 @@ export function QuizResultView({ quizId, strategy, questions, loading = false }:
         <Skeleton loading={reading} shape="control" className="self-start">
           <Link
             href={`/play/${quizId}`}
-            className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong"
+            className="self-start action-primary"
           >
             Сыграть ещё раз
           </Link>
@@ -98,7 +99,7 @@ export function QuizResultView({ quizId, strategy, questions, loading = false }:
         <Skeleton loading={reading} shape="control" className="self-start">
           <Link
             href="/adaptation"
-            className="self-start rounded-ticket border border-line px-4 py-2 text-sm font-semibold text-ink transition ease-snappy hover:border-accent"
+            className="self-start action-secondary"
           >
             Адаптация →
           </Link>
@@ -158,7 +159,7 @@ function ReviewCard({
           href={source.url}
           target="_blank"
           rel="noreferrer"
-          className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
+          className="link-inline"
         >
           {source.title}
         </a>
@@ -257,7 +258,7 @@ function EmptyResult({ quizId }: { quizId: number }) {
       </p>
       <Link
         href={`/play/${quizId}`}
-        className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong"
+        className="self-start action-primary"
       >
         Играть
       </Link>

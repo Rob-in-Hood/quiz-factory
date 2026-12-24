@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { PageShell } from "@/components/ui/page-shell";
 import { ERROR_KINDS } from "@/lib/consts";
 import type { AppError } from "@/lib/types";
 
@@ -25,8 +26,8 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col justify-center gap-6 px-4 py-10 sm:px-8">
+    <PageShell className="max-w-3xl justify-center gap-6">
       <ErrorPanel error={RENDER_FAILED} digest={error.digest} titleAs="h1" onRetry={reset} />
-    </main>
+    </PageShell>
   );
 }

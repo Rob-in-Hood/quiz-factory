@@ -2,6 +2,7 @@ import Link from "next/link";
 import { QUIZ_GENERATION_STATES, QUIZ_READINESS } from "../../lib/consts";
 import type { EditorQuestion, EditorQuizHeader, QuizIssue } from "../../lib/editor";
 import { formatQuestionCount } from "../../lib/format";
+import { Eyebrow } from "../ui/eyebrow";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS, PROVIDER_LABELS, READINESS_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
@@ -48,7 +49,7 @@ export function EditorScreen({
           {topic ? (
             <Link
               href={`/topics/${topic.id}`}
-              className="text-muted underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
+              className="link-muted"
             >
               ← {topicTitle}
             </Link>
@@ -59,7 +60,7 @@ export function EditorScreen({
       </nav>
 
       <header className="flex flex-col gap-3">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Редактор</p>
+        <Eyebrow>Редактор</Eyebrow>
         <Skeleton loading={loading} placeholder={SAMPLE.quiz}>
           <h1 className="max-w-3xl font-secondary text-4xl leading-[1.1] font-medium text-ink sm:text-5xl">
             {quiz?.title}

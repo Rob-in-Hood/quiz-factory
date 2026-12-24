@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ResultScreen } from "@/components/player/result-screen";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { PageShell } from "@/components/ui/page-shell";
 import { getQuiz } from "@/lib/db/repo";
 import { runAction } from "@/lib/errors";
 import { loadPlayerQuiz } from "@/lib/player-quiz";
@@ -40,11 +41,11 @@ export default async function ResultPage({ params }: { params: Promise<{ quizId:
   if (!getQuiz(id)) notFound();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-8 sm:py-16">
+    <PageShell className="max-w-3xl gap-8 sm:py-16">
       <Suspense fallback={<ResultScreen loading />}>
         <ResultContent quizId={id} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

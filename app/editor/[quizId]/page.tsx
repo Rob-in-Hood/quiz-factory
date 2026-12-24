@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditorScreen } from "@/components/editor/editor-screen";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { PageShell } from "@/components/ui/page-shell";
 import { getQuiz } from "@/lib/db/repo";
 import { loadEditorQuiz } from "@/lib/editor-quiz";
 import { runAction } from "@/lib/errors";
@@ -40,11 +41,11 @@ export default async function EditorPage({ params }: { params: Promise<{ quizId:
   if (!getQuiz(id)) notFound();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-8 sm:py-16">
+    <PageShell className="max-w-6xl gap-8 sm:py-16">
       <Suspense fallback={<EditorScreen loading />}>
         <EditorContent quizId={id} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 
