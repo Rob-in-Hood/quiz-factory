@@ -4,7 +4,7 @@
 > Rule: update the statuses in §8 after each closed stage.
 
 - **Updated:** 2026-12-24
-- **Current stage:** M5 — polish and handover (in progress)
+- **Current stage:** M5 — polish and handover (done); stages M0–M5 are closed
 - **Legend:** `☐` not started · `◐` in progress · `☑` done
 
 ---
@@ -310,7 +310,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 
 **Acceptance:** after playthroughs whose average accuracy leaves the 40–80% band the log contains entries with reasons; `/adaptation` shows the parameters, their effect in words and the log; reset returns every parameter to its initial value and is logged too.
 
-### M5 — Polish and handover `◐`
+### M5 — Polish and handover `☑`
 - [x] responsive from 360 px, verified contrast
 - [x] skeletons, error screens, empty states on every screen
 - [x] `pnpm test` green (feed rules, generation, scoring, adaptation)
