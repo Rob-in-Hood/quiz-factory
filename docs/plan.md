@@ -315,7 +315,7 @@ Statuses are updated here. A stage is not closed until its acceptance criteria a
 - [x] screenshots in `docs/screenshots/`
 - [x] full README: run, verification, data, logic, external services, limitations, adaptation parameters, their initial values and change rules, where state lives and how to reset it
 - [x] `docs/ai-history/` — AI work history
-- [ ] check that no keys or personal data are present
+- [x] check that no keys or personal data are present
 - [ ] shared class sets: `components/ui/` for the page shell, the eyebrow, the panel and actions — or `@utility` where the markup differs
 
 **Acceptance:** the §9 scenario passes end to end on a clean clone.

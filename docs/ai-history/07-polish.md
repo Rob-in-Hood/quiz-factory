@@ -46,4 +46,26 @@ Stage M5 from `docs/plan.md`: the 360 px layout and contrast, skeletons, error s
 
 ## 6. Stage state
 
-M5 stays `◐`: two items are still open in `docs/plan.md` §8 — the check that no keys or personal data are present and the shared class sets in `components/ui/`. The M5 acceptance line waits for the §9 scenario to be walked end to end on a clean clone; the checks above and the live runs of 2026-12-22 – 2026-12-23 cover every screen of that scenario.
+M5 stays `◐`: one item is still open in `docs/plan.md` §8 — the shared class sets in `components/ui/`; the keys and personal-data check is recorded in §7. The M5 acceptance line waits for the §9 scenario to be walked end to end on a clean clone; the checks above and the live runs of 2026-12-22 – 2026-12-23 cover every screen of that scenario.
+
+## 7. Secrets and personal data (2026-12-24)
+
+The M5 check over the tracked files and the whole history:
+
+| Check | Command | Result |
+|---|---|---|
+| Files that could hold secrets | `git ls-files \| grep -Ei '(^|/)\.env\|secret\|credential\|\.pem$\|\.key$\|id_rsa\|tsbuildinfo\|\.db\|data/cache\|node_modules\|coverage'` | only `.env.example` among 210 tracked files |
+| Environment files in the worktree | `ls -la .env*` | `.env.example` only; `.gitignore` covers `.env`, `.env.local` and `.env.*.local` |
+| Contents of `.env.example` | `cat .env.example` | `LLM_PROVIDER`, `WIKI_PROJECT` and `DATA_MODE` with their defaults; no keys or tokens |
+| Credential patterns in tracked files | `git grep -nIE '(api[_-]?key\|apikey\|secret\|passw(or)?d\|passwd\|bearer\|access[_-]?token\|auth[_-]?token\|private key\|BEGIN [A-Z ]*PRIVATE KEY\|AKIA[0-9A-Z]{16}\|ghp_[A-Za-z0-9]{20,}\|xox[baprs]-\|sk-[A-Za-z0-9]{16,})'` | one match, the rule in `AGENTS.md` §4 |
+| The same patterns in the whole history | `git log --all -p` (18.6 MB) through the same pattern | only the `AGENTS.md` rule lines |
+| Email addresses in tracked files | `git grep -nIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'` | none; `data/fixtures/ru.wikipedia.json` holds six Flickr-style identifiers from the Commons metadata (`42310076@N04`), not addresses |
+| Email addresses in the history content | the same pattern over `git log --all -p`, commit headers excluded | none |
+| Local home paths | `git grep -nI '/home/'` | none |
+| Long random-looking literals | `git grep -nIE '[A-Za-z0-9+/]{40,}={0,2}'`, lockfile, fixtures and binaries excluded | none |
+| Screenshots | `strings docs/screenshots/*.png` searched for `/home/`, email addresses and secret words | none |
+| Commit identity | `git log --format='%ae%n%ce' \| sort -u` | the owner's own address on the working commits and the GitHub no-reply address of the merge commits; that is commit metadata, not repository content |
+
+The User-Agent in `lib/consts.ts` carries the public repository URL with no contact address. The snapshot in `data/fixtures/ru.wikipedia.json` carries Commons author names, which are the attribution the licence requires.
+
+Result: no keys, tokens, passwords or personal data in the repository content; the only personal value is the owner's own commit identity in git metadata.
