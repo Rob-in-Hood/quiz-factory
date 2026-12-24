@@ -8,6 +8,8 @@ import { PopularityPanel } from "@/components/topic/popularity-panel";
 import { QuizSetsPanel } from "@/components/topic/quiz-sets-panel";
 import { SourcesPanel } from "@/components/topic/sources-panel";
 import { TopicMaterials } from "@/components/topic/topic-materials";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { PageShell } from "@/components/ui/page-shell";
 import { RUN_STAGES, TOPIC_SOURCE_KINDS } from "@/lib/consts";
 import { getTopic, listFacts, listTopicSources } from "@/lib/db/repo";
 import { loadTopicQuizzes } from "@/lib/topic-quizzes";
@@ -55,18 +57,18 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
   const factsStageFailed = quizzes[0]?.failedStage === RUN_STAGES.facts;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-8 sm:py-16">
+    <PageShell className="max-w-6xl gap-10 sm:py-16">
       <nav className="text-sm">
         <Link
           href="/"
-          className="text-muted underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
+          className="link-muted"
         >
           ← Все темы
         </Link>
       </nav>
 
       <header className="flex flex-col gap-4">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Тема</p>
+        <Eyebrow>Тема</Eyebrow>
         <h1 className="max-w-3xl font-secondary text-4xl leading-[1.1] font-medium text-ink sm:text-5xl">
           {topic.title}
         </h1>
@@ -98,7 +100,7 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
           <FactsPanel facts={facts} factsStageFailed={factsStageFailed} />
         </div>
       </div>
-    </main>
+    </PageShell>
   );
 }
 

@@ -16,7 +16,7 @@ export function MediaCredit({ media }: { media: PlayerMedia }) {
             href={media.filePageUrl}
             target="_blank"
             rel="noreferrer"
-            className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
+            className="link-inline"
           >
             страница файла
           </a>

@@ -159,7 +159,7 @@ function CreditLink({ href, children }: { href: string; children: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
+      className="link-inline"
     >
       {children}
     </a>

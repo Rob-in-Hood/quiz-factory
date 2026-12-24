@@ -2,6 +2,7 @@ import Link from "next/link";
 import { QUIZ_STRATEGIES } from "../../lib/consts";
 import { formatQuestionCount } from "../../lib/format";
 import type { PlayerQuestion, PlayerQuiz } from "../../lib/player";
+import { Eyebrow } from "../ui/eyebrow";
 import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
 import { QuizResultView } from "./quiz-result";
@@ -35,7 +36,7 @@ export function ResultScreen({ quiz, topic, questions = [], loading = false }: P
           {topic ? (
             <Link
               href={`/topics/${topic.id}`}
-              className="text-muted underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline"
+              className="link-muted"
             >
               ← {topicTitle}
             </Link>
@@ -46,7 +47,7 @@ export function ResultScreen({ quiz, topic, questions = [], loading = false }: P
       </nav>
 
       <header className="flex flex-col gap-3">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Результат</p>
+        <Eyebrow>Результат</Eyebrow>
         <Skeleton loading={loading} placeholder={SAMPLE.quiz}>
           <h1 className="max-w-2xl font-secondary text-4xl leading-[1.1] font-medium text-ink sm:text-5xl">
             {quiz?.title}

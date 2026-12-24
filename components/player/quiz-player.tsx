@@ -15,6 +15,7 @@ import {
 import type { PlayerOption, PlayerQuestion } from "../../lib/player";
 import { savePlayerRun, type PlayerAnswerRecord } from "../../lib/player-run";
 import { useToast } from "../toast/toast-provider";
+import { Eyebrow } from "../ui/eyebrow";
 import { Panel } from "../ui/panel";
 import { DIFFICULTY_LABELS } from "../ui/quiz-labels";
 import { Skeleton } from "../ui/skeleton";
@@ -152,9 +153,9 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
     <Panel as="section" className="flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Skeleton loading={loading} placeholder={`Вопрос ${index + 1} из ${questions.length}`}>
-          <p className="text-xs font-medium uppercase tracking-widest text-accent">
+          <Eyebrow>
             Вопрос {index + 1} из {questions.length}
-          </p>
+          </Eyebrow>
         </Skeleton>
         <Skeleton loading={loading} placeholder="Сложность: лёгкая">
           <DifficultyMeter difficulty={question.difficulty} />
@@ -235,7 +236,7 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
                 href={question.source.url}
                 target="_blank"
                 rel="noreferrer"
-                className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
+                className="link-inline"
               >
                 {question.source.title}
               </a>
@@ -247,7 +248,7 @@ export function QuizPlayer({ quizId, questions, adaptation, loading = false }: P
             type="button"
             disabled={finishing}
             onClick={next}
-            className="self-start rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60"
+            className="self-start action-primary"
           >
             {last ? (finishing ? "Сохраняем результат…" : "Завершить") : "Следующий вопрос"}
           </button>

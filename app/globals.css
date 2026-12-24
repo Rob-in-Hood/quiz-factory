@@ -120,3 +120,20 @@
     outline-offset: 2px;
   }
 }
+
+/* Наборы действий: одна заливка, один контур и две подчёркнутые ссылки на всех экранах. */
+@utility action-primary {
+  @apply rounded-ticket bg-accent px-4 py-2 text-sm font-semibold text-surface transition ease-snappy hover:bg-accent-strong disabled:opacity-60;
+}
+
+@utility action-secondary {
+  @apply rounded-ticket border border-line px-4 py-2 text-sm font-semibold text-ink transition ease-snappy hover:border-accent;
+}
+
+@utility link-inline {
+  @apply underline underline-offset-2 transition-colors ease-snappy hover:text-accent;
+}
+
+@utility link-muted {
+  @apply text-muted underline-offset-4 transition-colors ease-snappy hover:text-accent hover:underline;
+}

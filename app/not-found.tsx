@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { PageShell } from "@/components/ui/page-shell";
 
 export default function NotFoundPage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col justify-center gap-6 px-4 py-10 sm:px-8">
-      <p className="text-xs font-medium uppercase tracking-widest text-accent">404</p>
+    <PageShell className="max-w-3xl justify-center gap-6">
+      <Eyebrow>404</Eyebrow>
       <h1 className="font-secondary text-3xl leading-tight font-medium text-ink sm:text-4xl">
         Страница не найдена
       </h1>
@@ -13,10 +15,10 @@ export default function NotFoundPage() {
 
       <Link
         href="/"
-        className="w-fit rounded-ticket border border-line px-4 py-2 text-sm font-semibold text-ink transition ease-snappy hover:border-accent"
+        className="w-fit action-secondary"
       >
         На главную
       </Link>
-    </main>
+    </PageShell>
   );
 }

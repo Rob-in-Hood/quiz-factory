@@ -1,6 +1,7 @@
 import type { AdaptationParams } from "../../lib/adapt/select";
 import { targetEffect } from "../../lib/adapt/summary";
 import { formatPoints, formatSigned } from "../../lib/format";
+import { Eyebrow } from "../ui/eyebrow";
 import { Panel } from "../ui/panel";
 import { Skeleton } from "../ui/skeleton";
 import { effectText } from "./adaptation-labels";
@@ -23,7 +24,7 @@ export function EffectPanel({ params, loading = false }: Props) {
   return (
     <Panel as="section" className="flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium uppercase tracking-widest text-accent">Эффект</p>
+        <Eyebrow>Эффект</Eyebrow>
         <Skeleton loading={loading} placeholder={SAMPLE.effect}>
           <h2 className="font-secondary text-2xl leading-tight font-medium text-ink">
             {effect ? effectText(effect) : ""}

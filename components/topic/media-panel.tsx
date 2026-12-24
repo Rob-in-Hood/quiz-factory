@@ -102,7 +102,7 @@ export function MediaPanel({ media, loading = false }: Props) {
                             href={row.filePageUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="underline underline-offset-2 transition-colors ease-snappy hover:text-accent"
+                            className="link-inline"
                           >
                             страница файла
                           </a>
